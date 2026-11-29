@@ -234,12 +234,12 @@
   // shop (optional) = the spec's shop settings; the toe kick depends on them (owner 2026-11-20): flush with the doors
   // = banded all round; set back = only its bottom long edge, so dragging on the floor doesn't chip the laminate.
   // The rules below are written for a part whose front edge (cut[0], p.a) is the longer size, so it lands on the long
-  // edge. In a narrow kitchen unit the front is the SHORTER size (a 564 bottom 580 deep, a 364 bottom 380 deep), so the
-  // marks must turn a quarter: the band goes on the 564 edge, not the 580 one (owner 2026-11-29, Amina's C, D, G, A).
-  // Wardrobes are left as they are until cutlist.html gets the same change (the parity test compares the two).
+  // edge. In a narrow unit or section the front is the SHORTER size (a 564 bottom 580 deep, a 372 shelf 550 deep), so the
+  // marks turn a quarter: the band goes on the 564 edge, not the 580 one (owner 2026-11-29, Amina's C, D, G, A).
+  // Kitchens and wardrobes alike; cutlist.html ebDefault does the same (the parity test compares the two).
   function edges(p, shop) {
     var e = edgesRaw(p, shop);
-    return (p.kit && p.a < p.b) ? { t: e.r, r: e.t, b: e.l, l: e.b } : e;
+    return (p.a < p.b) ? { t: e.r, r: e.t, b: e.l, l: e.b } : e;
   }
   function edgesRaw(p, shop) {
     var n = p.name.toLowerCase(), E = function (t, r, b, l) { return { t: t, r: r, b: b, l: l }; };
@@ -258,7 +258,7 @@
     if (n.indexOf('filler strip') !== -1) return E(0, 0, 0, 0);                // hidden behind the face strip
     if (n.indexOf('island top panel') !== -1) return E(0, 0, 0, 0);            // under the quartz, never seen
     if (/chest .*top\/bottom/.test(n)) return E(0, 1, 0, 0);                    // front edge (the long one)
-    if (/chest .*side/.test(n)) return p.a >= p.b ? E(0, 1, 0, 0) : E(1, 0, 0, 0); // front edge = the chest height
+    if (/chest .*side/.test(n)) return E(0, 1, 0, 0);                         // front edge = the chest height (turned by edges() when shorter)
     if (n.indexOf('drawer box front') !== -1 || n.indexOf('drawer box back') !== -1 || n.indexOf('front/back') !== -1) return E(1, 1, 0, 1);
     if (n.indexOf('drawer box side') !== -1) return E(1, 0, 0, 0);
     if (n.indexOf('vertical back rail') !== -1) return E(0, 1, 0, 0);          // L corner back rails: the inner long edge shows (owner 2026-11-24)

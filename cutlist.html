@@ -1714,7 +1714,13 @@ function rerenderEbSheet(){
 
 function ebKey(p){ return p.tag+'_'+p.w+'x'+p.d; }
 
+// Rules are written for a part whose front edge (p.w) is the longer size. When the front is the shorter one
+// (a narrow section: a 372 shelf 550 deep) the marks turn a quarter so the band stays on the front (owner 2026-11-29).
 function ebDefault(tag, name, p){
+  var e=ebDefaultRaw(tag, name, p);
+  return (p && p.w < p.d) ? {t:e.r, r:e.t, b:e.l, l:e.b} : e;
+}
+function ebDefaultRaw(tag, name, p){
   // Edge banding comes on as standard (owner 2026-11-20); members tap off what a job doesn't need.
   // Same rules as js/smart/engine.js edges(); keep the two in step.
   var n = name.toLowerCase();
@@ -1725,7 +1731,7 @@ function ebDefault(tag, name, p){
   if(n.indexOf('face strip')!==-1) return {t:false,r:true,b:false,l:false};   // inner long edge only (owner 2026-11-20)
   if(n.indexOf('filler strip')!==-1) return {t:false,r:false,b:false,l:false};
   if(/chest .*top\/bottom/.test(n)) return {t:false,r:true,b:false,l:false};
-  if(/chest .*side/.test(n)) return (p&&p.w>=p.d) ? {t:false,r:true,b:false,l:false} : {t:true,r:false,b:false,l:false};
+  if(/chest .*side/.test(n)) return {t:false,r:true,b:false,l:false};   // turned by ebDefault when the height is the shorter size
   if(n.indexOf('drawer box front')!==-1||n.indexOf('drawer box back')!==-1||n.indexOf('front/back')!==-1)
     return {t:true,r:true,b:false,l:true};
   if(n.indexOf('drawer box side')!==-1) return {t:true,r:false,b:false,l:false};
