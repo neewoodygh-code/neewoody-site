@@ -233,7 +233,15 @@
   // and t/b the short ones.
   // shop (optional) = the spec's shop settings; the toe kick depends on them (owner 2026-11-20): flush with the doors
   // = banded all round; set back = only its bottom long edge, so dragging on the floor doesn't chip the laminate.
+  // The rules below are written for a part whose front edge (cut[0], p.a) is the longer size, so it lands on the long
+  // edge. In a narrow kitchen unit the front is the SHORTER size (a 564 bottom 580 deep, a 364 bottom 380 deep), so the
+  // marks must turn a quarter: the band goes on the 564 edge, not the 580 one (owner 2026-11-29, Amina's C, D, G, A).
+  // Wardrobes are left as they are until cutlist.html gets the same change (the parity test compares the two).
   function edges(p, shop) {
+    var e = edgesRaw(p, shop);
+    return (p.kit && p.a < p.b) ? { t: e.r, r: e.t, b: e.l, l: e.b } : e;
+  }
+  function edgesRaw(p, shop) {
     var n = p.name.toLowerCase(), E = function (t, r, b, l) { return { t: t, r: r, b: b, l: l }; };
     if (n.indexOf('toe kick') !== -1) {
       var sub = merge(SHOP, shop || {}).sub;
