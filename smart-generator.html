@@ -118,6 +118,45 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 #hw ul { font-size: var(--t-small); margin-left: 1.1rem; }
 #hw li + li { margin-top: .15rem; }
 .print-only { display: none; }
+/* Assembly pack (2026-11-29): printed on its own; everything else is hidden while it prints */
+.pack { display: none; }
+@media print {
+  body.pk > *:not(#pack) { display: none !important; }
+  body.pk #pack { display: block; }
+  .pack { font: 400 10pt/1.4 Manrope, system-ui, sans-serif; color: #17130f; }
+  .pk-page { break-after: page; }
+  .pk-page:last-child { break-after: auto; }
+  .pk-k { font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: #554d43; margin: 0 0 1mm; }
+  .pack h1 { font-size: 20pt; margin: 0 0 1mm; color: #1f2f58; }
+  .pack h2 { font-size: 16pt; margin: 0 0 3mm; color: #1f2f58; display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; border-bottom: 1.5px solid #1f2f58; padding-bottom: 1mm; }
+  .pack h2 span { font-size: 9.5pt; font-weight: 400; color: #554d43; }
+  .pack h3 { font-size: 11pt; margin: 4mm 0 1.5mm; break-after: avoid; }
+  .pk-board { display: flex; justify-content: space-between; border-bottom: 1px solid #17130f; padding-bottom: .5mm; }
+  .pk-board span { font-weight: 400; color: #554d43; font-size: 9pt; }
+  .pk-sub { color: #554d43; margin: 0 0 3mm; font-size: 9pt; }
+  .pk-hero { width: 100%; max-height: 95mm; object-fit: contain; display: block; margin: 2mm 0 3mm; }
+  .pk-how { margin: 0 0 3mm; padding-left: 5mm; }
+  .pk-how li { margin: 0 0 1.2mm; }
+  .pk-check { border: 1.2px solid #17130f; padding: 1.5mm 2.5mm; font-size: 9pt; margin: 0 0 3mm; }
+  .pk-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .pk-t th { text-align: left; font-size: 8pt; color: #554d43; font-weight: 600; border-bottom: 1px solid #17130f; padding: 1mm 1.5mm; }
+  .pk-t td { border-bottom: 1px solid #d9d0c2; padding: .8mm 1.5mm; vertical-align: top; font-size: 8.6pt; }
+  .pk-t tr { break-inside: avoid; }
+  .pk-t .n { text-align: right; white-space: nowrap; }
+  .pk-t .nw { white-space: nowrap; }
+  .pk-st td { padding-top: 1mm; padding-bottom: 1mm; font-weight: 700; background: #f1ece3; border-bottom: 1px solid #17130f; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pk-note { font-size: 7.4pt; line-height: 1.25; color: #554d43; }
+  .pk-to span { display: inline-block; margin: 0 3mm .5mm 0; white-space: nowrap; }
+  .pk-tk { display: inline-block; width: 3.2mm; height: 3.2mm; border: 1px solid #17130f; border-radius: .5mm; vertical-align: -.5mm; margin-right: 1.5mm; }
+  .pk-pics { display: grid; grid-template-columns: 1fr 1.25fr; gap: 3mm; margin: 0 0 2mm; }
+  .pk-pics figure { margin: 0; }
+  .pk-pics img { width: 100%; height: 44mm; object-fit: contain; background: #efe9df; display: block; border: 1px solid #d9d0c2; }
+  .pk-pics figcaption { font-size: 8pt; color: #554d43; margin-top: .8mm; }
+  .pk-hw { list-style: none; padding: 0; margin: 0; columns: 2; font-size: 9pt; }
+  .pk-hw li { margin: 0 0 1mm; break-inside: avoid; }
+  .pk-hwl { font-size: 8.6pt; margin: 0 0 2mm; padding: 1.2mm 2mm; border: 1px solid #d9d0c2; }
+  .pk-hwl span { display: inline-block; margin: .3mm 4mm .3mm 0; }
+}
 @media print {
   @page { size: A4; margin: 12mm; }
   .app-head, .app-foot, .wip, .sg-grid > .left, #v3d, .acts, .ack, .lede, .no-print { display: none !important; }
@@ -307,6 +346,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
           <button type="button" class="ui-btn sm" id="toSheet">Send to the Cut Sheet</button>
           <button type="button" class="ui-btn sm ghost" id="toPrice">Price this job</button>
           <button type="button" class="ui-btn sm ghost" id="doPrint">Print the cut list</button>
+          <button type="button" class="ui-btn sm ghost" id="doPack" style="display:none">Assembly pack, unit by unit</button>
           <button type="button" class="ui-btn sm ghost" id="exHtml">Client 3D file</button>
           <button type="button" class="ui-btn sm ghost" id="exDae">SketchUp file</button>
       </div>
@@ -319,7 +359,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
     <input type="file" id="fUpIn" accept=".json,application/json" hidden>
     <span class="fcur" id="fCur" role="status"></span>
       </div>
-        <p class="hint">Edge banding comes on as standard (doors and fronts all round, the front edge of carcass parts and shelves). In the Cut Sheet, tap an edge to take off what this job doesn't need. The Cut Sheet also works out the boards. Price this job, the client 3D file and the SketchUp file are for members. Price this job opens a new quote in Job Pricing with the materials counted here.</p>
+        <p class="hint">Edge banding comes on as standard (doors and fronts all round, the front edge of carcass parts and shelves). In the Cut Sheet, tap an edge to take off what this job doesn't need. The Cut Sheet also works out the boards. Price this job, the client 3D file and the SketchUp file are for members. Price this job opens a new quote in Job Pricing with the materials counted here. For kitchens, the Assembly pack prints for your workshop (not the machine shop): a sorting sheet that tells you which unit each cut piece belongs to, then a page per unit with its parts in build order and its hardware.</p>
     </aside>
   </div>
   <div class="conbar no-print" role="group" aria-label="Use this design">
@@ -357,10 +397,10 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 })();
 document.getElementById('footer-year').textContent = new Date().getFullYear();
 </script>
-<script src="js/smart/engine.js?v=20261129b"></script>
+<script src="js/smart/engine.js?v=20261129c"></script>
 <script src="js/smart/price.js?v=20261127"></script>
 <script src="js/pricing-handoff.js?v=20261123"></script>
-<script src="js/cutlist-3d.js?v=20261123"></script>
+<script src="js/cutlist-3d.js?v=20261129"></script>
 <script>
 (function () {
   'use strict';
@@ -474,6 +514,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var r;
     try { r = SmartEngine.build(sp); } catch (e) { last = null; $('warns').innerHTML = '<div class="warns"><b>The engine could not build this.</b> Try other sizes, and please tell us what you entered.</div>'; if (window.console) console.error(e); return; }
     last = { spec: sp, r: r, kit: kit };
+    $('doPack').style.display = kit ? '' : 'none';
     var w = (kit ? kNotes(sp) : []).concat(r.warnings).map(esc).concat(r.clashes.map(function (c) { return 'Parts run into each other: ' + esc(c); }));
     $('warns').innerHTML = w.length ? '<div class="warns' + (r.clashes.length ? '' : ' ok') + '"><b>' + (r.clashes.length ? 'Check these:' : 'No clashes found. Notes to check:') + '</b><ul><li>' + w.join('</li><li>') + '</li></ul></div>'
       : '<div class="warns ok">No clashes found: every part fits without running into another. Still check the sizes yourself.</div>';
@@ -537,8 +578,9 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       var e = p.eb || {}, code = codeOf ? codeOf(p) : (/back panel/i.test(p.name) ? backCode : '');
       var k = code + ':' + p.L + 'x' + p.W + ':' + [e.t, e.r, e.b, e.l].map(function (x) { return x || 0; }).join('');
       var kind = String(p.name).replace(/\s*\([^()]*\)/g, '').split(',')[0].trim();
-      if (!map[k]) { map[k] = { name: '', kinds: [], L: p.L, W: p.W, qty: 0, eb: p.eb, code: code }; out.push(map[k]); }
+      if (!map[k]) { map[k] = { name: '', kinds: [], L: p.L, W: p.W, qty: 0, eb: p.eb, code: code, units: {} }; out.push(map[k]); }
       map[k].qty += p.qty;
+      if (p.unit != null) map[k].units[p.unit] = (map[k].units[p.unit] || 0) + p.qty;   // for the assembly pack's sorting sheet
       if (map[k].kinds.indexOf(kind) < 0) map[k].kinds.push(kind);
     });
     out.forEach(function (g) { g.name = g.kinds.slice(0, 2).join(' / ') + (g.kinds.length > 2 ? ' +' + (g.kinds.length - 2) : ''); delete g.kinds; });
@@ -551,6 +593,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var codeOf = last.kit && SmartEngine.finishOf ? function (r) { return r.fin === 'back' ? backCode : r.fin === 'gloss' ? fb : cb; } : null;
     var rows = groupForShop(last.r.parts.map(function (p) { return { name: p.name, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: SmartEngine.edges(p, sp.shop), fin: SmartEngine.finishOf ? SmartEngine.finishOf(p) : '' }; }), backCode, codeOf);
     var nm = last.kit ? 'Kitchen, worktop ' + sp.worktop + ' (Smart Generator, check sizes)' : 'Wardrobe ' + sp.w + 'x' + sp.h + 'x' + sp.d + ' (Smart Generator, check sizes)';
+    rows.forEach(function (g) { delete g.units; });
     var ok = put(HANDOFF, JSON.stringify({ from: 'smart-generator', at: Date.now(), name: nm, parts: rows, thick: sp.shop.thick }));
     if (!ok) { alert('Could not pass the list on: this browser is blocking storage.'); return; }
     location.href = '/cut-sheet.html#from-smart';
@@ -597,6 +640,160 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     PricingHandoff.send({ from: 'Smart Generator', item: K ? 'Kitchen, worktop ' + sp.worktop : 'Wardrobe ' + sp.w + ' × ' + sp.h + ' × ' + sp.d, note: note, lines: lines });
   };
   $('doPrint').onclick = function () { if (last && acked()) window.print(); };
+  /* ---------------- Assembly pack (2026-11-29, owner: "when the cut parts came in they were so many it's easy to get
+   * overwhelmed"). Printed for the workshop, never for the machine shop: a sorting sheet that follows the Cut Sheet's
+   * grouped rows (each row says how many pieces go to which unit), then a page per unit (where it goes, the unit
+   * pulled apart, its parts in build order with tick boxes, its hardware), then the parts fitted while installing.
+   * Kitchens only for now. */
+  function unitOf(name) { var m = String(name).match(/\(([^()]*)\)\s*$/); return m ? m[1] : ''; }
+  function shopRows() {   // the same rows Send to the Cut Sheet makes, each carrying its pieces per unit
+    var sp = last.spec, bt = (last.kit && sp.kshop && sp.kshop.backThick) || (sp.shop && sp.shop.backThick) || 3;
+    var backCode = bt + ' mm back panel', cb = ($('k-cboard').value || '').trim(), fb = ($('k-fboard').value || '').trim();
+    var codeOf = last.kit && SmartEngine.finishOf ? function (r) { return r.fin === 'back' ? backCode : r.fin === 'gloss' ? fb : cb; } : null;
+    var src = last.r.parts.map(function (p) { return { name: p.name, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: SmartEngine.edges(p, sp.shop), fin: SmartEngine.finishOf ? SmartEngine.finishOf(p) : '', unit: unitOf(p.name) }; });
+    return { rows: groupForShop(src, backCode, codeOf), codeOf: codeOf };
+  }
+  var STAGES = [['carcass', 'Carcass'], ['frame', 'Rails and frame'], ['back', 'Back'], ['shelf', 'Shelves and dividers'], ['dbox', 'Drawer boxes'], ['panel', 'Panels'], ['front', 'Doors and drawer fronts']];
+  var STAGE_IX = STAGES.map(function (s) { return s[0]; });
+  function stageOf(p) {
+    var n = p.name.toLowerCase();
+    if (/back panel/.test(n)) return 'back';
+    if (/drawer front|false front/.test(n) || p.tag === 'door') return 'front';
+    if (p.tag === 'drawer') return 'dbox';
+    return STAGE_IX.indexOf(p.tag) >= 0 ? p.tag : 'panel';
+  }
+  function where(k) {
+    var m;
+    if ((m = k.match(/^over (.+)$/))) return 'Ceiling filler over ' + m[1];
+    if ((m = k.match(/^(.+)\|(.+)$/))) return 'Between ' + m[1] + ' and ' + m[2];
+    if ((m = k.match(/^(.+) end$/))) return 'End of ' + m[1];
+    return k;
+  }
+  function buildPack() {
+    var sp = last.spec, r = last.r, sh = shopRows(), vb = viewBoxes();
+    var specU = {}, runOf = {};
+    sp.runs.forEach(function (rn) { rn.units.forEach(function (u) { if (u.name) { specU[u.name] = u; runOf[u.name] = rn.name; } }); });
+    var runNames = sp.runs.map(function (rn) { return rn.name; });
+    // units the engine adds itself (the back half of a sliding pair) take their run from the box: 'Island, B1' -> 'Island'
+    var pairOf = {};
+    r.boxes.forEach(function (b) { var k = unitOf(b.name); if (k && !runOf[k] && b.run && b.run.indexOf(', ') > 0) pairOf[k] = b.run.split(', ').pop(); if (k && !runOf[k] && b.run) runOf[k] = runNames.indexOf(b.run) >= 0 ? b.run : (runNames.filter(function (n) { return b.run.indexOf(n + ',') === 0; })[0] || b.run); });
+    // a page each for every unit, the sliding pair's second half and an island's frame; panels between units, end panels
+    // and fillers are fitted while installing
+    var byKey = {}, order = [];
+    r.parts.forEach(function (p) { var k = unitOf(p.name); if (!byKey[k]) { byKey[k] = []; order.push(k); } byKey[k].push(p); });
+    function isRunPart(k) {
+      var u = specU[k];
+      if (u && /^(panel|filler|gap)$/.test(u.type)) return true;
+      if (!k || /^over /.test(k)) return true;
+      return byKey[k].every(function (p) { return /ceiling filler/i.test(p.name); });
+    }
+    function runFor(k) {
+      if (runOf[k]) return runOf[k];
+      if (runNames.indexOf(k) >= 0) return k;
+      var m = k.match(/^over (.+)$/); return m ? (runOf[m[1]] || '') : '';
+    }
+    // units in the order of the runs on the page, then as the engine made them
+    var unitKeys = order.filter(function (k) { return !isRunPart(k); }).map(function (k, i) { return [runNames.indexOf(runFor(k)), i, k]; })
+      .sort(function (a, b) { return (a[0] < 0 ? 99 : a[0]) - (b[0] < 0 ? 99 : b[0]) || a[1] - b[1]; }).map(function (x) { return x[2]; });
+    var runKeys = order.filter(isRunPart);
+    var unitTitle = function (k) { return runNames.indexOf(k) >= 0 ? k + ': frame and panels' : 'Unit ' + k; };
+    var pcs = function (ps) { return ps.reduce(function (a, p) { return a + p.qty; }, 0); };
+    var total = pcs(r.parts), inUnits = unitKeys.reduce(function (a, k) { return a + pcs(byKey[k]); }, 0), inRun = total - inUnits;
+    var hwBy = r.hardwareByUnit || {};
+    var boardOf = function (p) { var c = sh.codeOf ? sh.codeOf({ fin: SmartEngine.finishOf(p) }) : ''; return c || 'Board'; };
+    var title = 'Kitchen, worktop ' + sp.worktop + ' mm', date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    var tick = '<span class="pk-tk" aria-hidden="true"></span>';
+    var typeOf = function (k) { var u = specU[k]; return u ? (UTYPES[u.type] || u.type) + (u.w ? ', ' + u.w + ' wide' : '') : pairOf[k] && pairOf[k] !== k ? 'Back to back with ' + pairOf[k] : ''; };
+    var label = function (u) { return runNames.indexOf(u) < 0 ? where(u || 'other') : byKey[u] && byKey[u].every(function (p) { return /ceiling filler/i.test(p.name); }) ? u + ', ceiling filler' : u + ' frame'; };
+    function partRows(ps, withWhere) {
+      var said = {};   // a note is printed once per table (drawer after drawer carries the same one)
+      return ps.map(function (p) {
+        var nt = p.note && !said[p.note] ? (said[p.note] = 1, p.note) : '';
+        return '<tr><td>' + tick + '</td><td>' + esc(p.name.replace(/\s*\([^()]*\)\s*$/, '')) + (nt ? '<div class="pk-note">' + esc(nt) + '</div>' : '') + '</td>' +
+          (withWhere ? '<td>' + esc(where(unitOf(p.name))) + '</td>' : '') +
+          '<td class="n">' + Math.max(p.a, p.b) + ' × ' + Math.min(p.a, p.b) + '</td><td class="n">' + p.qty + '</td><td class="nw">' + esc(boardOf(p).replace(/ panel$/, '')) + '</td><td class="nw">' + ebText(SmartEngine.edges(p, sp.shop)) + '</td></tr>';
+      }).join('');
+    }
+    var th = function (w) { return '<thead><tr><th></th><th>Part</th>' + (w ? '<th>Where</th>' : '') + '<th class="n">Size</th><th class="n">Qty</th><th>Board</th><th>Edge band</th></tr></thead>'; };
+
+    // 1. cover: how to use it, the count check and the list of units
+    var h = '<section class="pk-page"><p class="pk-k">Assembly pack · for the workshop, not the machine shop</p><h1>' + esc(title) + '</h1>' +
+      '<p class="pk-sub">' + date + ' · ' + total + ' pieces · ' + unitKeys.length + ' units · from the Smart Generator: check every size</p>' +
+      '<img class="pk-hero" data-pic="0" alt="The whole kitchen">' +
+      '<ol class="pk-how"><li><b>Sort.</b> As the cut pieces come in, take each one to its pile with the sorting sheet. Write the unit name on each piece in pencil.</li>' +
+      '<li><b>Build one unit at a time.</b> Each unit has its own page: where it goes, its parts in build order with a box to tick, and its hardware.</li>' +
+      '<li><b>Fit the rest while installing.</b> End panels, panels between units, fillers and toe kicks are on the last page.</li></ol>' +
+      '<p class="pk-check">Check: ' + inUnits + ' pieces in units + ' + inRun + ' fitted while installing = ' + total + ' pieces, the same as the cut sheet.</p>' +
+      '<table class="pk-t"><thead><tr><th>Unit</th><th>Type</th><th>Run</th><th class="n">Pieces</th></tr></thead><tbody>' +
+      unitKeys.map(function (k) { return '<tr><td><b>' + esc(unitTitle(k).replace(/^Unit /, '')) + '</b></td><td>' + esc(typeOf(k)) + '</td><td>' + esc(runFor(k)) + '</td><td class="n">' + pcs(byKey[k]) + '</td></tr>'; }).join('') +
+      '</tbody></table></section>';
+
+    // 2. sorting sheet: every Cut Sheet row, board by board, longest first so a piece in the hand is quick to find
+    var codes = []; sh.rows.forEach(function (g) { if (codes.indexOf(g.code) < 0) codes.push(g.code); });
+    h += '<section class="pk-page"><p class="pk-k">Step 1</p><h2>Sorting sheet<span>' + sh.rows.length + ' rows, ' + total + ' pieces</span></h2>' +
+      '<p class="pk-sub">Every row of the cut sheet, board by board, longest pieces first. Find the piece by its size and edge band, share them out as shown, and pencil the unit name on each piece.</p>';
+    codes.forEach(function (c) {
+      var gs = sh.rows.filter(function (g) { return g.code === c; }).sort(function (a, b) { return b.L - a.L || b.W - a.W; });
+      h += '<h3 class="pk-board">' + esc(c || 'Board') + ' <span>' + gs.reduce(function (a, g) { return a + g.qty; }, 0) + ' pieces</span></h3>' +
+        '<table class="pk-t pk-sort"><thead><tr><th></th><th class="n">Size</th><th>Edge band</th><th>On the cut sheet as</th><th class="n">Qty</th><th>Goes to</th></tr></thead><tbody>' +
+        gs.map(function (g) {
+          return '<tr><td>' + tick + '</td><td class="n"><b>' + g.L + ' × ' + g.W + '</b></td><td class="nw">' + ebText(g.eb || {}) + '</td><td>' + esc(g.name) + '</td><td class="n">' + g.qty + '</td><td class="pk-to">' +
+            Object.keys(g.units).map(function (u) { return '<span><b>' + esc(label(u)) + '</b> × ' + g.units[u] + '</span>'; }).join('') + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    });
+    h += '</section>';
+
+    // 3. a page per unit
+    var jobs = [{ boxes: vb }];
+    unitKeys.forEach(function (k) {
+      var ps = byKey[k].slice(), mine = vb.filter(function (b) { return unitOf(b.name) === k; });
+      ps.sort(function (a, b) { return STAGE_IX.indexOf(stageOf(a)) - STAGE_IX.indexOf(stageOf(b)); });
+      h += '<section class="pk-page pk-unit"><p class="pk-k">' + esc(runFor(k)) + '</p><h2>' + esc(unitTitle(k)) + '<span>' + esc(typeOf(k)) + (typeOf(k) ? ' · ' : '') + pcs(ps) + ' pieces</span></h2>' +
+        '<div class="pk-pics"><figure><img data-pic="' + jobs.length + '" alt="Where unit ' + esc(k) + ' goes"><figcaption>Where it goes</figcaption></figure>';
+      jobs.push({ boxes: vb, mark: function (b) { return unitOf(b.name) === k; }, tint: true });
+      if (mine.length) { h += '<figure><img data-pic="' + jobs.length + '" alt="Unit ' + esc(k) + ' pulled apart"><figcaption>Pulled apart, doors see-through</figcaption></figure>'; jobs.push({ boxes: mine, explode: .35 }); }
+      h += '</div>';
+      var hw = Object.keys(hwBy[k] || {});   // the unit's hardware, up top so it is gathered before the build starts
+      if (hw.length) h += '<p class="pk-hwl"><b>Hardware:</b> ' + hw.map(function (x) { return '<span>' + tick + esc(buyAs(x, hwBy[k][x], null).label) + '</span>'; }).join('') + '</p>';
+      h += '<table class="pk-t">' + th(false) + '<tbody>';
+      STAGES.forEach(function (s) {
+        var grp = ps.filter(function (p) { return stageOf(p) === s[0]; });
+        if (grp.length) h += '<tr class="pk-st"><td colspan="6">' + s[1] + '</td></tr>' + partRows(grp, false);
+      });
+      h += '</tbody></table></section>';
+    });
+
+    // 4. fitted while installing, run by run (with the toe kick lengths)
+    h += '<section class="pk-page"><p class="pk-k">Last</p><h2>Fitted while installing</h2><p class="pk-sub">End panels, panels between units and fillers, run by run. Scribe and fit them as the units go in.</p>';
+    var shown = 0;
+    runNames.concat(['']).forEach(function (rn) {
+      var ps = []; runKeys.forEach(function (k) { if (runFor(k) === rn) ps = ps.concat(byKey[k]); });
+      var toe = rn ? Object.keys(hwBy[''] || {}).filter(function (x) { return x.indexOf('(' + rn) >= 0; }) : [];
+      if (!ps.length && !toe.length) return;
+      shown += pcs(ps);
+      h += '<h3>' + esc(rn || 'Other parts') + '</h3>';
+      if (ps.length) h += '<table class="pk-t">' + th(true) + '<tbody>' + partRows(ps, true) + '</tbody></table>';
+      if (toe.length) h += '<ul class="pk-hw">' + toe.map(function (x) { return '<li>' + tick + esc(buyAs(x, hwBy[''][x], null).label) + '</li>'; }).join('') + '</ul>';
+    });
+    h += '</section>';
+    return { html: h, jobs: jobs, check: { total: total, units: inUnits, run: inRun, runShown: shown, unitPages: unitKeys.length, sorted: sh.rows.reduce(function (a, g) { return a + g.qty; }, 0), sortedToUnits: sh.rows.reduce(function (a, g) { return a + Object.keys(g.units).reduce(function (b, u) { return b + g.units[u]; }, 0); }, 0) } };
+  }
+  $('doPack').onclick = function () {
+    if (!last || !last.kit || !acked()) return;
+    var btn = this, txt = btn.textContent, pk;
+    try { pk = buildPack(); } catch (e) { alert('Could not make the assembly pack: ' + e.message); return; }
+    btn.disabled = true; btn.textContent = 'Making the pack…';
+    var host = $('pack'); host.innerHTML = pk.html; window.__pack = pk.check;
+    (window.Cutlist3D ? Cutlist3D.pictures(pk.jobs, 900, 560) : Promise.resolve([])).catch(function () { return []; }).then(function (urls) {
+      host.querySelectorAll('img[data-pic]').forEach(function (im) { var u = urls[+im.dataset.pic]; if (u) im.src = u; else (im.closest('figure') || im).remove(); });
+      return Promise.all([].map.call(host.querySelectorAll('img'), function (im) { return im.decode ? im.decode().catch(function () {}) : null; }));
+    }).then(function () {
+      btn.disabled = false; btn.textContent = txt;
+      document.body.classList.add('pk');
+      if (!window.__packNoPrint) window.print();
+    });
+  };
+  window.addEventListener('afterprint', function () { document.body.classList.remove('pk'); });
   function member() { return !!(window.Concierge && Concierge.tokenAlive && Concierge.tokenAlive()); }
   function exp(kind) {
     if (!last || !acked()) return;
@@ -1169,6 +1366,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   else { document.querySelector('.mode').hidden = true; go(); }
 })();
 </script>
+<div id="pack" class="pack"></div>
 <script src="js/tool-settings.js?v=20261124"></script>
 </body>
 </html>

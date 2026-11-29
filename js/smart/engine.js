@@ -342,8 +342,8 @@
     var JP = K.handle !== 'bar', t = s.thick, bt = K.backThick, J = JP ? K.jH : 0, gap = s.doorGap, ec = s.edgeClear, DT = s.doorThick;
     var W = (spec.room && spec.room.w) || 4000, WT = spec.worktop || 900;
     var carcTop = WT - K.edgeDrop, baseSideH = carcTop - K.legH;
-    var boxes = [], warn = [], hw = {};
-    function tally(k, n) { hw[k] = (hw[k] || 0) + n; }
+    var boxes = [], warn = [], hw = {}, hwBy = {}, curU = '';   // hwBy: the same tallies per unit, for the assembly pack (2026-11-29)
+    function tally(k, n) { hw[k] = (hw[k] || 0) + n; var u = hwBy[curU] = hwBy[curU] || {}; u[k] = (u[k] || 0) + n; }
     // J-profile pieces are kept by front width so the handover can count 3 m lengths (owner 2026-11-23: profiles are sold in 3 m lengths)
     var jPieces = [];
     function handle(n, mm) { tally(JP ? 'J-profile handle (cut to front width)' : 'Handles or knobs (one per front)', n); if (JP && mm) for (var i = 0; i < n; i++) jPieces.push(Math.round(mm)); }
@@ -506,7 +506,7 @@
 
       var x = 0, frontLen = 0, tallJoint = 0;   // tallJoint: where the last tall unit's boxes meet (its end panel joins there)
       run.units.forEach(function (u, ui) {
-        var w = u.w, un = u.name || ('Unit ' + (ui + 1)), lbl = ' (' + un + ')';
+        var w = u.w, un = u.name || ('Unit ' + (ui + 1)), lbl = ' (' + un + ')'; curU = un;
         if (u.type === 'panel') {          // 18 mm side panel between units: floor to carcass top, covers the back (+5)
           var pd = dC + DT + K.panelExtra + (u.extraD || 0), ph = u.h || (base ? rTop : H);   // u.h: beside a tall unit, or a wall end panel up to the ceiling; u.extraD: scribe allowance
           var pnote = 'cabinet + door + ' + K.panelExtra + ' deep (covers the ' + bt + ' mm back, the rest is scribe)' + (u.extraD ? '; ' + u.extraD + ' more to scribe to an uneven wall' : '');
@@ -865,6 +865,7 @@
         if (u.note) warn.push(un + ': ' + u.note);
       }
 
+      curU = '';
       if (base && !run.isl && frontLen > 0) tally('Toe kick 3 m (' + run.name + ')', Math.ceil(frontLen / K.toeLen));
       (run.items || []).forEach(function (it) { tally(it, 1); });
     });
@@ -911,13 +912,13 @@
       var L = Math.max(p.a, p.b), Wd = Math.min(p.a, p.b);
       if (L > BD[0] || Wd > BD[1]) warn.push(p.name + ' is ' + L + ' x ' + Wd + ', bigger than a ' + K.board + ' board (' + BD[0] + ' x ' + BD[1] + ').');
     });
-    return { boxes: boxes, warnings: warn, hardware: hw, extra: extra, jPieces: jPieces };
+    return { boxes: boxes, warnings: warn, hardware: hw, hardwareByUnit: hwBy, extra: extra, jPieces: jPieces };
   }
 
   function build(spec) {
     if (spec && spec.type === 'kitchen') {
       var k = kitchen(spec);
-      return { boxes: k.boxes, parts: cutList(k.boxes).concat(k.extra), clashes: clashes(k.boxes), warnings: k.warnings.filter(function (v, i, l) { return l.indexOf(v) === i; }), hardware: k.hardware, jPieces: k.jPieces };
+      return { boxes: k.boxes, parts: cutList(k.boxes).concat(k.extra), clashes: clashes(k.boxes), warnings: k.warnings.filter(function (v, i, l) { return l.indexOf(v) === i; }), hardware: k.hardware, hardwareByUnit: k.hardwareByUnit, jPieces: k.jPieces };
     }
     var m = wardrobe(spec);   // wardrobes
     return { boxes: m.boxes, parts: cutList(m.boxes), clashes: clashes(m.boxes), warnings: m.warnings };

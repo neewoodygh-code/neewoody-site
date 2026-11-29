@@ -303,6 +303,31 @@
     });
   }
 
+  // Still pictures of placed boxes (the Smart Generator's assembly pack, 2026-11-29). jobs = [{boxes, mark, explode}]:
+  // mark(box) = true for the part of the job to show (the others are drawn faint; tint paints the marked part brass, for "where it goes"),
+  // explode 0..1 pulls the parts apart. One renderer is used for every picture. Resolves to a list of JPEG data URLs.
+  function pictures(jobs, w, h) {
+    return load().then(function () {
+      var rd = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), out = [];
+      rd.setSize(w || 900, h || 600, false);
+      jobs.forEach(function (j) {
+        var s = scene(j.boxes), cam = new THREE.PerspectiveCamera(35, 1, 1, 1e6);
+        setDoors(s, 'ghost');
+        if (j.mark) s.group.children.forEach(function (m) {
+          if (j.mark(m.userData.box)) { if (j.tint) { m.material.color.setHex(0xc49455); m.material.opacity = 1; } return; }
+          m.material.opacity = .12; m.children[0].material.opacity = .15;
+        });
+        if (j.explode) setExplode(s, j.explode);
+        place(cam, s, (w || 900) / (h || 600));
+        rd.render(s.scene, cam);
+        out.push(rd.domElement.toDataURL('image/jpeg', .86));
+        s.scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      });
+      rd.dispose();
+      return out;
+    });
+  }
+
   // ───────────────────────── exports ─────────────────────────
   function esc(v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function slim(boxes) {  // what the offline file needs: placement + the part's name and size, no notes
@@ -398,7 +423,7 @@
   }
 
   window.Cutlist3D = {
-    show: show, mount: mount, snapshot: snapshot, load: load,
+    show: show, mount: mount, snapshot: snapshot, pictures: pictures, load: load,
     model: function (S, r) { return buildModel(S, r).boxes; },
     toDAE: toDAE, offlineHTML: offlineHTML, download: download,
     check: function (S, r) { var m = buildModel(S, r); return { warnings: m.warnings, clashes: clashes(m.boxes), boxes: m.boxes.length }; }
