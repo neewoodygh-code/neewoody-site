@@ -1733,8 +1733,8 @@ function ebDefaultRaw(tag, name, p){
   if(/chest .*top\/bottom/.test(n)) return {t:false,r:true,b:false,l:false};
   if(/chest .*side/.test(n)) return {t:false,r:true,b:false,l:false};   // turned by ebDefault when the height is the shorter size
   if(n.indexOf('drawer box front')!==-1||n.indexOf('drawer box back')!==-1||n.indexOf('front/back')!==-1)
-    return {t:true,r:true,b:false,l:true};
-  if(n.indexOf('drawer box side')!==-1) return {t:true,r:false,b:false,l:false};
+    return {t:true,r:true,b:true,l:false};   // top long edge + both ends (owner 2026-11-30; l/r are the long edges)
+  if(n.indexOf('drawer box side')!==-1) return {t:false,r:true,b:false,l:false};   // top long edge; the ends are hidden
   if(n.indexOf('drawer base')!==-1||n.indexOf('back panel')!==-1) return {t:false,r:false,b:false,l:false};
   if(tag==='frame') return {t:false,r:false,b:false,l:false};
   if(n.indexOf('side panel')!==-1||tag==='panel') return {t:true,r:false,b:true,l:true};

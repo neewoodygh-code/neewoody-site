@@ -259,8 +259,11 @@
     if (n.indexOf('island top panel') !== -1) return E(0, 0, 0, 0);            // under the quartz, never seen
     if (/chest .*top\/bottom/.test(n)) return E(0, 1, 0, 0);                    // front edge (the long one)
     if (/chest .*side/.test(n)) return E(0, 1, 0, 0);                         // front edge = the chest height (turned by edges() when shorter)
-    if (n.indexOf('drawer box front') !== -1 || n.indexOf('drawer box back') !== -1 || n.indexOf('front/back') !== -1) return E(1, 1, 0, 1);
-    if (n.indexOf('drawer box side') !== -1) return E(1, 0, 0, 0);
+    // Drawer box parts (owner 2026-11-30, a 504 x 210 side had its band on the 210 end): l/r are the LONG edges, so the
+    // side gets its top long edge (its ends are hidden by the box front and back) and the front/back its top long edge
+    // plus both ends (they show on the sides of the box). These were written as if t were the top long edge.
+    if (n.indexOf('drawer box front') !== -1 || n.indexOf('drawer box back') !== -1 || n.indexOf('front/back') !== -1) return E(1, 1, 1, 0);
+    if (n.indexOf('drawer box side') !== -1) return E(0, 1, 0, 0);
     if (n.indexOf('vertical back rail') !== -1) return E(0, 1, 0, 0);          // L corner back rails: the inner long edge shows (owner 2026-11-24)
     if (n.indexOf('drawer base') !== -1 || n.indexOf('back panel') !== -1 || p.tag === 'frame') return E(0, 0, 0, 0);
     if (n.indexOf('side panel') !== -1 || p.tag === 'panel') return E(1, 0, 1, 1);
