@@ -431,7 +431,8 @@
           var by2 = by + (K.umBelow - 5), H2 = R(boxH - (K.umBelow - 5) - (K.umAbove - 5)), bt2 = t, rec = K.umRecess;
           var nt = st !== t ? ' (' + st + ' mm board)' : '';
           put('Drawer Box Front' + nt + lbl, 'drawer', '', bx2, by2, z0, W2, H2, st, ['x', 'y'], 'full box width; inside width ' + inW2 + ' = opening ' + R(ow) + ' - ' + K.umDeduct + '; locking devices screw under the front corners');
-          put('Drawer Box Back' + nt + lbl, 'drawer', '', bx2, by2, z0 + L2 - st, W2, H2, st, ['x', 'y'], 'full height: notch both bottom corners 30 wide x ' + rec + ' high for the tracks; drill the hook holes (5-6 mm) 11 up and 7 in from the inner face of each side');
+          // owner 2026-11-30: no notches; the whole back is cut rec (13) lower than the sides so the tracks pass under it
+          put('Drawer Box Back' + nt + lbl, 'drawer', '', bx2, by2 + rec, z0 + L2 - st, W2, H2 - rec, st, ['x', 'y'], rec + ' lower than the sides, flush at the top: the tracks pass under it (no notches); drill the hook holes (5-6 mm) 7 in from the inner face of each side');
           put('Drawer Box Side' + nt + lbl, 'drawer', '', bx2, by2, z0 + st, st, H2, L2 - 2 * st, ['z', 'y'], 'between the front and back');
           put('Drawer Box Side' + nt + lbl, 'drawer', '', bx2 + W2 - st, by2, z0 + st, st, H2, L2 - 2 * st, ['z', 'y']);
           put('Drawer Bottom, raised' + lbl, 'drawer', '', bx2 + st, by2 + rec, z0 + st, inW2, bt2, L2 - 2 * st, ['x', 'z'], 'between the sides, ' + rec + ' up from their bottom edge; the runner runs underneath');
