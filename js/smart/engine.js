@@ -309,7 +309,9 @@
     // TRAINED ON THE OWNER'S OWN CUT SHEETS (Amina's kitchen, 2026-11-24):
     //  sinkRail 80   the flat rails under a sink are cut 80 like the rest and trimmed on site to clear the bowl
     //  panelExtra 7  applied panels 7 deeper than cabinet + door (covers the 3 mm back, the rest is scribe)
-    //  kEdge/kGap    doors and fronts: 2.5 off each outer edge, 5 between (a 600 door is 595)
+    //  kEdge/kGap    doors and fronts: 2 off each outer edge, 3 between (a 600 door is 596). Owner 2026-11-30: was 2.5 / 5 to
+    //                allow for a shop adding the edge band on top; fronts that rub are trimmed on site (spindle moulder),
+    //                big gaps can't be fixed
     //  adjFull       adjustable shelves cut the same size as the fixed ones, trimmed when fitted (a 2-4 mm
     //                difference can't be seen, so staff would mix them up)
     //  tallBase      'plinth' = tall units' sides run to the floor with a built-in plinth (no legs); 'legs'
@@ -323,7 +325,7 @@
     //  cornerBack false  L corners have no 3 mm back: the 4 vertical back rails are the back (L blanks 982 x 782)
     //  spareRails true   one spare rail cut for a hob unit and a mid stiffening rail for each tall unit, fitted if needed
     cornerBack: false, spareRails: true,
-    kEdge: 2.5, kGap: 5, adjFull: true, tallBase: 'plinth', panelJoint: 'board', shelfWhole: true, cubbyRebate: true,
+    kEdge: 2, kGap: 3, adjFull: true, tallBase: 'plinth', panelJoint: 'board', shelfWhole: true, cubbyRebate: true,
     fillScribe: 20, fillSupport: 80, islandDrawerD: 580, frameGap: 350, slideInD: 91, slideInTrack: 20, slideInOverlap: 96,
     // drawer runners (owner 2026-11-23: "drawer box logic will switch according to drawer type"): 'side' = side mount
     // (the owner's box: front/back full width, sides between, base under; box = opening - runner gap) or 'under' =
