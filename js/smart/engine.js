@@ -422,9 +422,12 @@
       // one drawer box in an opening ow wide starting at ox; inner = usable depth behind the front edge
       function drawerBoxParts(lbl, ox, ow, by, z0, boxH, inner) {
         if (K.runner === 'under') {
-          var NL = UNDER.filter(function (L) { return L <= inner - 3; })[0];
+          // owner 2026-11-30: the runner needs NL - 10 CLEAR INSIDE the box (between box front and back), so the box is
+          // NL - 10 + both 18 mm ends overall, and that whole box must fit the depth (was NL - 10 overall: runner didn't fit)
+          var st = K.umSide;
+          var NL = UNDER.filter(function (L) { return L <= inner - 3 && L - K.umShort + 2 * st <= inner; })[0];
           if (!NL) { warn.push('Drawers' + lbl + ': no undermount runner fits ' + R(inner) + ' mm of depth.'); NL = UNDER[UNDER.length - 1]; }
-          var st = K.umSide, inW2 = R(ow - K.umDeduct), W2 = inW2 + 2 * st, L2 = NL - K.umShort, bx2 = ox + (ow - W2) / 2;
+          var inW2 = R(ow - K.umDeduct), W2 = inW2 + 2 * st, L2 = NL - K.umShort + 2 * st, bx2 = ox + (ow - W2) / 2;
           var by2 = by + (K.umBelow - 5), H2 = R(boxH - (K.umBelow - 5) - (K.umAbove - 5)), bt2 = t, rec = K.umRecess;
           var nt = st !== t ? ' (' + st + ' mm board)' : '';
           put('Drawer Box Front' + nt + lbl, 'drawer', '', bx2, by2, z0, W2, H2, st, ['x', 'y'], 'full box width; inside width ' + inW2 + ' = opening ' + R(ow) + ' - ' + K.umDeduct + '; locking devices screw under the front corners');
