@@ -619,14 +619,17 @@
         } else if (u.drawers) {
           var sum = u.drawers.reduce(function (a, b) { return a + b; }, 0), yy = yTop - s.topGap;
           var runner = RUNNERS.filter(function (L) { return L <= dC - t - 10; })[0] || R(dC - t - 10);
+          // 2026-11-30 (owner: check every front is less the 35 mm handle before cutting): the stack now runs from the
+          // same bottom and top lines as the doors beside it (botGap / topGap), with one gap between fronts. Before, each
+          // slot also lost half a gap at both ends, so drawer stacks sat 2.5 mm in from the doors' lines top and bottom.
+          var avail = fH - (u.drawers.length - 1) * gap;   // each drawer keeps its share (front + its J-profile)
           u.drawers.forEach(function (dh, di) {      // listed top to bottom
-            var slot = fH * dh / sum, sTop = yy, sBot = yy - slot;
-            var frH = R(slot - gap - J), frY = sBot + gap / 2;
+            var ex = avail * dh / sum - J, frH = R(ex), sTop = yy, sBot = yy - ex - J, frY = sBot;
             put('Drawer Front' + lbl, 'drawer', 'front', x + ec, base ? frY : frY + J, -DT, floor(fW), frH, DT, ['x', 'y'], JP ? 'shortened by the ' + J + ' mm J-profile' : '');
             handle(1, floor(fW));
             var by = Math.max(sBot + 15, yBot + t + 5), cap = (di === 0 && base) ? yTop - (u.hob ? K.rail : t) - 5 : sTop - 5;   // under a hob the top box clears the upright front rail
             drawerBoxParts(lbl, x + t, inW, by, 0, drawerBox(frH, cap - by), dC - t);
-            yy = sBot;
+            yy = sBot - gap;
           });
         } else if (u.type !== 'sink' && u.doorType && u.doorType !== 'hinged') {
           doorSet(u.doorType, un, lbl, x + ec, fW, fY, fY + fH, shelfLines, { n: u.doors || (w > 600 ? 2 : 1), zf: zf });
