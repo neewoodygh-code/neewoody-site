@@ -346,7 +346,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
           <button type="button" class="ui-btn sm" id="toSheet">Send to the Cut Sheet</button>
           <button type="button" class="ui-btn sm ghost" id="toPrice">Price this job</button>
           <button type="button" class="ui-btn sm ghost" id="doPrint">Print the cut list</button>
-          <button type="button" class="ui-btn sm ghost" id="doPack" style="display:none">Assembly pack, unit by unit</button>
+          <button type="button" class="ui-btn sm ghost" id="doPack">Assembly pack, step by step</button>
           <button type="button" class="ui-btn sm ghost" id="exHtml">Client 3D file</button>
           <button type="button" class="ui-btn sm ghost" id="exDae">SketchUp file</button>
       </div>
@@ -359,7 +359,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
     <input type="file" id="fUpIn" accept=".json,application/json" hidden>
     <span class="fcur" id="fCur" role="status"></span>
       </div>
-        <p class="hint">Edge banding comes on as standard (doors and fronts all round, the front edge of carcass parts and shelves). In the Cut Sheet, tap an edge to take off what this job doesn't need. The Cut Sheet also works out the boards. Price this job, the client 3D file and the SketchUp file are for members. Price this job opens a new quote in Job Pricing with the materials counted here. For kitchens, the Assembly pack prints for your workshop (not the machine shop): a sorting sheet that tells you which unit each cut piece belongs to, then a page per unit with its parts in build order and its hardware.</p>
+        <p class="hint">Edge banding comes on as standard (doors and fronts all round, the front edge of carcass parts and shelves). In the Cut Sheet, tap an edge to take off what this job doesn't need. The Cut Sheet also works out the boards. Price this job, the client 3D file and the SketchUp file are for members. Price this job opens a new quote in Job Pricing with the materials counted here. The Assembly pack prints for whoever puts it together (not the machine shop): a sorting sheet that tells you where each cut piece belongs, then for a kitchen a page per unit, for a wardrobe a page per build step, with pictures, the parts in order and the hardware.</p>
     </aside>
   </div>
   <div class="conbar no-print" role="group" aria-label="Use this design">
@@ -514,7 +514,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var r;
     try { r = SmartEngine.build(sp); } catch (e) { last = null; $('warns').innerHTML = '<div class="warns"><b>The engine could not build this.</b> Try other sizes, and please tell us what you entered.</div>'; if (window.console) console.error(e); return; }
     last = { spec: sp, r: r, kit: kit };
-    $('doPack').style.display = kit ? '' : 'none';
+    $('doPack').textContent = kit ? 'Assembly pack, unit by unit' : 'Assembly pack, step by step';
     var w = (kit ? kNotes(sp) : []).concat(r.warnings).map(esc).concat(r.clashes.map(function (c) { return 'Parts run into each other: ' + esc(c); }));
     $('warns').innerHTML = w.length ? '<div class="warns' + (r.clashes.length ? '' : ' ok') + '"><b>' + (r.clashes.length ? 'Check these:' : 'No clashes found. Notes to check:') + '</b><ul><li>' + w.join('</li><li>') + '</li></ul></div>'
       : '<div class="warns ok">No clashes found: every part fits without running into another. Still check the sizes yourself.</div>';
@@ -778,10 +778,126 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     h += '</section>';
     return { html: h, jobs: jobs, check: { total: total, units: inUnits, run: inRun, runShown: shown, unitPages: unitKeys.length, sorted: sh.rows.reduce(function (a, g) { return a + g.qty; }, 0), sortedToUnits: sh.rows.reduce(function (a, g) { return a + Object.keys(g.units).reduce(function (b, u) { return b + g.units[u]; }, 0); }, 0) } };
   }
+  /* Wardrobe assembly pack (2026-12-01, owner: "assembly packs for wardrobes too; we might target the tool to regular
+   * users as well"). A wardrobe's carcasses are built the same way, so the pack goes step by step instead of unit by
+   * unit: base frame, carcasses, inside, drawers, doors, finishing. Each step: a picture of the wardrobe so far with the
+   * new parts in brass, the parts on their own pulled apart, plain-words instructions, the hardware and the parts. */
+  var WSTEPS = [['frame', 'Base frame'], ['carcass', 'Carcasses'], ['inside', 'Shelves and hanging rails'], ['drawer', 'Drawers'], ['door', 'Doors'], ['finish', 'Finishing']];
+  function wStepOf(p) {
+    var n = String(p.name).toLowerCase();
+    if (/face panel|end panel|pelmet/.test(n) || p.tag === 'panel' || p.tag === 'end') return 'finish';
+    if (p.tag === 'frame') return 'frame';
+    if (p.tag === 'shelf' || p.name === 'Hanging rail') return 'inside';
+    if (p.tag === 'drawer') return 'drawer';
+    if (p.tag === 'door') return 'door';
+    return 'carcass';
+  }
+  function wSec(name) { var m = String(name).match(/\(Sec (\d+)/); return m ? +m[1] : 0; }
+  function wDrawerOrder(p) { var n = p.name.toLowerCase(); return /chest/.test(n) ? 0 : /drawer front/.test(n) ? 2 : 1; }
+  function buildWardrobePack() {
+    var sp = last.spec, r = last.r, vb = viewBoxes(), shop = sp.shop || {};
+    var stepTitle = {}; WSTEPS.forEach(function (s) { stepTitle[s[0]] = s[1]; });
+    var bt = shop.backThick || 3, backCode = bt + ' mm back panel';
+    var src = r.parts.map(function (p) { var st = wStepOf(p), sc = wSec(p.name);
+      return { name: p.name, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: SmartEngine.edges(p, shop), unit: stepTitle[st] + (sc && st !== 'carcass' ? ', section ' + sc : '') }; });
+    var rows = groupForShop(src, backCode, null);
+    var pcs = function (ps) { return ps.reduce(function (a, p) { return a + p.qty; }, 0); };
+    var total = pcs(r.parts), U = sp.units, sep = shop.sub && shop.sub.mode === 'separate', inset = shop.backType === 'inset';
+    var tick = '<span class="pk-tk" aria-hidden="true"></span>';
+    var date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    var title = 'Wardrobe ' + sp.w + ' × ' + sp.h + ' × ' + sp.d + ' mm';
+    var rails = vb.filter(function (b) { return b.name === 'Hanging rail'; });
+    var sliding = r.parts.some(function (p) { return p.tag === 'door' && /sliding/i.test(p.name); });
+    // the hardware of a step, from the same counts the price uses (screws are an estimate)
+    function hwFor(ps, st) {
+      var out = [], m = WardrobePrice.materials(ps.map(function (p) { return { name: p.name, tag: p.tag, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: {} }; }), {});
+      m.lines.forEach(function (l) {
+        if (l.group !== 'Fixtures') return;
+        var sc = /screws/.test(l.item) && (l.note || '').match(/about (\d+) screws/);
+        if (sc) out.push('about ' + sc[1] + ' × ' + l.item.replace(/, .*$/, '') + (/1¼/.test(l.item) ? ' (outside panels)' : ''));
+        else if (/^Hinges/.test(l.item)) out.push(l.note.replace(/ \(.*$/, '') + ' (' + l.qty + ' pair' + (l.qty > 1 ? 's' : '') + ')');
+        else if (/^Drawer runners/.test(l.item)) out.push(l.qty + ' pair' + (l.qty > 1 ? 's' : '') + ' of drawer runners, ' + l.item.replace(/^Drawer runners, /, ''));
+      });
+      if (st === 'inside' && rails.length) {
+        var lens = {}; rails.forEach(function (b) { var k = Math.round(b.w); lens[k] = (lens[k] || 0) + 1; });
+        Object.keys(lens).forEach(function (k) { out.push(lens[k] + ' hanging rail' + (lens[k] > 1 ? 's' : '') + ' cut to ' + k + ' mm, a pair of brackets each'); });
+      }
+      if (st === 'drawer') { var f = pcs(ps.filter(function (p) { return /drawer front/i.test(p.name); })); if (f) out.push(f + ' drawer handle' + (f > 1 ? 's' : '')); }
+      if (st === 'door') { var d = pcs(ps); out.push(d + ' door handle' + (d > 1 ? 's' : '') + (sliding ? ' or flush pulls' : '')); if (sliding) out.push('sliding door track for ' + sp.w + ' mm'); }
+      return out;
+    }
+    var SAY = {
+      frame: sep ? ['Screw the front and back rails to the ends of the mid-rails to make a ladder frame, one per carcass.', 'Check it is square (measure both diagonals: they should match) and level it where the wardrobe will stand. The carcasses sit on top.']
+        : ['Screw the front and back rails to the ends of the mid-rails to make a ladder frame, one per carcass.', 'Check it is square (measure both diagonals: they should match). It fits between the carcass sides in the next step, so the sides run to the floor.'],
+      carcass: [(sep ? 'Lay a side down, screw on the bottom and the top, then the other side.' : 'Lay a side down and screw the base frame and the bottom panel to it, then the top, then the other side.'),
+        r.parts.some(function (p) { return /divider/i.test(p.name) && p.tag === 'carcass'; }) ? 'Fit the divider between the top and the bottom where the picture shows it.' : '',
+        inset ? 'Slide the back into its grooves before the last panel closes the box. It holds the box square.' : 'Check the box is square (both diagonals the same), then nail or screw the back on. It holds the box square.',
+        U > 1 ? 'Build ' + (U === 2 ? 'both' : 'all ' + U) + ' carcasses the same way, stand them in place, level them and screw them together through the sides.' : 'Stand the carcass in place and level it.'],
+      inside: ['Fit the shelves at the heights you want (the picture shows the planned spacing).', rails.length ? 'Fix the rail brackets about 70 mm below the shelf or top above, and cut each rail to fit.' : ''],
+      drawer: ['Build the drawer chest first and screw it in, set back from the front as the picture shows. The filler and face strips go on its front edges.',
+        'Make each drawer box: the sides fit between the front and back, the base screws on underneath. Check each box is square.',
+        'Fit the runners to the chest and the boxes, slide the boxes in, then screw the drawer fronts on from inside, with an even gap all round.'],
+      door: [sliding ? 'Fix the track at the top and bottom, hang the doors, and adjust them until they run straight.' : 'Fix the hinges to the doors, hang them, and adjust the hinge screws until the gaps are even.', 'Fit the handles last.'],
+      finish: ['Fix the end panels to the outside of the end carcasses with the short screws from inside, so no screw shows.', 'Glue the toe kick face panels to the base frame. Fit the pelmet if there is one.']
+    };
+    var steps = WSTEPS.filter(function (s) { return r.parts.some(function (p) { return wStepOf(p) === s[0]; }); });
+    var th = '<thead><tr><th></th><th>Part</th><th>Where</th><th class="n">Size</th><th class="n">Qty</th><th>Edge band</th></tr></thead>';
+
+    // 1. cover
+    var h = '<section class="pk-page"><p class="pk-k">Assembly pack · for whoever puts it together</p><h1>' + esc(title) + '</h1>' +
+      '<p class="pk-sub">' + date + ' · ' + total + ' pieces · ' + U + ' carcass' + (U > 1 ? 'es' : '') + ', ' + sp.sections.length + ' sections · from the Smart Generator: check every size</p>' +
+      '<img class="pk-hero" data-pic="0" alt="The whole wardrobe">' +
+      '<ol class="pk-how"><li><b>Sort.</b> As the cut pieces come in, use the sorting sheet to put them into piles, one pile per step. Write the step on each piece in pencil.</li>' +
+      '<li><b>Build in order.</b> Each step has its own page: a picture of the wardrobe so far with the new parts in brass, what to do, the hardware, and the parts with a box to tick.</li>' +
+      '<li><b>Tools.</b> Drill and screwdriver, 3 mm drill bit for pilot holes, tape measure, square, spirit level, clamps' + (r.parts.some(function (p) { return p.tag === 'door' && !/sliding/i.test(p.name); }) ? ', and a 35 mm hinge bit if the hinge holes are not drilled' : '') + '.</li></ol>' +
+      '<p class="pk-check">Check: the steps hold ' + total + ' pieces, the same as the cut sheet.</p>' +
+      '<table class="pk-t"><thead><tr><th>Step</th><th></th><th class="n">Pieces</th></tr></thead><tbody>' +
+      steps.map(function (s, i) { return '<tr><td><b>' + (i + 2) + '</b></td><td>' + s[1] + '</td><td class="n">' + pcs(r.parts.filter(function (p) { return wStepOf(p) === s[0]; })) + '</td></tr>'; }).join('') +
+      '</tbody></table></section>';
+
+    // 2. sorting sheet (the Cut Sheet's rows, board by board, longest first)
+    var codes = []; rows.forEach(function (g) { if (codes.indexOf(g.code) < 0) codes.push(g.code); });
+    h += '<section class="pk-page"><p class="pk-k">Step 1</p><h2>Sorting sheet<span>' + rows.length + ' rows, ' + total + ' pieces</span></h2>' +
+      '<p class="pk-sub">Every row of the cut sheet, longest pieces first. Find the piece by its size and edge band, share them out as shown, and pencil the step on each piece.</p>';
+    codes.forEach(function (c) {
+      var gs = rows.filter(function (g) { return g.code === c; }).sort(function (a, b) { return b.L - a.L || b.W - a.W; });
+      h += '<h3 class="pk-board">' + esc(c || 'Board') + ' <span>' + pcs(gs) + ' pieces</span></h3>' +
+        '<table class="pk-t"><thead><tr><th></th><th class="n">Size</th><th>Edge band</th><th>On the cut sheet as</th><th class="n">Qty</th><th>Goes to</th></tr></thead><tbody>' +
+        gs.map(function (g) {
+          return '<tr><td>' + tick + '</td><td class="n"><b>' + g.L + ' × ' + g.W + '</b></td><td class="nw">' + ebText(g.eb || {}) + '</td><td>' + esc(g.name) + '</td><td class="n">' + g.qty + '</td><td class="pk-to">' +
+            Object.keys(g.units).map(function (u) { return '<span><b>' + esc(u) + '</b> × ' + g.units[u] + '</span>'; }).join('') + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    });
+    h += '</section>';
+
+    // 3. a page per step
+    var jobs = [{ boxes: vb }], done = [];
+    steps.forEach(function (s, i) {
+      var ps = r.parts.filter(function (p) { return wStepOf(p) === s[0]; });
+      if (s[0] === 'drawer') ps.sort(function (a, b) { return wDrawerOrder(a) - wDrawerOrder(b); });
+      done.push(s[0]);
+      var soFar = vb.filter(function (b) { return done.indexOf(wStepOf(b)) >= 0; }), mine = vb.filter(function (b) { return wStepOf(b) === s[0]; });
+      h += '<section class="pk-page"><p class="pk-k">Step ' + (i + 2) + '</p><h2>' + s[1] + '<span>' + pcs(ps) + ' pieces</span></h2>' +
+        '<div class="pk-pics"><figure><img data-pic="' + jobs.length + '" alt="The wardrobe so far, ' + esc(s[1].toLowerCase()) + ' in brass"><figcaption>So far: this step in brass</figcaption></figure>';
+      jobs.push({ boxes: soFar, mark: function (b) { return wStepOf(b) === s[0]; }, tint: true });
+      if (mine.length > 1) { h += '<figure><img data-pic="' + jobs.length + '" alt="' + esc(s[1]) + ' pulled apart"><figcaption>This step on its own, pulled apart</figcaption></figure>'; jobs.push({ boxes: mine, explode: .35 }); }
+      h += '</div><ol class="pk-how">' + SAY[s[0]].filter(Boolean).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>';
+      var hw = hwFor(ps, s[0]);
+      if (hw.length) h += '<p class="pk-hwl"><b>Hardware:</b> ' + hw.map(function (x) { return '<span>' + tick + esc(x) + '</span>'; }).join('') + '</p>';
+      var said = {};
+      h += '<table class="pk-t">' + th + '<tbody>' + ps.map(function (p) {
+        var nt = p.note && !said[p.note] ? (said[p.note] = 1, p.note) : '', sc = wSec(p.name);
+        return '<tr><td>' + tick + '</td><td>' + esc(p.name.replace(/\s*\(Sec [^()]*\)/, '')) + (nt ? '<div class="pk-note">' + esc(nt) + '</div>' : '') + '</td><td>' + (sc ? 'Section ' + sc : '') + '</td>' +
+          '<td class="n">' + Math.max(p.a, p.b) + ' × ' + Math.min(p.a, p.b) + '</td><td class="n">' + p.qty + '</td><td class="nw">' + ebText(SmartEngine.edges(p, shop)) + '</td></tr>';
+      }).join('') + '</tbody></table></section>';
+    });
+    var inSteps = steps.reduce(function (a, s) { return a + pcs(r.parts.filter(function (p) { return wStepOf(p) === s[0]; })); }, 0);
+    return { html: h, jobs: jobs, check: { total: total, inSteps: inSteps, steps: steps.length, sorted: pcs(rows), sortedToSteps: rows.reduce(function (a, g) { return a + Object.keys(g.units).reduce(function (b, u) { return b + g.units[u]; }, 0); }, 0) } };
+  }
   $('doPack').onclick = function () {
-    if (!last || !last.kit || !acked()) return;
+    if (!last || !acked()) return;
     var btn = this, txt = btn.textContent, pk;
-    try { pk = buildPack(); } catch (e) { alert('Could not make the assembly pack: ' + e.message); return; }
+    try { pk = last.kit ? buildPack() : buildWardrobePack(); } catch (e) { alert('Could not make the assembly pack: ' + e.message); return; }
     btn.disabled = true; btn.textContent = 'Making the pack…';
     var host = $('pack'); host.innerHTML = pk.html; window.__pack = pk.check;
     (window.Cutlist3D ? Cutlist3D.pictures(pk.jobs, 900, 560) : Promise.resolve([])).catch(function () { return []; }).then(function (urls) {
