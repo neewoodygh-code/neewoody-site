@@ -254,10 +254,11 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
     <span aria-current="page">Smart Generator</span>
   </nav>
   <h1>Smart Generator <span style="font-weight:400;color:var(--stone)">(experimental)</span></h1>
-  <p class="lede">Describe a wardrobe or a kitchen. Every part is placed in 3D first and the cut list is read off the model, so the two always agree and parts that run into each other are flagged.</p>
+  <p class="lede">Describe a wardrobe, a kitchen or a laundry. Every part is placed in 3D first and the cut list is read off the model, so the two always agree and parts that run into each other are flagged.</p>
   <div class="mode no-print" role="group" aria-label="What are you making?">
     <button type="button" data-mode="wardrobe" aria-pressed="true">Wardrobe</button>
-    <button type="button" data-mode="kitchen" aria-pressed="false">Kitchen / Laundry</button>
+    <button type="button" data-mode="kitchen" aria-pressed="false">Kitchen</button>
+    <button type="button" data-mode="laundry" aria-pressed="false">Laundry</button>
   </div>
 
   <div class="print-only">
@@ -276,7 +277,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
             <div class="card">
               <h2>1. Layout</h2>
               <div class="lays" role="group" aria-label="Kitchen layout"><button type="button" class="lay" data-lay="straight" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 8h44"/><rect x="6" y="9" width="44" height="9"/></svg><span>Straight</span></button><button type="button" class="lay" data-lay="Lleft" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 8h44M6 8v40"/><rect x="6" y="9" width="44" height="9"/><rect x="7" y="18" width="9" height="30"/></svg><span>L-shaped, corner on the left</span></button><button type="button" class="lay" data-lay="Lright" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 8h44M50 8v40"/><rect x="6" y="9" width="44" height="9"/><rect x="40" y="18" width="9" height="30"/></svg><span>L-shaped, corner on the right</span></button><button type="button" class="lay" data-lay="U" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 48V8h44v40"/><rect x="6" y="9" width="44" height="9"/><rect x="7" y="18" width="9" height="30"/><rect x="40" y="18" width="9" height="30"/></svg><span>U-shaped</span></button><button type="button" class="lay" data-lay="galley" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 8v40M50 8v40" /><rect x="7" y="8" width="9" height="40"/><rect x="40" y="8" width="9" height="40"/></svg><span>Galley, two facing walls</span></button></div>
-              <label class="tick"><input type="checkbox" id="su-island"> Add an island</label>
+              <label class="tick" id="su-islandRow"><input type="checkbox" id="su-island"> Add an island</label>
             </div>
             <div class="card">
               <h2>2. Walls</h2>
@@ -289,8 +290,8 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
               <p class="hint" id="su-wallnote"></p>
             </div>
             <div class="card">
-              <h2>3. Pipes, gas and appliances</h2>
-              <p class="hint" style="margin-top:0">Tick what the kitchen has, then say where it connects on the wall: the pipes for the sink and machines, the gas line or cooker switch for the hob. Positions are measured from the corner: on the back wall from the left corner, on a side wall from the back corner. The runs are built round them.</p>
+              <h2 id="su-svcTitle">3. Pipes, gas and appliances</h2>
+              <p class="hint" style="margin-top:0"><span id="su-svcHint">Tick what the kitchen has, then say where it connects on the wall: the pipes for the sink and machines, the gas line or cooker switch for the hob.</span> Positions are measured from the corner: on the back wall from the left corner, on a side wall from the back corner. The runs are built round them.</p>
               <div id="su-svcs"></div>
             </div>
             <div class="card">
@@ -1083,14 +1084,15 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
    * each member's own. Download / Upload move a design between devices and accounts as a .nwd.json file. */
   var curFile = null, fileClients = [];
   function design() {
-    return mode === 'kitchen' ? { mode: 'kitchen', design: JSON.parse(JSON.stringify(KS)) }
+    return mode === 'kitchen' ? { mode: room, design: JSON.parse(JSON.stringify(KS)) }
       : { mode: 'wardrobe', design: { w: num('w', 2400), h: num('h', 2100), d: num('d', 580), units: +$('units').value, secs: JSON.parse(JSON.stringify(secs)), cons: curCons() } };
   }
   function applyDesign(dd) {
     if (!dd || !dd.design) throw new Error('This file has no design in it.');
-    if (dd.mode === 'kitchen') {
+    if (dd.mode === 'kitchen' || dd.mode === 'laundry') {
       if (!KOK) throw new Error('Refresh the page to get the kitchen part of the generator, then open the file again.');
-      KS = dd.design; jobOnly = false; kTakeCons(); kTop(); drawRuns(); setMode('kitchen');
+      setMode(dd.mode);   // switch first: switching loads that room's own design
+      KS = dd.design; jobOnly = false; kTakeCons(); curRun = 0; kTop(); drawRuns(); kSave(); drawTabs(); go();
     } else {
       var w = dd.design; $('w').value = w.w; $('h').value = w.h; $('d').value = w.d; $('units').value = String(w.units);
       secs = w.secs; $('nsec').value = String(secs.length); drawSecs();
@@ -1099,7 +1101,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     }
     run();
   }
-  function defaultName() { return mode === 'kitchen' ? 'Kitchen, ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Wardrobe ' + num('w', 2400) + ' x ' + num('h', 2100); }
+  function defaultName() { return mode === 'kitchen' ? (room === 'laundry' ? 'Laundry, ' : 'Kitchen, ') + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Wardrobe ' + num('w', 2400) + ' x ' + num('h', 2100); }
   function showCur(note) {
     var c = curFile && fileClients.filter(function (x) { return x.id === curFile.client_id; })[0];
     $('fCur').textContent = note || (curFile ? 'Open: ' + curFile.name + ' (' + (c ? c.name : 'No client') + (curFile.job ? ' › ' + curFile.job : '') + ')' : '');
@@ -1185,6 +1187,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   /* ---------------- KITCHEN editor (2026-11-21): runs of units, built by SmartEngine kitchen() ---------------- */
   // a browser holding an older engine file (no kitchens) must not break the wardrobe side: hide the switch instead
   var KOK = !!SmartEngine.KSHOP;
+  // kitchen and laundry share the kitchen engine but each keeps its own design (owner 2026-12-16)
+  var room = 'kitchen';
+  function kKey() { return room === 'laundry' ? 'nwd-smart-laundry' : 'nwd-smart-kitchen'; }
+  function roomWord() { return room === 'laundry' ? 'laundry' : 'kitchen'; }
   var KPREFS = 'nwd-smart-kprefs', KSTATE = 'nwd-smart-kitchen', MODE = 'nwd-smart-mode', K0 = SmartEngine.KSHOP || {};
   var KCONS = { 'k-thick': SH.thick, 'k-bthick': K0.backThick, 'k-leg': K0.legH, 'k-jh': K0.jH, 'k-rail': K0.rail, 'k-srail': K0.sinkRail,
     'k-edge': K0.kEdge != null ? K0.kEdge : SH.edgeClear, 'k-dgap': K0.kGap != null ? K0.kGap : SH.doorGap, 'k-run': SH.runGap,
@@ -1386,7 +1392,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   // the owner's own job links (#prampram…) open his job without replacing the kitchen this device remembers
   // (owner 2026-12-16: Amina's laundry kept coming back); its changes are kept apart until Save to My files
   var jobOnly = false;
-  function kSave() { put(jobOnly ? KSTATE + '-job' : KSTATE, JSON.stringify(KS)); }
+  function kSave() { put(jobOnly ? kKey() + '-job' : kKey(), JSON.stringify(KS)); }
   function kSpec() {
     return { type: 'kitchen', worktop: KS.worktop, room: { w: KS.roomW }, tallTop: KS.tallTop || 2700,
       shop: { thick: knum('k-thick'), edgeClear: knum('k-edge'), doorGap: knum('k-dgap'), runGap: knum('k-run') },
@@ -1624,13 +1630,16 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       $(id).addEventListener('input', run); $(id).addEventListener('change', function () { kSaveCons(); run(); });
     });
     $('k-reset').onclick = function () { Object.keys(KCONS).forEach(function (id) { $(id).value = KCONS[id]; }); kSaveCons(); run(); };
-    try { KS = JSON.parse(get(KSTATE) || 'null'); } catch (e) { KS = null; }
+    kLoad();
+  }
+  function kLoad() {
+    try { KS = JSON.parse(get(kKey()) || 'null'); } catch (e) { KS = null; }
     // before 2026-12-16 opening the owner's #prampram links saved Amina's job as the remembered kitchen; move such a copy
     // to the job slot so the device starts from its own (or a blank) kitchen (owner: "I can still see washer and frame")
-    if (KS && KS.runs && isOwnerJob(KS)) { put(KSTATE + '-job', JSON.stringify(KS)); put(KSTATE, ''); KS = null; }
+    if (KS && KS.runs && isOwnerJob(KS)) { put(kKey() + '-job', JSON.stringify(KS)); put(kKey(), ''); KS = null; }
     if (!KS || !KS.runs) KS = blankKitchen();
     kTakeCons();
-    kTop(); drawRuns();
+    curRun = 0; kTop(); drawRuns();
   }
   /* ---------------- Tabs (2026-12-16, owner: "move to a tab system instead of a long scroll"). Kitchen: Setup, Runs,
    * 3D view, Cut list, Settings. Wardrobe: Design, 3D view, Cut list, Settings. One 3D view: place3D() moves it into the
@@ -1692,7 +1701,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   // [key, name, plan letter, position label, legend words]; the hob joined 2026-12-16 (owner: ticking the hob should ask
   // where the gas line or hob switch is)
   var SVCS = [['sink', 'Sink', 'S', 'Pipes at', 'sink pipes'], ['dw', 'Dishwasher', 'D', 'Pipes at', 'dishwasher pipes'], ['wm', 'Washing machine', 'W', 'Pipes at', 'washing machine pipes'],
-    ['hob', 'Hob in the worktop', 'H', 'Gas line or cooker switch at', 'hob gas line or switch']];
+    ['hob', 'Hob in the worktop', 'H', 'Gas line or cooker switch at', 'hob gas line or switch'],
+    ['dr', 'Dryer', 'R', 'Socket or vent at', 'dryer socket or vent']];
+  var ROOMSVC = { kitchen: ['sink', 'dw', 'wm', 'hob'], laundry: ['sink', 'wm', 'dr'] };
+  function svcList() { return SVCS.filter(function (sv) { return ROOMSVC[roomWord()].indexOf(sv[0]) >= 0; }); }
   var CORNER = 1000, CFILL = 80, DOORT = 18;
   function isOwnerJob(k) {
     var names = [];
@@ -1703,12 +1715,13 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function defSetup() {
     // a new kitchen starts blank (owner 2026-12-16: "a new user should be starting from scratch"): no wall lengths, nothing ticked
     return { layout: 'straight', island: false, walls: { back: '', left: '', right: '' }, wallCabs: true, wallBottom: 1500, wallHeight: 720, baseD: 560, wallD: 300,
-      svc: { sink: { on: false, wall: 'back', at: '' }, dw: { on: false, wall: 'back', at: '' }, wm: { on: false, wall: 'back', at: '' }, hob: { on: false, wall: 'back', at: '' } } };
+      svc: { sink: { on: false, wall: 'back', at: '' }, dw: { on: false, wall: 'back', at: '' }, wm: { on: false, wall: 'back', at: '' }, hob: { on: false, wall: 'back', at: '' }, dr: { on: false, wall: 'back', at: '' } } };
   }
   function usedWalls(su) { return WALLS[su.layout] || WALLS.straight; }
   // a kitchen made before Setup (or opened from a file, or the owner's own job): read the setup off its runs
   function ensureSetup() {
     // setups saved before the hob had a position (a plain tick): ask for the gas line or switch
+    if (KS.setup && !KS.setup.svc.dr) KS.setup.svc.dr = { on: false, wall: 'back', at: '' };
     if (KS.setup && !KS.setup.svc.hob) { KS.setup.svc.hob = { on: KS.setup.hob !== false, wall: usedWalls(KS.setup)[0], at: '' }; delete KS.setup.hob; }
     if (KS.setup) return;
     var su = defSetup(), rs = KS.runs.filter(function (r) { return r.kind !== 'island'; });
@@ -1729,7 +1742,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       var need = used.indexOf(w) >= 0 || (w === 'back' && su.layout === 'galley');
       if (need && !(su.walls[w] >= 1000 && su.walls[w] <= 12000)) e['su-' + w] = 'Between 1000 and 12000 mm.';
     });
-    SVCS.forEach(function (sv) {
+    svcList().forEach(function (sv) {
       var o = su.svc[sv[0]]; if (!o.on) return;
       if (used.indexOf(o.wall) < 0) e[sv[0] + '-wall'] = 'Choose a wall this layout has.';
       var L = su.walls[o.wall] || 0;
@@ -1780,7 +1793,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     // base runs, built round the pipes
     used.forEach(function (wall) {
       var sp = span(wall, 'base'), fixed = [];
-      SVCS.forEach(function (sv) {
+      svcList().forEach(function (sv) {
         var o = su.svc[sv[0]]; if (!o.on || o.wall !== wall) return;
         var w = sv[0] === 'sink' ? (sp.hi - sp.lo >= 1600 ? 800 : 600) : 600;
         fixed.push({ key: sv[0], label: sv[1], want: +o.at - w / 2, w: w });
@@ -1801,7 +1814,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         fill(f.x);
         if (f.key === 'hob') units.push({ type: 'base', w: f.w, drawers: [380, 380], hob: { d: Math.min(490, su.baseD - 70) } });
         else if (f.key === 'sink') units.push({ type: 'sink', w: f.w, doors: f.w > 600 ? 2 : 1, sinkCut: { w: f.w - 80, d: Math.min(420, su.baseD - 2 * knum('k-srail') - 20) } });   // clear of the two flat sink rails
-        else units.push({ type: 'gap', name: f.key === 'dw' ? 'dishwasher' : 'washing machine', w: f.w });
+        else units.push({ type: 'gap', name: { dw: 'dishwasher', wm: 'washing machine', dr: 'dryer' }[f.key], w: f.w });
         at = f.x + f.w;
       });
       fill(sp.hi);
@@ -1831,7 +1844,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       spec.push({ name: cap(WNAME[wall]) + ', wall cabinets', wall: wall, at: sp.at, depth: su.wallD, kind: 'wall', bottom: su.wallBottom, height: su.wallHeight, units: units });
     });
     // an island in the middle of the room, with 1000 mm to walk round it
-    if (su.island) {
+    if (su.island && room !== 'laundry') {
       var W = su.walls.back, Li = Math.min(2400, Math.floor((W - 2000) / 600) * 600), front = has('back') ? su.baseD + bt + DOORT : 0;
       var room = Math.max(has('left') ? su.walls.left : 0, has('right') ? su.walls.right : 0);
       if (Li < 1200) notes.push('There is no room for an island: it needs about 1000 mm to walk round it, and at least 1200 mm of units.');
@@ -1904,7 +1917,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     su.island = $('su-island').checked;
     ['back', 'left', 'right'].forEach(function (w) { su.walls[w] = $('su-' + w).value === '' ? '' : v('su-' + w); });
     su.baseD = v('su-bd'); su.wallD = v('su-wd'); su.wallCabs = $('su-wc').value === '1'; su.wallBottom = v('su-wb'); su.wallHeight = v('su-wh');
-    SVCS.forEach(function (sv) {
+    svcList().forEach(function (sv) {
       var o = su.svc[sv[0]], c = $('sv-' + sv[0]); if (!c) return;
       o.on = c.checked; o.wall = $('sv-' + sv[0] + '-wall').value; var a = $('sv-' + sv[0] + '-at').value; o.at = a === '' ? '' : parseFloat(a);
     });
@@ -1914,6 +1927,12 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var su = KS.setup, used = usedWalls(su); errs = errs || setupErrors(su);
     document.querySelectorAll('.lay').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lay === su.layout ? 'true' : 'false'); });
     $('su-island').checked = !!su.island;
+    var lau = room === 'laundry';
+    $('su-islandRow').hidden = lau;
+    $('su-svcTitle').textContent = lau ? '3. Pipes and machines' : '3. Pipes, gas and appliances';
+    $('su-svcHint').textContent = lau ? 'Tick what the laundry has, then say where it connects on the wall: the pipes for the sink and washing machine, the socket or vent for the dryer.' :
+      'Tick what the kitchen has, then say where it connects on the wall: the pipes for the sink and machines, the gas line or cooker switch for the hob.';
+    $('su-new').textContent = 'Start a new ' + roomWord();
     ['back', 'left', 'right'].forEach(function (w) {
       var f = document.querySelector('[data-wall="' + w + '"]'), show = used.indexOf(w) >= 0 || (w === 'back' && su.layout === 'galley');
       f.hidden = !show; if (document.activeElement !== $('su-' + w)) $('su-' + w).value = su.walls[w];
@@ -1929,7 +1948,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (document.activeElement !== $('su-wb')) $('su-wb').value = su.wallBottom;
     if (document.activeElement !== $('su-wh')) $('su-wh').value = su.wallHeight;
     $('su-bd').classList.toggle('bad', !!errs['su-bd']); $('su-wd').classList.toggle('bad', !!errs['su-wd']);
-    $('su-svcs').innerHTML = SVCS.map(function (sv) {
+    $('su-svcs').innerHTML = svcList().map(function (sv) {
       var o = su.svc[sv[0]], id = 'sv-' + sv[0], eW = errs[sv[0] + '-wall'], eA = errs[sv[0] + '-at'];
       var from = o.wall === 'back' ? 'from the left corner' : 'from the back corner';
       return '<div class="svc"><label class="tick"><input type="checkbox" id="' + id + '"' + (o.on ? ' checked' : '') + '> ' + sv[1] + '</label>' +
@@ -1945,7 +1964,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var st = $('su-status');
     var blank = usedWalls(su).concat(su.layout === 'galley' ? ['back'] : []).some(function (w) { return su.walls[w] === '' || su.walls[w] == null; });
     st.className = 'su-status' + (nErr && !(blank && !KS.runs.length) ? ' bad' : '');
-    st.textContent = blank && !KS.runs.length ? 'Choose the layout and enter your wall lengths. Then tick the sink, hob and machines and say where they connect. The runs are made from this.' :
+    st.textContent = blank && !KS.runs.length ? 'Choose the layout and enter your wall lengths. Then tick ' + (room === 'laundry' ? 'the sink and machines' : 'the sink, hob and machines') + ' and say where they connect. The runs are made from this.' :
       nErr ? 'Fill in the ' + (nErr === 1 ? 'box' : nErr + ' boxes') + ' marked in red before going on.' :
       KS.edited ? 'You have changed the runs by hand, so they no longer follow this setup. A new wall length stretches or shrinks the last unit of each run that filled its wall. Rebuild to start again from this setup.' :
       'The runs follow this setup. Change anything here and they are made again.';
@@ -1967,7 +1986,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   });
   $('su-next').onclick = function () { if (!this.disabled) showTab('runs'); };
   $('su-new').onclick = function () {
-    if (KS.runs.length && !confirm('Start a new kitchen from a blank Setup? The kitchen on screen is cleared, so save it to My files or download it first if you want to keep it.')) return;
+    if (KS.runs.length && !confirm('Start a new ' + roomWord() + ' from a blank Setup? The ' + roomWord() + ' on screen is cleared, so save it to My files or download it first if you want to keep it.')) return;
     var cons = kCurCons(); KS = blankKitchen(); KS.cons = cons;   // your construction settings stay
     jobOnly = false; curRun = 0; kSave(); kTop(); drawRuns(); drawTabs(); run(); showTab('setup');
     $('su-back').focus();
@@ -2030,14 +2049,14 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       });
     });
     // pipes
-    var COL = { sink: '#1f2f58', dw: '#6b4a33', wm: '#c49455', hob: '#8a2f1e' };
-    SVCS.forEach(function (sv) {
+    var COL = { sink: '#1f2f58', dw: '#6b4a33', wm: '#c49455', hob: '#8a2f1e', dr: '#554d43' };
+    svcList().forEach(function (sv) {
       var o = su.svc[sv[0]]; if (!o.on || o.at === '' || used.indexOf(o.wall) < 0) return;
       var a = +o.at, x = o.wall === 'back' ? a : o.wall === 'left' ? 0 : W, z = o.wall === 'back' ? 0 : a, r = fs * .75;
       h += '<g><circle cx="' + x + '" cy="' + z + '" r="' + r + '" fill="' + COL[sv[0]] + '"/><text class="pt" style="fill:#fff;font-size:' + fs * .9 + 'px" x="' + x + '" y="' + z + '">' + sv[2] + '</text><title>' + cap(sv[4]) + ', ' + a + ' mm</title></g>';
     });
     h += '</svg>';
-    var leg = SVCS.filter(function (sv) { return su.svc[sv[0]].on; }).map(function (sv) { return '<span><i style="background:' + COL[sv[0]] + '"></i>' + sv[2] + ' ' + sv[4] + '</span>'; });
+    var leg = svcList().filter(function (sv) { return su.svc[sv[0]].on; }).map(function (sv) { return '<span><i style="background:' + COL[sv[0]] + '"></i>' + sv[2] + ' ' + sv[4] + '</span>'; });
     return h + '<p class="plan-leg"><span><i class="lb"></i>Base units</span>' + (su.wallCabs ? '<span><i class="lw"></i>Wall cabinets</span>' : '') + leg.join('') + '</p>';
   }
   function planAll() {
@@ -2063,7 +2082,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   // pipes against the runs: the sink pipes should be behind a sink unit, the appliance pipes at their space
   function svcNotes() {
     var su = KS.setup, out = []; if (!su) return out;
-    SVCS.forEach(function (sv) {
+    svcList().forEach(function (sv) {
       var o = su.svc[sv[0]]; if (!o.on || o.at === '') return;
       var r = KS.runs.filter(function (x) { return x.kind === 'base' && x.wall === o.wall; })[0];
       if (!r) { out.push('The ' + sv[4] + ' ' + (sv[0] === 'hob' ? 'is' : 'are') + ' on the ' + WNAME[o.wall] + ', which has no base run.'); return; }
@@ -2075,21 +2094,27 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     return out;
   }
   function setMode(m) {
-    mode = m === 'kitchen' ? 'kitchen' : 'wardrobe'; put(MODE, mode);
-    document.querySelectorAll('.mode button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false'); });
+    var r2 = m === 'laundry' ? 'laundry' : m === 'kitchen' ? 'kitchen' : room;
+    if (KOK && KS && r2 !== room) { kSave(); jobOnly = false; room = r2; kLoad(); }   // each room keeps its own design
+    room = r2;
+    mode = m === 'kitchen' || m === 'laundry' ? 'kitchen' : 'wardrobe'; put(MODE, mode === 'kitchen' ? room : 'wardrobe');
+    var on = mode === 'kitchen' ? room : 'wardrobe';
+    document.querySelectorAll('.mode button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === on ? 'true' : 'false'); });
     drawTabs(); showTab(curTab[mode] || TABS[mode][0][0]);
-    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + (mode === 'kitchen' ? '#kitchen' : ''));
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + (mode === 'kitchen' ? '#' + room : ''));
     go();
   }
   document.querySelectorAll('.mode button').forEach(function (b) { b.onclick = function () { setMode(b.dataset.mode); }; });
 
   loadCons(); drawSecs();
   if (KOK) {
-    kInit();
     var own = { '#prampram': 'prampram', '#prampram-laundry': 'prampramLaundry' }[location.hash];   // the owner's job, not linked
+    var start = own ? (own === 'prampramLaundry' ? 'laundry' : 'kitchen') : ({ '#kitchen': 'kitchen', '#laundry': 'laundry', '#wardrobe': 'wardrobe' }[location.hash] || get(MODE));
+    room = start === 'laundry' ? 'laundry' : 'kitchen';
+    kInit();
     if (own) { jobOnly = true; KS = fromEngine(EX[own]); kTakeCons(); kTop(); drawRuns(); }
     var fileHash = location.hash.match(/^#file=(\d+)$/);   // opened from My files on the profile page
-    setMode(own || location.hash === '#kitchen' ? 'kitchen' : (location.hash === '#wardrobe' ? 'wardrobe' : get(MODE)));
+    setMode(start);
     if (fileHash) openFile(+fileHash[1]);
   }
   else { document.querySelector('.mode').hidden = true; drawTabs(); showTab(curTab.wardrobe || 'design'); go(); }
