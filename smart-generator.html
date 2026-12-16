@@ -1625,6 +1625,9 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     });
     $('k-reset').onclick = function () { Object.keys(KCONS).forEach(function (id) { $(id).value = KCONS[id]; }); kSaveCons(); run(); };
     try { KS = JSON.parse(get(KSTATE) || 'null'); } catch (e) { KS = null; }
+    // before 2026-12-16 opening the owner's #prampram links saved Amina's job as the remembered kitchen; move such a copy
+    // to the job slot so the device starts from its own (or a blank) kitchen (owner: "I can still see washer and frame")
+    if (KS && KS.runs && isOwnerJob(KS)) { put(KSTATE + '-job', JSON.stringify(KS)); put(KSTATE, ''); KS = null; }
     if (!KS || !KS.runs) KS = blankKitchen();
     kTakeCons();
     kTop(); drawRuns();
@@ -1691,6 +1694,11 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   var SVCS = [['sink', 'Sink', 'S', 'Pipes at', 'sink pipes'], ['dw', 'Dishwasher', 'D', 'Pipes at', 'dishwasher pipes'], ['wm', 'Washing machine', 'W', 'Pipes at', 'washing machine pipes'],
     ['hob', 'Hob in the worktop', 'H', 'Gas line or cooker switch at', 'hob gas line or switch']];
   var CORNER = 1000, CFILL = 80, DOORT = 18;
+  function isOwnerJob(k) {
+    var names = [];
+    k.runs.forEach(function (r) { names.push('run:' + r.name); (r.units || []).forEach(function (u) { names.push(u.name); }); });
+    return names.indexOf('washer and frame') >= 0 || (names.indexOf('run:Left wall, tall') >= 0 && names.indexOf('Island A') >= 0);
+  }
   function blankKitchen() { return { cons: null, worktop: 900, handle: 'bar', roomW: 0, board: '4x8', tallTop: 2700, runs: [], setup: defSetup() }; }
   function defSetup() {
     // a new kitchen starts blank (owner 2026-12-16: "a new user should be starting from scratch"): no wall lengths, nothing ticked
