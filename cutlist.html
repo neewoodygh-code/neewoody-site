@@ -1574,13 +1574,14 @@ function calculate(){
   S.secs.forEach(function(sec,si){
     var sn='Sec '+(si+1);
     // Shelf and drawer width uses section opening minus clearance each side
-    var shelfW=R(unitOpenW-clear*2);
+    // Shelves are cut the full opening width and trimmed when fitted (owner 2026-12-16, as in kitchens)
+    var shelfW=R(unitOpenW);
     var shelfD=R(d-50);  // 50mm clearance from front
 
     sec.zones.forEach(function(z){
       if(z.type==='shelves'&&z.shelves>0){
         parts.push({name:'Shelf ('+sn+')',qty:z.shelves,w:shelfW,d:shelfD,tag:'shelf',
-          note:'W×D: '+shelfW+' × '+shelfD+' ('+clear+'mm clearance each side)'});
+          note:'W×D: '+shelfW+' × '+shelfD+' (cut full width; trim '+clear+'mm off each end when fitting)'});
       }
       if(z.type==='drawers'&&z.drawers>0&&sec.door.on){
         // ── DRAWERS BEHIND A DOOR: separate chest set back from the front ──

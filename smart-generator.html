@@ -28,11 +28,60 @@ if (location.hostname === 'neewoodygh.com') { window.dataLayer = window.dataLaye
 .sg-crumb a:hover { color: var(--ink, #17130f); }
 .sg h1 { font-size: var(--t-h3); font-weight: 600; line-height: 1.2; }
 .sg .lede { color: var(--stone); margin-top: .4rem; max-width: 60ch; }
-.sg-grid { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 1.5rem; margin-top: 1.5rem; align-items: start; }
-@media (max-width: 900px) { .sg-grid { grid-template-columns: minmax(0, 1fr); } }
+.sg-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-top: 1rem; align-items: start; }
+/* Tabs (2026-12-16, owner: "move to a tab system instead of a long scroll"): kitchen = Setup, Runs, 3D, Cut list,
+   Settings; wardrobe = Design, 3D, Cut list, Settings. One 3D view, moved into the slot of the tab on screen. */
+.tabs { display: flex; gap: .25rem; margin-top: 1.1rem; border-bottom: 1px solid var(--hair); overflow-x: auto; scrollbar-width: thin; }
+.tabs button { font: 500 var(--t-small) var(--sans); color: var(--stone); background: none; border: 0; border-bottom: 2px solid transparent; padding: .7rem 1rem .6rem; cursor: pointer; white-space: nowrap; display: flex; gap: .45rem; align-items: center; }
+.tabs button .n { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; border: 1px solid var(--hair); font-size: .75rem; }
+.tabs button[aria-selected="true"] { color: var(--espresso); border-bottom-color: var(--navy); font-weight: 600; }
+.tabs button[aria-selected="true"] .n { background: var(--navy); border-color: var(--navy); color: #fff; }
+.tabs button:hover { color: var(--espresso); }
+.tabs button .dot { width: .45rem; height: .45rem; border-radius: 50%; background: var(--err); }
+#p-setup [hidden], #p-runs [hidden] { display: none !important; }
+.setup, .work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (min-width: 900px) { .setup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .work { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } }
+.setup-side, .work-side { position: sticky; top: 1rem; display: grid; gap: 1rem; }
+@media (max-width: 899px) { .setup-side, .work-side { position: static; } }
+.lays { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: .5rem; }
+.lay { font: 500 .8rem var(--sans); color: var(--espresso); background: #fff; border: 1px solid var(--hair); border-radius: 8px; padding: .55rem .4rem .5rem; cursor: pointer; display: grid; justify-items: center; gap: .3rem; text-align: center; line-height: 1.25; }
+.lay svg { width: 52px; height: 52px; fill: var(--bone); stroke: var(--espresso); stroke-width: 1.4; }
+.lay svg path { fill: none; stroke-width: 2.6; stroke-linecap: square; }
+.lay[aria-pressed="true"] { border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy) inset; }
+.lay[aria-pressed="true"] svg rect { fill: #dfe3ee; }
+.lay:hover { border-color: var(--walnut); }
+.tick { display: flex; gap: .5rem; align-items: center; font-size: var(--t-small); margin-top: .8rem; cursor: pointer; }
+.tick input { width: 1.05rem; height: 1.05rem; accent-color: var(--navy); }
+.svc { border-top: 1px solid var(--hair); padding: .7rem 0 .2rem; }
+.svc:first-child { border-top: 0; padding-top: 0; }
+.svc .tick { margin-top: 0; font-weight: 600; }
+.svc .row2 { margin-top: .5rem; }
+.svc .f input.bad { border-color: var(--err); box-shadow: 0 0 0 1px var(--err); }
+.svc .err { color: var(--err); font-size: .8rem; margin-top: .3rem; }
+.plan svg { width: 100%; height: auto; display: block; max-height: 70vh; }
+.plan-leg { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .78rem; color: var(--stone); margin-top: .5rem; }
+.plan-leg span { display: inline-flex; gap: .35rem; align-items: center; }
+.plan-leg i { width: .8rem; height: .8rem; border-radius: 50%; display: inline-block; }
+.plan-leg i.lb { border-radius: 2px; background: var(--bone); border: 1px solid var(--espresso); }
+.plan-leg i.lw { border-radius: 2px; border: 1.5px dashed var(--navy); }
+.plan .u { cursor: pointer; }
+.plan .u:hover rect, .plan .u:focus rect { stroke: var(--walnut); stroke-width: 2.5; }
+.plan .u:focus { outline: none; }
+.su-go { border-top: 1px solid var(--hair); margin-top: .8rem; padding-top: .8rem; display: grid; gap: .5rem; }
+.su-status { font-size: var(--t-small); color: var(--stone); }
+.su-status.bad { color: var(--err); }
+.runpills { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .2rem; }
+.runpills button { font: 500 .8rem var(--sans); border: 1px solid var(--hair); background: #fff; color: var(--espresso); border-radius: 999px; padding: .35rem .75rem; cursor: pointer; }
+.runpills button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.runpills button .fit { color: var(--err); margin-left: .25rem; }
+.fitline { font-size: var(--t-small); padding: .5rem .65rem; border-radius: 6px; background: #eef5ee; margin: .6rem 0 0; display: flex; gap: .6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.fitline.off { background: #fbefec; }
+details.how { margin-top: 1rem; }
+details.how summary { cursor: pointer; font-size: var(--t-small); font-weight: 600; color: var(--stone); }
+.slot3d[data-size="big"] { min-height: 300px; }
 /* Console (2026-11-23, owner: "move Send to the Cut Sheet, Price this job and all other options at the bottom to a console on the right;
    a new user wouldn't know they were there"). Wide screens: a third column that stays in view. Smaller screens: a strip above the work. */
-.console { background: #fff; border: 1px solid var(--hair); border-radius: 10px; padding: 1rem 1.1rem; grid-column: 1 / -1; scroll-margin-top: 1rem; }
+.console { background: #fff; border: 1px solid var(--hair); border-radius: 10px; padding: 1rem 1.1rem; scroll-margin-top: 1rem; }
 /* below 1200 px the console sits at the end, and this bar stays at the bottom of the screen */
 .conbar { display: none; }
 @media (max-width: 1199px) {
@@ -47,13 +96,14 @@ if (location.hostname === 'neewoodygh.com') { window.dataLayer = window.dataLaye
 .console .filebar { margin-top: .5rem; }
 .console .hint { margin-top: .9rem; }
 @media (min-width: 1200px) {
-  .sg-grid { grid-template-columns: minmax(0, 360px) minmax(0, 1fr) minmax(0, 300px); }
+  .sg-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 280px); }
   .console { grid-column: auto; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
   .console .con-acts, .console .filebar { flex-direction: column; align-items: stretch; }
   .console .ui-btn { width: 100%; text-align: center; }
 }
 .card { background: #fff; border: 1px solid var(--hair); border-radius: 8px; padding: 1.1rem 1.1rem 1.2rem; }
 .card + .card { margin-top: 1rem; }
+.work-side .card + .card, .setup-side .card + .card { margin-top: 0; }
 .card h2 { font-size: var(--t-body); font-weight: 600; margin-bottom: .8rem; }
 .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
 .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
@@ -159,7 +209,8 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 }
 @media print {
   @page { size: A4; margin: 12mm; }
-  .app-head, .app-foot, .wip, .sg-grid > .left, #v3d, .acts, .ack, .lede, .no-print { display: none !important; }
+  .app-head, .app-foot, .wip, #v3d, .acts, .ack, .lede, .no-print, .pane { display: none !important; }
+  #p-list { display: block !important; }
   body.app { background: #fff; }
   .sg { padding: 0; }
   .sg-grid { display: block; margin: 0; }
@@ -214,31 +265,151 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
     <div id="pSpec" style="font-size:12px;margin-bottom:8px"></div>
   </div>
 
+  <div class="tabs no-print" role="tablist" aria-label="Steps" id="tabs"></div>
   <div class="sg-grid">
-    <div class="left">
-      <div id="kitEd" hidden>
-        <div class="card">
-          <h2>Kitchen / Laundry</h2>
-          <div class="row2">
-            <div class="f"><label for="k-wt">Worktop height (mm)</label><input id="k-wt" type="number" inputmode="numeric"></div>
-            <div class="f"><label for="k-room">Back wall length (mm)</label><input id="k-room" type="number" inputmode="numeric"></div>
-          </div>
+    <div class="panes">
+
+      <!-- KITCHEN: 1 Setup -->
+      <section class="pane" id="p-setup" role="tabpanel" aria-labelledby="t-setup" data-mode="kitchen" hidden>
+        <div class="setup">
+          <div class="setup-form">
+            <div class="card">
+              <h2>1. Layout</h2>
+              <div class="lays" role="group" aria-label="Kitchen layout"><button type="button" class="lay" data-lay="straight" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 8h44"/><rect x="6" y="9" width="44" height="9"/></svg><span>Straight</span></button><button type="button" class="lay" data-lay="Lleft" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 8h44M6 8v40"/><rect x="6" y="9" width="44" height="9"/><rect x="7" y="18" width="9" height="30"/></svg><span>L-shaped, corner on the left</span></button><button type="button" class="lay" data-lay="Lright" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 8h44M50 8v40"/><rect x="6" y="9" width="44" height="9"/><rect x="40" y="18" width="9" height="30"/></svg><span>L-shaped, corner on the right</span></button><button type="button" class="lay" data-lay="U" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 48V8h44v40"/><rect x="6" y="9" width="44" height="9"/><rect x="7" y="18" width="9" height="30"/><rect x="40" y="18" width="9" height="30"/></svg><span>U-shaped</span></button><button type="button" class="lay" data-lay="galley" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 8v40M50 8v40" /><rect x="7" y="8" width="9" height="40"/><rect x="40" y="8" width="9" height="40"/></svg><span>Galley, two facing walls</span></button></div>
+              <label class="tick"><input type="checkbox" id="su-island"> Add an island</label>
+            </div>
+            <div class="card">
+              <h2>2. Walls</h2>
+              <p class="hint" style="margin-top:0">Measure along the wall at worktop height, corner to corner.</p>
+              <div class="row3" id="su-walls">
+                <div class="f" data-wall="back"><label for="su-back">Back wall (mm)</label><input id="su-back" type="number" inputmode="numeric"></div>
+                <div class="f" data-wall="left"><label for="su-left">Left wall (mm)</label><input id="su-left" type="number" inputmode="numeric"></div>
+                <div class="f" data-wall="right"><label for="su-right">Right wall (mm)</label><input id="su-right" type="number" inputmode="numeric"></div>
+              </div>
+              <p class="hint" id="su-wallnote"></p>
+            </div>
+            <div class="card">
+              <h2>3. Pipes and appliances</h2>
+              <p class="hint" style="margin-top:0">Tick what the kitchen has, then say where the pipes come out of the wall. Positions are measured from the corner: on the back wall from the left corner, on a side wall from the back corner. The runs are built round them.</p>
+              <div id="su-svcs"></div>
+              <label class="tick"><input type="checkbox" id="su-hob"> A hob in the worktop</label>
+            </div>
+            <div class="card">
+              <h2>4. Heights, depths and finish</h2>
+              <div class="row2">
+                <div class="f"><label for="k-wt">Worktop height (mm)</label><input id="k-wt" type="number" inputmode="numeric"></div>
+                <div class="f"><label for="k-tall">Tall units up to (mm)</label><input id="k-tall" type="number" inputmode="numeric"></div>
+              </div>
           <div class="f" style="margin-top:.7rem"><label for="k-handle">Handles</label><select id="k-handle"><option value="bar">Bar handles or knobs: full-height fronts</option><option value="jprofile">J-profile: every front shortened for the profile</option></select></div>
           <div class="row2" style="margin-top:.7rem">
             <div class="f"><label for="k-board">Board size</label><select id="k-board"><option value="4x8">4 × 8 ft (2440 × 1220)</option><option value="4x9">4 × 9 ft (2745 × 1220)</option><option value="6x9">6 × 9 ft (2745 × 1830)</option></select></div>
-            <div class="f"><label for="k-tall">Tall units up to (mm)</label><input id="k-tall" type="number" inputmode="numeric"></div>
+            <span></span>
           </div>
           <p class="hint">Base units stand on legs. The worktop's doubled 4 cm edge sits flush with the carcass top, so base sides are the worktop height less 40 less the legs. A tall unit stays one box while it fits the board (2300 on legs for a 4 × 8); taller ones are made as two stacked boxes. 4 × 9 and 6 × 9 boards rarely come in laminate, usually chipboard only.</p>
-          <div class="acts" style="margin-top:.6rem"><button type="button" class="mini" data-load="straight">Start a straight kitchen</button><button type="button" class="mini" data-load="L">Start an L-shaped kitchen</button><button type="button" class="mini" data-load="U">Start a U-shaped kitchen</button><button type="button" class="mini" data-load="laundry">Start a laundry</button></div>
+          
+              <div class="row3" style="margin-top:.7rem">
+                <div class="f"><label for="su-bd">Base unit depth</label><input id="su-bd" type="number" inputmode="numeric"></div>
+                <div class="f"><label for="su-wd">Wall unit depth</label><input id="su-wd" type="number" inputmode="numeric"></div>
+                <div class="f"><label for="su-wc">Wall cabinets</label><select id="su-wc"><option value="1">Yes</option><option value="0">No</option></select></div>
+              </div>
+              <div class="row3" style="margin-top:.7rem" id="su-wcrow">
+                <div class="f"><label for="su-wb">Wall cabinets start at</label><input id="su-wb" type="number" inputmode="numeric"></div>
+                <div class="f"><label for="su-wh">Wall cabinet height</label><input id="su-wh" type="number" inputmode="numeric"></div>
+                <span></span>
+              </div>
+            </div>
+          </div>
+          <div class="setup-side">
+            <div class="card plan-card">
+              <h2>Plan</h2>
+              <div class="plan" id="planBig"></div>
+              <p class="hint" id="planSum"></p>
+              <div class="su-go">
+                <p class="su-status" id="su-status" role="status"></p>
+                <button type="button" class="ui-btn" id="su-next">Next: the runs</button>
+                <button type="button" class="ui-btn ghost" id="su-rebuild" hidden>Rebuild the runs from this setup</button>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="card">
-          <h2>Runs</h2>
-          <p class="hint" style="margin-top:0">A run is one line of units along a wall, base or wall cabinets. Units go left to right as you face the wall. On a side wall, "starts at" is measured from the back wall. Drawer heights are shared out to fit the unit. A hob cut-out depth of 0 means no hob; a return depth of 0 means the same depth as the run. A gap leaves space for an appliance. A tall unit's insides are listed bottom to top, separated by commas, with | where the upper box starts: drawer 300 (or drawer 300 x2 side by side), oven 600, micro 450, cubby 300 2x3, shelves 4 (takes the height that is left). Corners: a blind corner is the standard (1000 or 1200 wide; the blind part is the other run's depth plus its door plus an 80 mm filler, closed with a blind panel), and the run that meets it starts with an 80 mm corner filler. The L corner is a special option. Door types: hinged on cup hinges is the usual; lift-ups (on hinges with a gas or mechanical stay, or a hingeless fitting) give one door per shelf space, so the shelves behind them become the door joints; a bi-fold lift folds two panels up; drop-downs (TV units) open down on bottom hinges, with a soft-down stay or without; sliding doors set the carcass back for the Accra tracks. Add "at" to place shelves exactly (shelves 4 at 300 600 900 1200, mm above the bottom of the space); otherwise only the count matters and the installer sets them on site. Shelf heights on other units work the same way. An island is placed by the corner of its cabinets nearest the left and back walls; its sliding-door units are two units back to back; the quartz sits on one panel the size of the top less its 80 mm doubled edge.</p>
-          <div id="kRuns"></div>
-          <button type="button" class="mini" id="kAddRun" style="margin-top:.8rem">Add a run</button>
+      </section>
+
+      <!-- KITCHEN: 2 Runs -->
+      <section class="pane" id="p-runs" role="tabpanel" aria-labelledby="t-runs" data-mode="kitchen" hidden>
+        <div class="work">
+          <div class="work-main">
+            <div class="card">
+              <div class="runpills" role="group" aria-label="Choose a run" id="runPills"></div>
+              <div id="kRuns"></div>
+              <div class="acts" style="margin-top:.8rem"><button type="button" class="mini" id="kAddRun">Add a run</button></div>
+              <details class="how"><summary>How runs work</summary><p class="hint">A run is one line of units along a wall, base or wall cabinets. Units go left to right as you face the wall. On a side wall, "starts at" is measured from the back wall. Drawer heights are shared out to fit the unit. A hob cut-out depth of 0 means no hob; a return depth of 0 means the same depth as the run. A gap leaves space for an appliance. A tall unit's insides are listed bottom to top, separated by commas, with | where the upper box starts: drawer 300 (or drawer 300 x2 side by side), oven 600, micro 450, cubby 300 2x3, shelves 4 (takes the height that is left). Corners: a blind corner is the standard (1000 or 1200 wide; the blind part is the other run's depth plus its door plus an 80 mm filler, closed with a blind panel), and the run that meets it starts with an 80 mm corner filler. The L corner is a special option. Door types: hinged on cup hinges is the usual; lift-ups (on hinges with a gas or mechanical stay, or a hingeless fitting) give one door per shelf space, so the shelves behind them become the door joints; a bi-fold lift folds two panels up; drop-downs (TV units) open down on bottom hinges, with a soft-down stay or without; sliding doors set the carcass back for the Accra tracks. Add "at" to place shelves exactly (shelves 4 at 300 600 900 1200, mm above the bottom of the space); otherwise only the count matters and the installer sets them on site. Shelf heights on other units work the same way. An island is placed by the corner of its cabinets nearest the left and back walls; its sliding-door units are two units back to back; the quartz sits on one panel the size of the top less its 80 mm doubled edge.</p></details>
+            </div>
+          </div>
+          <div class="work-side">
+            <div class="card plan-card"><h2>Plan</h2><div class="plan" id="planSmall"></div><p class="hint">Tap a unit to open it.</p></div>
+            <div class="slot3d" data-size="small"></div>
+            <div class="warnbox"></div>
+          </div>
         </div>
+      </section>
+
+      <!-- WARDROBE: Design -->
+      <section class="pane" id="p-design" role="tabpanel" aria-labelledby="t-design" data-mode="wardrobe" hidden>
+        <div class="work">
+          <div class="work-main">
+            <div class="card">
+        <h2>Size</h2>
+        <div class="row3">
+          <div class="f"><label for="w">Width (mm)</label><input id="w" type="number" inputmode="numeric" value="2400"></div>
+          <div class="f"><label for="h">Height (mm)</label><input id="h" type="number" inputmode="numeric" value="2100"></div>
+          <div class="f"><label for="d">Depth (mm)</label><input id="d" type="number" inputmode="numeric" value="580"></div>
+        </div>
+        <div class="row2">
+          <div class="f"><label for="units">Carcasses</label><select id="units"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+          <div class="f"><label for="nsec">Sections</label><select id="nsec"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+        </div>
+        <p class="hint">Sections are shared out across the carcasses from left to right. Inside one carcass, sections are split by dividers.</p>
+      </div>
+
+      <div class="card">
+        <h2>Sections, left to right</h2>
+        <p class="hint" style="margin-top:0">Spaces are listed top to bottom. The top space takes whatever height is left.</p>
+        <div id="secs"></div>
+      </div>
+            <div class="card">
+        <h2>Sections, left to right</h2>
+        <p class="hint" style="margin-top:0">Spaces are listed top to bottom. The top space takes whatever height is left.</p>
+        <div id="secs"></div>
+      </div>
+          </div>
+          <div class="work-side">
+            <div class="slot3d" data-size="small"></div>
+            <div class="warnbox"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTH: 3D -->
+      <section class="pane" id="p-3d" role="tabpanel" aria-labelledby="t-3d" hidden>
+        <div class="slot3d" data-size="big"><div id="v3d" class="no-print"></div></div>
+      </section>
+
+      <!-- BOTH: Cut list -->
+      <section class="pane" id="p-list" role="tabpanel" aria-labelledby="t-list" hidden>
+        <div class="warnbox" id="warns"></div>
         <div class="card">
-          <details class="cons">
+          <h2>Cut list</h2>
+          <div class="sum" id="sum"></div>
+          <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Cut list table"><table class="cl" id="cl"></table></div>
+          <div id="hw"></div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section class="pane" id="p-settings" role="tabpanel" aria-labelledby="t-settings" hidden>
+        <div id="kitSet" data-mode="kitchen">
+        <div class="card">
+          <details class="cons" open>
             <summary>Construction (your own settings)</summary>
             <div class="row3">
               <div class="f"><label for="k-thick">Board (mm)</label><input id="k-thick" type="number"></div>
@@ -281,30 +452,10 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
             <button type="button" class="mini" id="k-reset" style="margin-top:.6rem">Reset to standard</button>
           </details>
         </div>
-      </div>
-      <div id="wardEd">
-      <div class="card">
-        <h2>Size</h2>
-        <div class="row3">
-          <div class="f"><label for="w">Width (mm)</label><input id="w" type="number" inputmode="numeric" value="2400"></div>
-          <div class="f"><label for="h">Height (mm)</label><input id="h" type="number" inputmode="numeric" value="2100"></div>
-          <div class="f"><label for="d">Depth (mm)</label><input id="d" type="number" inputmode="numeric" value="580"></div>
         </div>
-        <div class="row2">
-          <div class="f"><label for="units">Carcasses</label><select id="units"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
-          <div class="f"><label for="nsec">Sections</label><select id="nsec"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
-        </div>
-        <p class="hint">Sections are shared out across the carcasses from left to right. Inside one carcass, sections are split by dividers.</p>
-      </div>
-
-      <div class="card">
-        <h2>Sections, left to right</h2>
-        <p class="hint" style="margin-top:0">Spaces are listed top to bottom. The top space takes whatever height is left.</p>
-        <div id="secs"></div>
-      </div>
-
-      <div class="card">
-        <details class="cons" id="consBox">
+        <div id="wardSet" data-mode="wardrobe">
+        <div class="card">
+        <details class="cons" id="consBox" open>
           <summary>Construction (your own settings)</summary>
           <div class="row3">
             <div class="f"><label for="c-thick">Board (mm)</label><input id="c-thick" type="number" value="18"></div>
@@ -326,18 +477,8 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
           <button type="button" class="mini" id="c-reset" style="margin-top:.6rem">Reset to standard</button>
         </details>
       </div>
-      </div>
-    </div>
-
-    <div class="right">
-      <div id="warns"></div>
-      <div id="v3d" class="no-print"></div>
-      <div class="card" style="margin-top:1rem">
-        <h2>Cut list</h2>
-        <div class="sum" id="sum"></div>
-        <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Cut list table"><table class="cl" id="cl"></table></div>
-        <div id="hw"></div>
-      </div>
+        </div>
+      </section>
     </div>
     <aside class="console no-print" aria-labelledby="conTitle">
       <h2 id="conTitle">Use this design</h2>
@@ -397,7 +538,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 })();
 document.getElementById('footer-year').textContent = new Date().getFullYear();
 </script>
-<script src="js/smart/engine.js?v=20261130f"></script>
+<script src="js/smart/engine.js?v=20261216"></script>
 <script src="js/smart/price.js?v=20261127"></script>
 <script src="js/pricing-handoff.js?v=20261123"></script>
 <script src="js/cutlist-3d.js?v=20261129"></script>
@@ -510,14 +651,14 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function go() {
     var kit = mode === 'kitchen', sp = kit ? kSpec() : spec(), bad = kit ? kCheck(sp) : check(sp);
     $('hw').innerHTML = '';
-    if (bad.length) { last = null; $('warns').innerHTML = '<div class="warns"><b>Fix these first:</b><ul>' + bad.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></div>'; $('cl').innerHTML = ''; $('sum').innerHTML = ''; return; }
+    if (bad.length) { last = null; setWarns('<div class="warns"><b>Fix these first:</b><ul>' + bad.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></div>', true); $('cl').innerHTML = ''; $('sum').innerHTML = ''; if (kit) kAfter(); return; }
     var r;
-    try { r = SmartEngine.build(sp); } catch (e) { last = null; $('warns').innerHTML = '<div class="warns"><b>The engine could not build this.</b> Try other sizes, and please tell us what you entered.</div>'; if (window.console) console.error(e); return; }
+    try { r = SmartEngine.build(sp); } catch (e) { last = null; setWarns('<div class="warns"><b>The engine could not build this.</b> Try other sizes, and please tell us what you entered.</div>', true); if (window.console) console.error(e); if (kit) kAfter(); return; }
     last = { spec: sp, r: r, kit: kit };
     $('doPack').textContent = kit ? 'Assembly pack, unit by unit' : 'Assembly pack, step by step';
     var w = (kit ? kNotes(sp) : []).concat(r.warnings).map(esc).concat(r.clashes.map(function (c) { return 'Parts run into each other: ' + esc(c); }));
-    $('warns').innerHTML = w.length ? '<div class="warns' + (r.clashes.length ? '' : ' ok') + '"><b>' + (r.clashes.length ? 'Check these:' : 'No clashes found. Notes to check:') + '</b><ul><li>' + w.join('</li><li>') + '</li></ul></div>'
-      : '<div class="warns ok">No clashes found: every part fits without running into another. Still check the sizes yourself.</div>';
+    setWarns(w.length ? '<div class="warns' + (r.clashes.length ? '' : ' ok') + '"><b>' + (r.clashes.length ? 'Check these:' : 'No clashes found. Notes to check:') + '</b><ul><li>' + w.join('</li><li>') + '</li></ul></div>'
+      : '<div class="warns ok">No clashes found: every part fits without running into another. Still check the sizes yourself.</div>', r.clashes.length > 0);
     drawList(r.parts, sp.shop, kit);
     if (kit) {
       var hk = Object.keys(r.hardware || {});
@@ -525,7 +666,13 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       var nU = sp.runs.reduce(function (a, rn) { return a + rn.units.filter(function (u) { return /base|sink|wall|cornerL/.test(u.type); }).length; }, 0);
       $('pSpec').textContent = 'Kitchen: ' + sp.runs.length + ' run' + (sp.runs.length > 1 ? 's' : '') + ', ' + nU + ' units, worktop ' + sp.worktop + ' mm. Printed ' + new Date().toLocaleDateString('en-GB') + '.';
     } else $('pSpec').textContent = 'Wardrobe ' + sp.w + ' × ' + sp.h + ' × ' + sp.d + ' mm, ' + sp.units + ' carcass' + (sp.units > 1 ? 'es' : '') + ', ' + sp.sections.length + ' sections. Printed ' + new Date().toLocaleDateString('en-GB') + '.';
-    if (window.Cutlist3D) Cutlist3D.mount($('v3d'), viewBoxes(), { height: 'clamp(300px,52vw,460px)' });
+    place3D();
+    var vb = viewBoxes(), ext = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+    vb.forEach(function (b) { ext[0] = Math.min(ext[0], b.x); ext[1] = Math.min(ext[1], b.y); ext[2] = Math.min(ext[2], b.z); ext[3] = Math.max(ext[3], b.x + b.w); ext[4] = Math.max(ext[4], b.y + b.h); ext[5] = Math.max(ext[5], b.z + b.d); });
+    var fk = mode + ':' + ext.map(function (n) { return Math.round(n / 300); }).join(',');
+    if (fk !== frameKey) { frameKey = fk; framed = false; }   // a different-sized model: frame it again
+    if (window.Cutlist3D) Cutlist3D.mount($('v3d'), vb, { height: stageH() }).then(place3D);
+    if (kit) kAfter();
   }
   // kitchen boxes have Z = out from the back wall; the viewer's z runs the other way
   function viewBoxes() {
@@ -1305,16 +1452,18 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     });
     return bad;
   }
-  function kNotes(sp) {      // how each run adds up against the back wall
-    var t = sp.shop.thick;
-    return sp.runs.map(function (r) {
-      if (r.kind === 'island') return r.name + ': ' + r.units.reduce(function (a, u) { return a + u.w; }, 0) + ' mm long, ' + r.depth + ' deep, corner at ' + r.x + ' from the left wall and ' + r.z + ' from the back wall.';
-      var len = Math.round(r.units.reduce(function (a, u) { return a + (u.type === 'panel' ? t : u.w); }, 0)), at = r.at || 0;
-      if (r.wall !== 'back') return r.name + ': units add up to ' + len + ' mm, starting ' + at + ' mm from the back wall.';
-      var left = sp.room.w - at - len;
-      return r.name + ': units add up to ' + len + ' mm' + (left < 0 ? ', ' + (-left) + ' mm PAST the end of the ' + sp.room.w + ' mm wall' : ', ' + left + ' mm of wall left') + '.';
+  function kNotes(sp) {
+    var t = sp.shop.thick, out = (!KS.edited && KS.genNotes ? KS.genNotes.slice() : []).concat(svcNotes());
+    KS.runs.forEach(function (r) {
+      if (r.kind === 'island') { out.push(r.name + ': ' + runSum(r) + ' mm long, ' + r.depth + ' deep, corner at ' + r.x + ' from the left wall and ' + r.z + ' from the back wall.'); return; }
+      var f = fitOf(r);
+      if (f == null) return;
+      if (f < 0) out.push(r.name + ': ' + (-f) + ' mm PAST the end of the ' + KS.setup.walls[r.wall] + ' mm ' + WNAME[r.wall] + '.');
+      else if (f > 0) out.push(r.name + ': ' + f + ' mm of the ' + WNAME[r.wall] + ' left over.');
     });
+    return out;
   }
+
 
   function opt(list, cur) { return list.map(function (o) { return '<option value="' + o[0] + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join(''); }
   function da(ri, ui, k) { return 'id="k' + ri + '-' + (ui == null ? 'r' : ui) + '-' + k + '" data-r="' + ri + '"' + (ui == null ? '' : ' data-u="' + ui + '"') + ' data-k="' + k + '"'; }
@@ -1325,7 +1474,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 
   function unitHtml(r, ri, u, ui) {
     var L = esc(r.name) + ', unit ' + (ui + 1) + (u.name ? ' ' + esc(u.name) : ''), base = r.kind === 'base';
-    var h = '<div class="ku" role="group" aria-label="' + L + '"><div class="ku-bar"><b>' + (ui + 1) + '. ' + esc(u.name || UTYPES[u.type]) + '</b>' +
+    var h = '<div class="ku" id="ku-' + ri + '-' + ui + '" role="group" aria-label="' + L + '"><div class="ku-bar"><b>' + (ui + 1) + '. ' + esc(u.name || UTYPES[u.type]) + '</b>' +
       '<span class="ku-btns"><button type="button" class="mini" data-mv="' + ri + ':' + ui + ':-1" aria-label="Move ' + L + ' left">&larr;</button>' +
       '<button type="button" class="mini" data-mv="' + ri + ':' + ui + ':1" aria-label="Move ' + L + ' right">&rarr;</button>' +
       '<button type="button" class="mini" data-delu="' + ri + ':' + ui + '" aria-label="Remove ' + L + '">&times;</button></span></div>' +
@@ -1365,9 +1514,14 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (/base|sink|wall|cornerL|tall/.test(u.type)) d += tf(ri, ui, 'note', 'Note (shown in the checks)', u.note, 'full');
     return h + (d ? '<div class="ku-det">' + d + '</div>' : '') + '</div>';
   }
+  // Runs tab (2026-12-16): one run on screen at a time, chosen with the pills above it
+  var curRun = 0;
   function drawRuns() {
     var h = '';
+    if (curRun >= KS.runs.length) curRun = Math.max(0, KS.runs.length - 1);
+    drawPills();
     KS.runs.forEach(function (r, ri) {
+      if (ri !== curRun) return;
       var wallRun = r.kind === 'wall';
       h += '<div class="run"><div class="run-head"><input type="text" ' + da(ri, null, 'name') + ' value="' + esc(r.name) + '" aria-label="Run ' + (ri + 1) + ' name">' +
         (KS.runs.length > 1 ? '<button type="button" class="mini x" data-delrun="' + ri + '" aria-label="Remove ' + esc(r.name) + '">&times;</button>' : '') + '</div>';
@@ -1379,14 +1533,24 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       else h += '<div class="row3" style="margin-top:.6rem">' + nf(ri, null, 'at', 'Starts at', r.at) + nf(ri, null, 'off', 'Off the wall', r.off) + (wallRun ? nf(ri, null, 'bottom', 'Bottom at', r.bottom) : nf(ri, null, 'carcTop', 'Carcass top (0 = worktop)', r.carcTop)) + '</div>';
       if (r.kind === 'base') h += '<div style="margin-top:.6rem">' + tf(ri, null, 'items', 'Bought items for this run (separate with ;)', r.items, 'full') + '</div>';
       if (wallRun) h += '<div class="row3" style="margin-top:.6rem">' + nf(ri, null, 'height', 'Height', r.height) + nf(ri, null, 'ceilingFiller', 'Ceiling filler', r.ceilingFiller) + '</div>';
+      h += '<div class="fitline" id="fitLine" role="status"></div>';
       r.units.forEach(function (u, ui) { h += unitHtml(r, ri, u, ui); });
       h += '<button type="button" class="mini" data-addu="' + ri + '" style="margin-top:.6rem">Add a unit</button></div>';
     });
-    $('kRuns').innerHTML = h;
+    $('kRuns').innerHTML = h || '<p class="hint">No runs yet: fill in the Setup tab.</p>';
+    updateFit();
   }
+  function drawPills() {
+    $('runPills').innerHTML = KS.runs.map(function (r, ri) {
+      var f = fitOf(r);
+      return '<button type="button" data-run="' + ri + '" aria-pressed="' + (ri === curRun) + '">' + esc(r.name || 'Run ' + (ri + 1)) + (f != null && f < 0 ? '<span class="fit" aria-label=", too long for the wall">!</span>' : '') + '</button>';
+    }).join('');
+  }
+  $('runPills').addEventListener('click', function (e) { var b = e.target.closest('[data-run]'); if (!b) return; curRun = +b.dataset.run; drawRuns(); planAll(); });
   function kEdit(e) {
     var t = e.target, k = t.dataset.k; if (!k || t.dataset.r == null) return;
     var r = KS.runs[+t.dataset.r], ui = t.dataset.u, u = ui != null ? r.units[+ui] : null, o = u || r;
+    KS.edited = true;
     var v = t.type === 'number' ? (parseFloat(t.value) || 0) : t.value;
     if (k === 'type') {
       if (e.type !== 'change') return;
@@ -1403,6 +1567,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     }
     o[k] = v; kSave();
     if (k === 'name' && u) t.closest('.ku').querySelector('.ku-bar b').textContent = (+ui + 1) + '. ' + (v || UTYPES[u.type]);
+    if (k === 'name' && !u) drawPills();
     if (e.type === 'change' && /^(kind|front|carousel|d1|d2|doorType|carcTop)$/.test(k)) drawRuns();
     run();
   }
@@ -1414,25 +1579,21 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     else if (d.delu) { var p = d.delu.split(':'); KS.runs[+p[0]].units.splice(+p[1], 1); }
     else if (d.mv) { var q = d.mv.split(':'), us = KS.runs[+q[0]].units, i = +q[1], j = i + +q[2]; if (j < 0 || j >= us.length) return; var tmp = us[i]; us[i] = us[j]; us[j] = tmp; }
     else if (d.delrun != null) { if (!confirm('Remove "' + KS.runs[+d.delrun].name + '" and all its units?')) return; KS.runs.splice(+d.delrun, 1); }
+    else if (d.fit != null) { if (!fitRun(KS.runs[+d.fit])) { alert('Could not fit this run by changing its last unit. Change the unit widths by hand, or add a filler.'); return; } }
     else return;
-    kSave(); drawRuns(); run();
+    KS.edited = true; kSave(); drawRuns(); run();
     if (d.mv) { var f = document.querySelector('[data-mv="' + q[0] + ':' + j + ':' + q[2] + '"]'); if (f) f.focus(); }
   });
   $('kAddRun').onclick = function () {
     KS.runs.push({ name: 'Run ' + (KS.runs.length + 1), wall: 'back', kind: 'wall', at: 0, off: 0, depth: 300, bottom: 1500, height: 720, ceilingFiller: 0, units: [newUnit('wall')] });
-    kSave(); drawRuns(); run();
+    curRun = KS.runs.length - 1; KS.edited = true; kSave(); drawRuns(); run();
   };
-  document.querySelectorAll('[data-load]').forEach(function (b) {
-    b.onclick = function () {
-      if (!confirm('Replace the kitchen you have here with this one?')) return;
-      KS = fromEngine(EX[b.dataset.load]); kTakeCons(); kTop(); drawRuns(); run();
-    };
-  });
-  function kTop() { $('k-wt').value = KS.worktop; $('k-room').value = KS.roomW; $('k-handle').value = KS.handle || 'bar'; $('k-board').value = KS.board || '4x8'; $('k-tall').value = KS.tallTop || 2700; }
+
+  function kTop() { ensureSetup(); $('k-wt').value = KS.worktop; $('k-handle').value = KS.handle || 'bar'; $('k-board').value = KS.board || '4x8'; $('k-tall').value = KS.tallTop || 2700; drawSetup(); }
   $('k-handle').addEventListener('change', function () { KS.handle = this.value; kSave(); run(); });
   $('k-board').addEventListener('change', function () { KS.board = this.value; kSave(); run(); });
   $('k-tall').addEventListener('input', function () { KS.tallTop = parseFloat(this.value) || 0; kSave(); run(); });
-  [['k-wt', 'worktop'], ['k-room', 'roomW']].forEach(function (a) { $(a[0]).addEventListener('input', function () { KS[a[1]] = parseFloat(this.value) || 0; kSave(); run(); }); });
+  [['k-wt', 'worktop']].forEach(function (a) { $(a[0]).addEventListener('input', function () { KS[a[1]] = parseFloat(this.value) || 0; kSave(); run(); }); });
   // Construction settings belong to the design (owner 2026-11-24: "settings should be universal to the engine, not the
   // device; casual users wouldn't know"): they are kept in KS.cons, so a saved or downloaded kitchen opens with the
   // settings it was drawn with on any device. Starter examples keep the settings you have; Reset goes back to standard.
@@ -1457,14 +1618,450 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     });
     $('k-reset').onclick = function () { Object.keys(KCONS).forEach(function (id) { $(id).value = KCONS[id]; }); kSaveCons(); run(); };
     try { KS = JSON.parse(get(KSTATE) || 'null'); } catch (e) { KS = null; }
-    if (!KS || !KS.runs) KS = fromEngine(EX.straight);
+    if (!KS || !KS.runs) { KS = { cons: null, worktop: 900, handle: 'bar', roomW: 3000, board: '4x8', tallTop: 2700, runs: [], setup: defSetup() }; KS.runs = genRuns(KS.setup).runs; }
     kTakeCons();
     kTop(); drawRuns();
+  }
+  /* ---------------- Tabs (2026-12-16, owner: "move to a tab system instead of a long scroll"). Kitchen: Setup, Runs,
+   * 3D view, Cut list, Settings. Wardrobe: Design, 3D view, Cut list, Settings. One 3D view: place3D() moves it into the
+   * slot of the tab on screen (big on the 3D tab, small beside the runs or the wardrobe design). */
+  var TABS = { kitchen: [['setup', 'Setup'], ['runs', 'Runs'], ['3d', '3D view'], ['list', 'Cut list'], ['settings', 'Settings']],
+    wardrobe: [['design', 'Design'], ['3d', '3D view'], ['list', 'Cut list'], ['settings', 'Settings']] };
+  var TABKEY = 'nwd-smart-tab', curTab = {};
+  try { curTab = JSON.parse(get(TABKEY) || '{}') || {}; } catch (e) { curTab = {}; }
+  var problem = false;
+  function drawTabs() {
+    $('tabs').innerHTML = TABS[mode].map(function (t, i) {
+      var on = curTab[mode] === t[0], extra = t[0] === 'runs' && KS ? ' (' + KS.runs.length + ')' : '';
+      return '<button type="button" role="tab" id="t-' + t[0] + '" aria-controls="p-' + t[0] + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-tab="' + t[0] + '"><span class="n" aria-hidden="true">' + (i + 1) + '</span>' + t[1] + extra +
+        ((t[0] === 'runs' || t[0] === 'design') && problem ? '<span class="dot" aria-label=", needs checking"></span>' : '') + '</button>';
+    }).join('');
+  }
+  function showTab(k, focus) {
+    var list = TABS[mode].map(function (t) { return t[0]; });
+    if (list.indexOf(k) < 0) k = list[0];
+    curTab[mode] = k; put(TABKEY, JSON.stringify(curTab));
+    document.querySelectorAll('.pane').forEach(function (p) { p.hidden = p.id !== 'p-' + k; });
+    $('kitSet').hidden = mode !== 'kitchen'; $('wardSet').hidden = mode === 'kitchen';
+    drawTabs();
+    if (focus) $('t-' + k).focus();
+    place3D();
+    if (k === 'setup' && KS) drawSetup();
+    if (k === 'setup' || k === 'runs') planAll();
+  }
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
+  $('tabs').addEventListener('keydown', function (e) {
+    var list = TABS[mode].map(function (t) { return t[0]; }), i = list.indexOf(curTab[mode]);
+    var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : -2;
+    if (j === -2) return; e.preventDefault(); showTab(list[(j + list.length) % list.length], true);
+  });
+  function stageH() { var p = $('v3d').parentNode; return p && p.dataset.size === 'big' ? 'max(420px, calc(100vh - 230px))' : 'clamp(260px, 30vw, 380px)'; }
+  function place3D() {
+    var pane = $('p-' + curTab[mode]), slot = pane && pane.querySelector('.slot3d'), v = $('v3d');
+    if (!slot) return;
+    if (v.parentNode !== slot) slot.appendChild(v);
+    var st = v.querySelector('.c3d-stage'); if (st) st.style.height = stageH();
+    // the view is first built while its tab may be hidden (no size), so frame the model the first time it shows
+    var rs = v.querySelector('.c3d-rs');
+    if (rs && !framed && st && st.clientWidth) { framed = true; requestAnimationFrame(function () { rs.click(); }); }
+  }
+  var framed = false, frameKey = '';
+  function setWarns(html, bad) {
+    document.querySelectorAll('.warnbox').forEach(function (b) { b.innerHTML = html; });
+    if (problem !== !!bad) { problem = !!bad; drawTabs(); }
+  }
+
+  /* ---------------- Kitchen Setup (2026-12-16, owner: "first tab Setup … generates the Runs, which can be changed and
+   * should be dynamic to fit the walls … pipes for sinks, washing machines, dishwashers: ticking means entering the
+   * position on the wall before proceeding … one-dimensional sketch buttons to choose the layout").
+   * KS.setup holds the answers; genRuns() turns them into runs. While the runs have not been changed by hand
+   * (KS.edited false) every Setup change rebuilds them; after a hand edit, a wall change only stretches or shrinks
+   * the last unit of each run that filled its wall, and "Rebuild" starts again from Setup. */
+  var WALLS = { straight: ['back'], Lleft: ['back', 'left'], Lright: ['back', 'right'], U: ['back', 'left', 'right'], galley: ['left', 'right'] };
+  var WNAME = { back: 'back wall', left: 'left wall', right: 'right wall' };
+  var SVCS = [['sink', 'Sink', 'S'], ['dw', 'Dishwasher', 'D'], ['wm', 'Washing machine', 'W']];
+  var CORNER = 1000, CFILL = 80, DOORT = 18;
+  function defSetup() {
+    return { layout: 'straight', island: false, walls: { back: 3000, left: 2400, right: 2400 }, hob: true, wallCabs: true, wallBottom: 1500, wallHeight: 720, baseD: 560, wallD: 300,
+      svc: { sink: { on: true, wall: 'back', at: 1500 }, dw: { on: false, wall: 'back', at: '' }, wm: { on: false, wall: 'back', at: '' } } };
+  }
+  function usedWalls(su) { return WALLS[su.layout] || WALLS.straight; }
+  // a kitchen made before Setup (or opened from a file, or the owner's own job): read the setup off its runs
+  function ensureSetup() {
+    if (KS.setup) return;
+    var su = defSetup(), rs = KS.runs.filter(function (r) { return r.kind !== 'island'; });
+    var has = function (w) { return rs.some(function (r) { return r.wall === w; }); };
+    su.layout = has('back') ? (has('left') && has('right') ? 'U' : has('left') ? 'Lleft' : has('right') ? 'Lright' : 'straight') : (has('left') || has('right') ? 'galley' : 'straight');
+    su.walls.back = KS.roomW || 3000;
+    ['left', 'right'].forEach(function (w) { var m = 0; rs.forEach(function (r) { if (r.wall === w) m = Math.max(m, (r.at || 0) + runSum(r)); }); if (m) su.walls[w] = Math.ceil(m / 10) * 10; });
+    su.island = KS.runs.some(function (r) { return r.kind === 'island'; });
+    su.hob = KS.runs.some(function (r) { return r.units.some(function (u) { return u.hobD > 0; }); });
+    var b = rs.filter(function (r) { return r.kind === 'base'; })[0], w = rs.filter(function (r) { return r.kind === 'wall'; })[0];
+    su.wallCabs = !!w; if (b) su.baseD = b.depth; if (w) { su.wallD = w.depth; su.wallBottom = w.bottom; su.wallHeight = w.height; }
+    su.svc.sink.on = false;
+    rs.forEach(function (r) { if (r.kind !== 'base') return; var x = r.at || 0; r.units.forEach(function (u) { var uw = u.type === 'panel' ? 18 : +u.w || 0; if (u.type === 'sink' && !su.svc.sink.on) su.svc.sink = { on: true, wall: r.wall, at: Math.round(x + uw / 2) }; x += uw; }); });
+    KS.setup = su; KS.edited = true;
+  }
+  function setupErrors(su) {
+    var e = {}, used = usedWalls(su);
+    ['back', 'left', 'right'].forEach(function (w) {
+      var need = used.indexOf(w) >= 0 || (w === 'back' && su.layout === 'galley');
+      if (need && !(su.walls[w] >= 1000 && su.walls[w] <= 12000)) e['su-' + w] = 'Between 1000 and 12000 mm.';
+    });
+    SVCS.forEach(function (sv) {
+      var o = su.svc[sv[0]]; if (!o.on) return;
+      if (used.indexOf(o.wall) < 0) e[sv[0] + '-wall'] = 'Choose a wall this layout has.';
+      var L = su.walls[o.wall] || 0;
+      if (o.at === '' || o.at == null || !(+o.at >= 100 && +o.at <= L - 100)) e[sv[0] + '-at'] = 'Enter where the pipes come out: 100 to ' + Math.max(100, L - 100) + ' mm from the corner.';
+    });
+    if (!(su.baseD >= 300 && su.baseD <= 800)) e['su-bd'] = 'Between 300 and 800 mm.';
+    if (su.wallCabs && !(su.wallD >= 200 && su.wallD <= 450)) e['su-wd'] = 'Between 200 and 450 mm.';
+    return e;
+  }
+  // fill a stretch of wall with units: widths about 600 (300 to 1000), whole 50s, the last one takes what is left
+  function fillSpan(L) {
+    L = Math.round(L); if (L <= 0) return [];
+    if (L < 250) return [{ type: 'filler', w: L }];
+    var n = Math.max(1, Math.round(L / 600));
+    for (;;) {
+      while (L / n > 1000) n++;
+      while (n > 1 && L / n < 300) n--;
+      var w = Math.floor(L / n / 50) * 50, lastW = L - w * (n - 1);
+      if (lastW <= 1000 || n > 20) break; n++;
+    }
+    var out = [];
+    for (var i = 0; i < n; i++) out.push({ w: i < n - 1 ? w : L - w * (n - 1) });
+    return out;
+  }
+  function genRuns(su) {
+    var bt = knum('k-bthick'), used = usedWalls(su), notes = [], li = 0;
+    var has = function (w) { return used.indexOf(w) >= 0; };
+    var letter = function () { var n = li < 26 ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[li] : 'U' + (li + 1); li++; return n; };
+    var spec = [], baseOf = {}, nFill = 0, nW = 0;
+    function span(wall, kind) {
+      var D = kind === 'base' ? su.baseD : su.wallD, len = su.walls[wall];
+      if (wall === 'back') {
+        var pre = [], post = [], lo = 0, hi = len;
+        if (has('left')) { pre.push({ type: 'blind', w: CORNER, side: 'left' }); lo += CORNER; }
+        if (has('right')) { post.push({ type: 'blind', w: CORNER, side: 'right' }); hi -= CORNER; }
+        return { at: 0, lo: lo, hi: hi, pre: pre, post: post };
+      }
+      // a side wall meets the back run's blind corner: it starts after the back run's carcass, back and door,
+      // with the 80 mm corner filler (the standard corner, owner 2026-11-23)
+      if (has('back')) { var at = D + bt + DOORT; return { at: at, lo: at + CFILL, hi: len, pre: [{ type: 'filler', name: 'corner filler', w: CFILL }], post: [] }; }
+      return { at: 0, lo: 0, hi: len, pre: [], post: [] };
+    }
+    function plain(kind, w, i) {
+      if (kind === 'wall') return { type: 'wall', w: w, doors: w > 600 ? 2 : 1, shelves: 2 };
+      return i % 2 === 0 && w <= 700 ? { type: 'base', w: w, drawers: [140, 320, 320] } : { type: 'base', w: w, doors: w > 600 ? 2 : 1, shelves: 1 };
+    }
+    // base runs, built round the pipes
+    used.forEach(function (wall) {
+      var sp = span(wall, 'base'), fixed = [];
+      SVCS.forEach(function (sv) {
+        var o = su.svc[sv[0]]; if (!o.on || o.wall !== wall) return;
+        var w = sv[0] === 'sink' ? (sp.hi - sp.lo >= 1600 ? 800 : 600) : 600;
+        fixed.push({ key: sv[0], label: sv[1], want: +o.at - w / 2, w: w });
+      });
+      fixed.sort(function (a, b) { return a.want - b.want; });
+      var x = sp.lo;
+      fixed.forEach(function (f) { f.x = Math.max(f.want, x); x = f.x + f.w; });
+      var y = sp.hi;
+      for (var i = fixed.length - 1; i >= 0; i--) { if (fixed[i].x + fixed[i].w > y) fixed[i].x = y - fixed[i].w; y = fixed[i].x; }
+      fixed = fixed.filter(function (f) {
+        if (f.x < sp.lo) { notes.push('The ' + f.label.toLowerCase() + ' does not fit on the ' + WNAME[wall] + ' with the other appliances: move it to another wall.'); return false; }
+        if (Math.abs(f.x + f.w / 2 - (f.want + f.w / 2)) > f.w / 2 - 50) notes.push('The ' + f.label.toLowerCase() + ' had to move ' + Math.round(Math.abs(f.x - f.want)) + ' mm from its pipes to fit: check the pipes still reach.');
+        return true;
+      });
+      var units = sp.pre.slice(), at = sp.lo, k = 0;
+      function fill(to) { fillSpan(to - at).forEach(function (u) { units.push(u.type === 'filler' ? u : plain('base', u.w, k++)); }); at = to; }
+      fixed.forEach(function (f) {
+        fill(f.x);
+        if (f.key === 'sink') units.push({ type: 'sink', w: f.w, doors: f.w > 600 ? 2 : 1, sinkCut: { w: f.w - 80, d: Math.min(420, su.baseD - 2 * knum('k-srail') - 20) } });   // clear of the two flat sink rails
+        else units.push({ type: 'gap', name: f.key === 'dw' ? 'dishwasher' : 'washing machine', w: f.w });
+        at = f.x + f.w;
+      });
+      fill(sp.hi);
+      units = units.concat(sp.post);
+      units.forEach(function (u) { if (!u.name) u.name = u.type === 'filler' ? 'filler ' + (++nFill) : letter(); });
+      var r = { name: cap(WNAME[wall]) + ', base', wall: wall, at: sp.at, depth: su.baseD, kind: 'base', units: units };
+      spec.push(r); baseOf[wall] = r;
+    });
+    // the hob: a drawer unit at least 600 wide, near the middle of the longest base run, not beside the sink
+    if (su.hob) {
+      var best = null;
+      spec.forEach(function (r) {
+        var len = runSumE(r), x = r.at || 0;
+        r.units.forEach(function (u, i) {
+          var mid = x + u.w / 2; x += u.w;
+          if (u.type !== 'base' || u.w < 600) return;
+          var bySink = [r.units[i - 1], r.units[i + 1]].some(function (n) { return n && n.type === 'sink'; });
+          var score = len - Math.abs(mid - ((r.at || 0) + len / 2)) - (bySink ? 5000 : 0);
+          if (!best || score > best.s) best = { s: score, u: u };
+        });
+      });
+      if (best) { delete best.u.doors; delete best.u.shelves; best.u.drawers = [380, 380]; best.u.hob = { d: Math.min(490, su.baseD - 70) }; }
+      else notes.push('No base unit is 600 wide or more for the hob: set one by hand on the Runs tab.');
+    }
+    // wall cabinets over every base run; on the back wall they line up with the base units and take their names
+    if (su.wallCabs) used.forEach(function (wall) {
+      var sp = span(wall, 'wall'), units = sp.pre.map(function (u) { return Object.assign({}, u); }), base = baseOf[wall], bx = {}, x = base.at || 0, at = sp.lo;
+      base.units.forEach(function (u) { bx[x + ':' + u.w] = u.name; x += u.w; });
+      units.forEach(function (u) { if (u.type === 'blind') { u.name = (bx[(u.side === 'left' ? 0 : su.walls[wall] - CORNER) + ':' + CORNER] || letter()) + ' upper'; u.doors = 1; u.shelves = 2; } });
+      if (wall === 'back') {
+        // follow the base units between the corners
+        x = base.at || 0;
+        base.units.forEach(function (u) {
+          var s0 = x; x += u.w; if (s0 < sp.lo || x > sp.hi) return;
+          if (s0 > at) fillSpan(s0 - at).forEach(function (f) { units.push(f.type === 'filler' ? f : plain('wall', f.w)); });
+          units.push(u.type === 'filler' ? { type: 'filler', name: u.name + ' upper', w: u.w } : Object.assign(plain('wall', u.w), { name: u.name + ' upper' }));
+          at = x;
+        });
+        if (sp.hi > at) fillSpan(sp.hi - at).forEach(function (f) { units.push(f.type === 'filler' ? f : plain('wall', f.w)); });
+      } else fillSpan(sp.hi - sp.lo).forEach(function (f) { units.push(f.type === 'filler' ? f : plain('wall', f.w)); });
+      sp.post.forEach(function (u) { units.push(Object.assign({}, u, { name: (bx[(su.walls[wall] - CORNER) + ':' + CORNER] || letter()) + ' upper', doors: 1, shelves: 2 })); });
+      units.forEach(function (u) { if (!u.name) u.name = u.type === 'filler' ? 'upper filler ' + (++nFill) : 'W' + (++nW); });
+      spec.push({ name: cap(WNAME[wall]) + ', wall cabinets', wall: wall, at: sp.at, depth: su.wallD, kind: 'wall', bottom: su.wallBottom, height: su.wallHeight, units: units });
+    });
+    // an island in the middle of the room, with 1000 mm to walk round it
+    if (su.island) {
+      var W = su.walls.back, Li = Math.min(2400, Math.floor((W - 2000) / 600) * 600), front = has('back') ? su.baseD + bt + DOORT : 0;
+      var room = Math.max(has('left') ? su.walls.left : 0, has('right') ? su.walls.right : 0);
+      if (Li < 1200) notes.push('There is no room for an island: it needs about 1000 mm to walk round it, and at least 1200 mm of units.');
+      else {
+        var iz = front + 1000, iu = [];
+        for (var n = 0; n < Li / 600; n++) iu.push(Object.assign(plain('base', 600, n), { name: 'I' + (n + 1), face: 'a' }));
+        if (room && iz + 600 + 1000 > room) notes.push('The island leaves less than 1000 mm between it and the end of the room: check the walkway.');
+        spec.push({ name: 'Island', kind: 'island', x: Math.round((W - Li) / 2), z: iz, axis: 'x', depth: 600, top: KS.worktop - K0.edgeDrop + knum('k-thick'), units: iu });
+      }
+    }
+    return { runs: fromEngine({ worktop: KS.worktop, room: { w: su.layout === 'galley' ? su.walls.back : su.walls.back }, runs: spec }).runs, notes: notes };
+  }
+  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function runSumE(r) { return r.units.reduce(function (a, u) { return a + (u.type === 'panel' ? knum('k-thick') : (u.w || 0)); }, 0); }
+  function runSum(r) { return r.units.reduce(function (a, u) { return a + (u.type === 'panel' ? knum('k-thick') : (+u.w || 0)); }, 0); }
+  // how a run sits against its wall: mm of wall left (negative = past the end); null for islands
+  function fitOf(r) {
+    if (!KS.setup || r.kind === 'island') return null;
+    var L = KS.setup.walls[r.wall]; if (!L) return null;
+    return Math.round(L - (r.at || 0) - runSum(r));
+  }
+  // make a run end at its wall. A corner unit at the end of the run stays in its corner. Loose fillers just before
+  // it are joined with the difference into one filler (under 250) or one unit (250 to 1000); with no fillers there,
+  // the last ordinary unit takes the difference, or a filler or unit is added.
+  function fitRun(r) {
+    var d = fitOf(r); if (!d) return true;
+    var end = r.units.length;
+    while (end > 0 && (r.units[end - 1].type === 'blind' || r.units[end - 1].type === 'cornerL' || /corner filler/.test(r.units[end - 1].name || ''))) end--;
+    var st = end, loose = 0;
+    // loose = fillers, and units an earlier fit added ("new …"), just before the corner
+    while (st > 0 && ((r.units[st - 1].type === 'filler' && !/corner filler/.test(r.units[st - 1].name || '')) || (/^(base|wall)$/.test(r.units[st - 1].type) && /^new \d+$/.test(r.units[st - 1].name || '')))) { st--; loose += +r.units[st].w || 0; }
+    var total = loose + d;
+    function put(w) {
+      var add = w <= 0 ? [] : w < 250 ? [Object.assign(newUnit('filler'), { name: 'filler', w: w })] : [Object.assign(newUnit(r.kind === 'wall' ? 'wall' : 'base'), { name: 'new ' + (r.units.length + 1), w: w })];
+      r.units.splice.apply(r.units, [st, end - st].concat(add));
+    }
+    if (st < end && total >= 0 && total <= 1000) { put(total); return true; }
+    var u = r.units[st - 1];
+    if (st === end && u && /^(base|wall)$/.test(u.type) && u.w + d >= 250 && u.w + d <= 1000) { u.w = Math.round(u.w + d); return true; }
+    if (total >= 0 && total <= 1000) { put(total); return true; }
+    return false;
+  }
+  function updateFit() {
+    var el = $('fitLine'), r = KS.runs[curRun]; if (!el || !r) return;
+    var f = fitOf(r);
+    if (f == null) { el.hidden = true; return; }
+    el.hidden = false; el.className = 'fitline' + (f < 0 ? ' off' : '');
+    el.innerHTML = '<span>' + (f === 0 ? 'Fills the ' + WNAME[r.wall] + ' exactly (' + KS.setup.walls[r.wall] + ' mm).' : f > 0 ? f + ' mm of the ' + WNAME[r.wall] + ' left over.' : (-f) + ' mm too long for the ' + WNAME[r.wall] + ' (' + KS.setup.walls[r.wall] + ' mm).') + '</span>' +
+      (f ? '<button type="button" class="mini" data-fit="' + curRun + '">Fit to the wall</button>' : '');
+  }
+  function applySetup() {
+    var g = genRuns(KS.setup);
+    KS.runs = g.runs; KS.genNotes = g.notes; KS.edited = false; KS.roomW = KS.setup.walls.back; curRun = 0;
+    kSave(); drawRuns(); drawTabs(); run();
+  }
+  // Setup changed: rebuild while untouched; otherwise runs that filled their wall follow the wall
+  function onSetup(field) {
+    var su = KS.setup, before = KS.runs.map(fitOf);
+    readSetup();
+    KS.roomW = su.walls.back;
+    var errs = setupErrors(su);
+    drawSetup(errs);
+    if (Object.keys(errs).length) { kSave(); return; }
+    if (!KS.edited) { applySetup(); return; }
+    if (/^su-(back|left|right)$/.test(field)) KS.runs.forEach(function (r, i) { if (before[i] === 0 && fitOf(r) !== 0) fitRun(r); });
+    kSave(); drawRuns(); run();
+  }
+  function readSetup() {
+    var su = KS.setup, v = function (id) { var n = parseFloat($(id).value); return isFinite(n) ? n : 0; };
+    su.island = $('su-island').checked; su.hob = $('su-hob').checked;
+    ['back', 'left', 'right'].forEach(function (w) { su.walls[w] = v('su-' + w); });
+    su.baseD = v('su-bd'); su.wallD = v('su-wd'); su.wallCabs = $('su-wc').value === '1'; su.wallBottom = v('su-wb'); su.wallHeight = v('su-wh');
+    SVCS.forEach(function (sv) {
+      var o = su.svc[sv[0]], c = $('sv-' + sv[0]); if (!c) return;
+      o.on = c.checked; o.wall = $('sv-' + sv[0] + '-wall').value; var a = $('sv-' + sv[0] + '-at').value; o.at = a === '' ? '' : parseFloat(a);
+    });
+  }
+  function drawSetup(errs) {
+    if (!KS || !KS.setup) return;
+    var su = KS.setup, used = usedWalls(su); errs = errs || setupErrors(su);
+    document.querySelectorAll('.lay').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lay === su.layout ? 'true' : 'false'); });
+    $('su-island').checked = !!su.island; $('su-hob').checked = !!su.hob;
+    ['back', 'left', 'right'].forEach(function (w) {
+      var f = document.querySelector('[data-wall="' + w + '"]'), show = used.indexOf(w) >= 0 || (w === 'back' && su.layout === 'galley');
+      f.hidden = !show; if (document.activeElement !== $('su-' + w)) $('su-' + w).value = su.walls[w];
+      $('su-' + w).classList.toggle('bad', !!errs['su-' + w]);
+    });
+    document.querySelector('[for="su-back"]').textContent = su.layout === 'galley' ? 'Between the two walls (mm)' : 'Back wall (mm)';
+    $('su-wallnote').textContent = su.layout === 'galley' ? 'A galley has a run on each side wall; the space between them is measured wall to wall.' :
+      used.length > 1 ? 'Side walls are measured from the back corner. The back run gets a blind corner unit at each corner and the side runs start after it, behind an 80 mm corner filler.' : '';
+    var foc = document.activeElement && document.activeElement.id;
+    if (document.activeElement !== $('su-bd')) $('su-bd').value = su.baseD;
+    if (document.activeElement !== $('su-wd')) $('su-wd').value = su.wallD;
+    $('su-wc').value = su.wallCabs ? '1' : '0'; $('su-wcrow').hidden = !su.wallCabs;
+    if (document.activeElement !== $('su-wb')) $('su-wb').value = su.wallBottom;
+    if (document.activeElement !== $('su-wh')) $('su-wh').value = su.wallHeight;
+    $('su-bd').classList.toggle('bad', !!errs['su-bd']); $('su-wd').classList.toggle('bad', !!errs['su-wd']);
+    $('su-svcs').innerHTML = SVCS.map(function (sv) {
+      var o = su.svc[sv[0]], id = 'sv-' + sv[0], eW = errs[sv[0] + '-wall'], eA = errs[sv[0] + '-at'];
+      var from = o.wall === 'back' ? 'from the left corner' : 'from the back corner';
+      return '<div class="svc"><label class="tick"><input type="checkbox" id="' + id + '"' + (o.on ? ' checked' : '') + '> ' + sv[1] + '</label>' +
+        (o.on ? '<div class="row2"><div class="f"><label for="' + id + '-wall">On the</label><select id="' + id + '-wall"' + (eW ? ' class="bad" aria-invalid="true"' : '') + '>' + used.map(function (w) { return '<option value="' + w + '"' + (o.wall === w ? ' selected' : '') + '>' + cap(WNAME[w]) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="f"><label for="' + id + '-at">Pipes at (mm ' + from + ')</label><input type="number" inputmode="numeric" id="' + id + '-at" value="' + esc(o.at) + '"' + (eA ? ' class="bad" aria-invalid="true" aria-describedby="' + id + '-err"' : '') + '></div></div>' +
+          (eW || eA ? '<p class="err" id="' + id + '-err">' + esc(eW || eA) + '</p>' : '') :
+          '<input type="hidden" id="' + id + '-wall" value="' + esc(o.wall) + '"><input type="hidden" id="' + id + '-at" value="' + esc(o.at) + '">') + '</div>';
+    }).join('');
+    if (foc && $(foc) && /^sv-/.test(foc)) { var el = $(foc); el.focus(); if (el.type === 'number') { try { var n = el.value.length; el.setSelectionRange && el.setSelectionRange(n, n); } catch (e) {} } }
+    var nErr = Object.keys(errs).length;
+    $('su-next').disabled = nErr > 0;
+    $('su-rebuild').hidden = !KS.edited;
+    var st = $('su-status');
+    st.className = 'su-status' + (nErr ? ' bad' : '');
+    st.textContent = nErr ? 'Fill in the ' + (nErr === 1 ? 'box' : nErr + ' boxes') + ' marked in red before going on.' :
+      KS.edited ? 'You have changed the runs by hand, so they no longer follow this setup. A new wall length stretches or shrinks the last unit of each run that filled its wall. Rebuild to start again from this setup.' :
+      'The runs follow this setup. Change anything here and they are made again.';
+  }
+  $('p-setup').addEventListener('click', function (e) {
+    var b = e.target.closest('.lay'); if (!b) return;
+    var su = KS.setup; if (su.layout === b.dataset.lay) return;
+    if (KS.edited && !confirm('Change the layout? Your hand-changed runs will be replaced with new ones made from this setup.')) return;
+    su.layout = b.dataset.lay;
+    var used = usedWalls(su);
+    SVCS.forEach(function (sv) { var o = su.svc[sv[0]]; if (used.indexOf(o.wall) < 0) o.wall = used[0]; });
+    KS.edited = false; drawSetup(); onSetup('layout');
+  });
+  $('p-setup').addEventListener('input', function (e) { if (e.target.id && /^(su-|sv-)/.test(e.target.id) && e.target.type !== 'checkbox' && e.target.tagName !== 'SELECT') onSetup(e.target.id); });
+  $('p-setup').addEventListener('change', function (e) {
+    var id = e.target.id || '';
+    if (/^(su-|sv-)/.test(id) && (e.target.type === 'checkbox' || e.target.tagName === 'SELECT')) onSetup(id);
+    if (id === 'k-wt' && !KS.edited && KS.setup.island) applySetup();   // the island top follows the worktop
+  });
+  $('su-next').onclick = function () { if (!this.disabled) showTab('runs'); };
+  $('su-rebuild').onclick = function () { if (confirm('Make the runs again from this setup? The changes you made to them by hand will be lost.')) { applySetup(); drawSetup(); } };
+
+  /* ---------------- Plan: the kitchen from above, drawn from the engine's own parts (so it is what will be cut),
+   * with the walls, their lengths and the pipes. Base units are filled, wall cabinets dashed. Tap a unit to open it. */
+  function planSvg(big) {
+    var su = KS.setup, W = su.walls.back, used = usedWalls(su), side = function (w) { return used.indexOf(w) >= 0; };
+    var feet = {}, order = [];
+    if (last && last.kit) last.r.boxes.forEach(function (b) {
+      if (b.hardware || b.tag === 'hw') return;
+      var k = unitOf(b.name); if (!k) return;
+      var lv = b.y >= 1000 ? 'w' : 'b', id = lv + ':' + k, f = feet[id];
+      if (!f) { f = feet[id] = { k: k, lv: lv, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, panel: /\|/.test(k) || / end$/.test(k) || /^over /.test(k) }; order.push(id); }
+      f.x0 = Math.min(f.x0, b.x); f.x1 = Math.max(f.x1, b.x + b.w); f.z0 = Math.min(f.z0, b.z); f.z1 = Math.max(f.z1, b.z + b.d);
+    });
+    var D = Math.max(side('left') ? su.walls.left : 0, side('right') ? su.walls.right : 0, 1200);
+    order.forEach(function (id) { D = Math.max(D, feet[id].z1 + 200); });
+    var pad = Math.max(W, D) * 0.09, fs = Math.max(W, D) / (big ? 34 : 28), sw = big ? 1.6 : 1.3;
+    var h = '<svg viewBox="' + (-pad) + ' ' + (-pad) + ' ' + (W + 2 * pad) + ' ' + (D + 1.6 * pad) + '" role="img" aria-label="Plan of the kitchen from above">';
+    h += '<style>.pw{stroke:#17130f;stroke-width:' + (sw * 3) + 'px;vector-effect:non-scaling-stroke;fill:none}.pf{stroke:#8a7f72;stroke-width:1px;vector-effect:non-scaling-stroke;stroke-dasharray:4 4;fill:none}' +
+      '.pb{fill:#efe9df;stroke:#17130f;stroke-width:' + sw + 'px;vector-effect:non-scaling-stroke}.pg{fill:#fff;stroke:#554d43;stroke-width:1px;stroke-dasharray:2 2;vector-effect:non-scaling-stroke}.pp{fill:#d9d0c2;stroke:#554d43;stroke-width:1px;vector-effect:non-scaling-stroke}' +
+      '.pu{fill:none;stroke:#1f2f58;stroke-width:' + sw + 'px;stroke-dasharray:5 3;vector-effect:non-scaling-stroke}.sel .pb{fill:#dfe3ee}' +
+      '.pt{font:600 ' + fs + 'px Manrope,system-ui,sans-serif;fill:#17130f;text-anchor:middle;dominant-baseline:central}.pd{font:400 ' + (fs * .85) + 'px Manrope,system-ui,sans-serif;fill:#554d43;text-anchor:middle;dominant-baseline:central}</style>';
+    // walls
+    h += (su.layout === 'galley' ? '<path class="pf" d="M0 0H' + W + '"/>' : '<path class="pw" d="M0 0H' + W + '"/>');
+    if (side('left')) h += '<path class="pw" d="M0 0V' + su.walls.left + '"/>';
+    if (side('right')) h += '<path class="pw" d="M' + W + ' 0V' + su.walls.right + '"/>';
+    h += '<text class="pd" x="' + W / 2 + '" y="' + (-pad * .5) + '">' + (su.layout === 'galley' ? W + ' between the walls' : 'Back wall ' + W) + '</text>';
+    if (side('left')) h += '<text class="pd" transform="translate(' + (-pad * .5) + ' ' + su.walls.left / 2 + ') rotate(-90)">Left wall ' + su.walls.left + '</text>';
+    if (side('right')) h += '<text class="pd" transform="translate(' + (W + pad * .5) + ' ' + su.walls.right / 2 + ') rotate(90)">Right wall ' + su.walls.right + '</text>';
+    // base units (and island, tall units), then wall cabinets dashed on top
+    var cur = KS.runs[curRun], inCur = {};
+    if (cur) cur.units.forEach(function (u) { inCur[u.name] = 1; });
+    order.filter(function (id) { return feet[id].lv === 'b'; }).forEach(function (id) {
+      var f = feet[id], w = f.x1 - f.x0, d = f.z1 - f.z0;
+      if (f.panel) { h += '<rect class="pp" x="' + f.x0 + '" y="' + f.z0 + '" width="' + w + '" height="' + d + '"/>'; return; }
+      var lab = f.k.length > 8 ? f.k.slice(0, 7) + '…' : f.k, fits = Math.min(w, d) > fs * 1.3;
+      h += '<g class="u' + (inCur[f.k] ? ' sel' : '') + '" data-unit="' + esc(f.k) + '" tabindex="0" role="button" aria-label="Unit ' + esc(f.k) + '"><rect class="pb" x="' + f.x0 + '" y="' + f.z0 + '" width="' + w + '" height="' + d + '"/>' +
+        (fits ? '<text class="pt" x="' + (f.x0 + w / 2) + '" y="' + (f.z0 + d / 2) + '">' + esc(lab) + '</text>' : '') + '</g>';
+    });
+    order.filter(function (id) { return feet[id].lv === 'w' && !feet[id].panel; }).forEach(function (id) {
+      var f = feet[id]; h += '<rect class="pu" x="' + f.x0 + '" y="' + f.z0 + '" width="' + (f.x1 - f.x0) + '" height="' + (f.z1 - f.z0) + '"><title>' + esc(f.k) + '</title></rect>';
+    });
+    // appliance spaces (gaps make no parts, so they come from the runs)
+    var bt = knum('k-bthick');
+    KS.runs.forEach(function (r) {
+      if (r.kind !== 'base' || !r.wall) return;
+      var x = r.at || 0, D = r.depth + bt;
+      r.units.forEach(function (u) {
+        var w = u.type === 'panel' ? knum('k-thick') : +u.w || 0;
+        if (u.type === 'gap') {
+          var gx = r.wall === 'back' ? x : r.wall === 'left' ? 0 : W - D, gz = r.wall === 'back' ? 0 : x, gw = r.wall === 'back' ? w : D, gd = r.wall === 'back' ? D : w;
+          h += '<g><rect class="pg" x="' + gx + '" y="' + gz + '" width="' + gw + '" height="' + gd + '"/>' + (Math.min(gw, gd) > fs * 1.3 ? '<text class="pd" x="' + (gx + gw / 2) + '" y="' + (gz + gd / 2) + '">' + esc((u.name || 'gap').replace('washing machine', 'washer').replace('dishwasher', 'DW')) + '</text>' : '') + '<title>' + esc(u.name || 'Gap') + ', ' + w + ' wide</title></g>';
+        }
+        x += w;
+      });
+    });
+    // pipes
+    var COL = { sink: '#1f2f58', dw: '#6b4a33', wm: '#c49455' };
+    SVCS.forEach(function (sv) {
+      var o = su.svc[sv[0]]; if (!o.on || o.at === '' || used.indexOf(o.wall) < 0) return;
+      var a = +o.at, x = o.wall === 'back' ? a : o.wall === 'left' ? 0 : W, z = o.wall === 'back' ? 0 : a, r = fs * .75;
+      h += '<g><circle cx="' + x + '" cy="' + z + '" r="' + r + '" fill="' + COL[sv[0]] + '"/><text class="pt" style="fill:#fff;font-size:' + fs * .9 + 'px" x="' + x + '" y="' + z + '">' + sv[2] + '</text><title>' + sv[1] + ' pipes, ' + a + ' mm</title></g>';
+    });
+    h += '</svg>';
+    var leg = SVCS.filter(function (sv) { return su.svc[sv[0]].on; }).map(function (sv) { return '<span><i style="background:' + COL[sv[0]] + '"></i>' + sv[2] + ' ' + sv[1].toLowerCase() + ' pipes</span>'; });
+    return h + '<p class="plan-leg"><span><i class="lb"></i>Base units</span>' + (su.wallCabs ? '<span><i class="lw"></i>Wall cabinets</span>' : '') + leg.join('') + '</p>';
+  }
+  function planAll() {
+    if (mode !== 'kitchen' || !KS || !KS.setup) return;
+    if (curTab.kitchen === 'setup') $('planBig').innerHTML = planSvg(true);
+    if (curTab.kitchen === 'runs') $('planSmall').innerHTML = planSvg(false);
+    var nb = 0, nw = 0;
+    KS.runs.forEach(function (r) { r.units.forEach(function (u) { if (/base|sink|blind|tall|cornerL|slide/.test(u.type)) nb++; if (u.type === 'wall' || (r.kind === 'wall' && u.type === 'blind')) nw++; }); });
+    $('planSum').textContent = KS.runs.length + ' run' + (KS.runs.length === 1 ? '' : 's') + ': ' + nb + ' base unit' + (nb === 1 ? '' : 's') + (nw ? ', ' + nw + ' wall cabinet' + (nw === 1 ? '' : 's') : '') + '.';
+  }
+  function openUnit(key) {
+    for (var ri = 0; ri < KS.runs.length; ri++) {
+      var ui = KS.runs[ri].units.map(function (u) { return u.name; }).indexOf(key);
+      if (ui >= 0) { curRun = ri; showTab('runs'); drawRuns(); planAll(); var el = $('ku-' + ri + '-' + ui); if (el) { el.scrollIntoView({ block: 'center' }); var f = el.querySelector('input,select'); if (f) f.focus({ preventScroll: true }); } return; }
+    }
+  }
+  ['planBig', 'planSmall'].forEach(function (id) {
+    $(id).addEventListener('click', function (e) { var g = e.target.closest('[data-unit]'); if (g) openUnit(g.dataset.unit); });
+    $(id).addEventListener('keydown', function (e) { var g = e.target.closest('[data-unit]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openUnit(g.dataset.unit); } });
+  });
+  // after every kitchen build: the plan, the run pills and the fit line
+  function kAfter() { if (!KS) return; planAll(); drawPills(); updateFit(); }
+  // pipes against the runs: the sink pipes should be behind a sink unit, the appliance pipes at their space
+  function svcNotes() {
+    var su = KS.setup, out = []; if (!su) return out;
+    SVCS.forEach(function (sv) {
+      var o = su.svc[sv[0]]; if (!o.on || o.at === '') return;
+      var r = KS.runs.filter(function (x) { return x.kind === 'base' && x.wall === o.wall; })[0];
+      if (!r) { out.push('The ' + sv[1].toLowerCase() + ' pipes are on the ' + WNAME[o.wall] + ', which has no base run.'); return; }
+      var x = r.at || 0, hit = null;
+      r.units.forEach(function (u) { var w = u.type === 'panel' ? knum('k-thick') : +u.w || 0; if (!hit && +o.at >= x && +o.at < x + w) hit = u; x += w; });
+      var ok = hit && (sv[0] === 'sink' ? hit.type === 'sink' : hit.type === 'gap' || hit.type === 'sink');
+      if (!ok) out.push('The ' + sv[1].toLowerCase() + ' pipes (' + o.at + ' mm on the ' + WNAME[o.wall] + ') are behind ' + (hit ? 'unit ' + (hit.name || UTYPES[hit.type]) : 'no unit') + ', not ' + (sv[0] === 'sink' ? 'the sink unit' : 'an appliance space or the sink unit') + '.');
+    });
+    return out;
   }
   function setMode(m) {
     mode = m === 'kitchen' ? 'kitchen' : 'wardrobe'; put(MODE, mode);
     document.querySelectorAll('.mode button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false'); });
-    $('kitEd').hidden = mode !== 'kitchen'; $('wardEd').hidden = mode === 'kitchen';
+    drawTabs(); showTab(curTab[mode] || TABS[mode][0][0]);
     if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + (mode === 'kitchen' ? '#kitchen' : ''));
     go();
   }
@@ -1479,7 +2076,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     setMode(own || location.hash === '#kitchen' ? 'kitchen' : (location.hash === '#wardrobe' ? 'wardrobe' : get(MODE)));
     if (fileHash) openFile(+fileHash[1]);
   }
-  else { document.querySelector('.mode').hidden = true; go(); }
+  else { document.querySelector('.mode').hidden = true; drawTabs(); showTab(curTab.wardrobe || 'design'); go(); }
 })();
 </script>
 <div id="pack" class="pack"></div>

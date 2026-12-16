@@ -121,7 +121,12 @@
         var rg = regions[zi];
         if (z.type === 'shelves' && z.shelves > 0) {
           for (var i = 1; i <= z.shelves; i++)
-            add('Shelf (' + sn + ')', 'shelf', '', sx + s.shelfClear, rg.y + i * rg.h / (z.shelves + 1) - t / 2, s.shelfSetback, R(openW - 2 * s.shelfClear), t, R(d - s.shelfSetback), ['x', 'z'], s.shelfClear + 'mm clearance each side');
+          {
+            // adjustable shelves are cut full width and trimmed when fitted (owner 2026-12-16, as in kitchens): the 3D
+            // box keeps the clearance, the cut size does not
+            add('Shelf (' + sn + ')', 'shelf', '', sx + s.shelfClear, rg.y + i * rg.h / (z.shelves + 1) - t / 2, s.shelfSetback, R(openW - 2 * s.shelfClear), t, R(d - s.shelfSetback), ['x', 'z'], 'adjustable: cut the full opening width, then trim ' + s.shelfClear + ' off each end when fitting');
+            boxes[boxes.length - 1].cut = [R(openW), R(d - s.shelfSetback)];
+          }
         } else if (z.type === 'hanging') {
           boxes.push({ name: 'Hanging rail', tag: 'hw', kind: 'hw', x: sx + 15, y: rg.y + rg.h - 70, z: d / 2 - 12, w: openW - 30, h: 25, d: 25, cut: null, hardware: true });
         } else if (z.type === 'drawers' && z.drawers > 0) {

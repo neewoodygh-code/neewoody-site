@@ -614,6 +614,9 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
       <div class="price-head">&#8373; Pricing <span>— ballpark cost estimate</span></div>
       <div class="grid2">
         <div class="fld"><label for="s-boardp">Board price (GHS each)</label><input id="s-boardp" type="number" value="500" inputmode="decimal" oninput="onSetting()"><div class="hint">Your sell price per board</div></div>
+        <div class="fld"><label for="s-backp">Back panel sheet (GHS each)</label><input id="s-backp" type="number" value="200" inputmode="decimal" oninput="onSetting()"><div class="hint">Thin backs: any board name with "back" in it</div></div>
+      </div>
+      <div class="grid2" style="margin-top:.7rem">
         <div class="fld"><label for="s-rollp">Edge roll (GHS)</label><input id="s-rollp" type="number" value="200" inputmode="decimal" oninput="onSetting()"><div class="hint">Per roll of banding</div></div>
       </div>
       <div class="grid2" style="margin-top:.7rem">
@@ -816,7 +819,7 @@ var PROJ_KEY = 'nwd-cutsheet-projects'; // saved projects → cut lists
 var PROJ_BAK = 'nwd-cutsheet-projects-bak'; // rolling backup (loss insurance)
 var U = { code:'', thick:18, bl:2440, bw:1220, kerf:4, waste:12, grain:1, unit:'mm', proj:'', listName:'', projShow:false,
           brandSource:'', brandName:'', brandPhone:'', customLogo:'', brandTouched:false, entryMode:'list', qgSheets:1,
-          boardPrice:500, rollPrice:200, applyPrice:500, rollLen:100 };
+          boardPrice:500, backPrice:200, rollPrice:200, applyPrice:500, rollLen:100 };
 var parts = [];       // {id,name,L,W,qty,code}
 var ebState = {};     // id -> {t,r,b,l,gflip}
 var seq = 1;
@@ -874,6 +877,7 @@ function onSetting(){
   U.waste= num(document.getElementById('s-waste').value,12);
   U.grain= document.getElementById('s-grain').value;
   U.boardPrice= num(document.getElementById('s-boardp').value,0);
+  U.backPrice = num(document.getElementById('s-backp').value,0);
   U.rollPrice = num(document.getElementById('s-rollp').value,0);
   U.applyPrice= num(document.getElementById('s-applyp').value,0);
   U.rollLen   = num(document.getElementById('s-rolllen').value,100)||100;
@@ -1083,6 +1087,7 @@ function fillSettings(){
   document.getElementById('s-waste').value=U.waste;
   document.getElementById('s-grain').value=U.grain;
   document.getElementById('s-boardp').value=(U.boardPrice!=null?U.boardPrice:500);
+  document.getElementById('s-backp').value=(U.backPrice!=null?U.backPrice:200);
   document.getElementById('s-rollp').value=(U.rollPrice!=null?U.rollPrice:200);
   document.getElementById('s-applyp').value=(U.applyPrice!=null?U.applyPrice:500);
   document.getElementById('s-rolllen').value=(U.rollLen!=null?U.rollLen:100);
@@ -1131,8 +1136,12 @@ function maybeRecoverProjects(){
 }
 function findProj(arr,id){ for(var i=0;i<arr.length;i++) if(arr[i].id===id) return arr[i]; return null; }
 function findList(proj,id){ if(!proj) return null; for(var i=0;i<proj.lists.length;i++) if(proj.lists[i].id===id) return proj.lists[i]; return null; }
-function defaultU(){ return { code:'', thick:18, bl:2440, bw:1220, kerf:4, waste:12, grain:1, unit:'mm', proj:'', listName:'', projShow:false, brandSource:'', brandName:'', brandPhone:'', customLogo:'', brandTouched:false, entryMode:'list', qgSheets:1, boardPrice:500, rollPrice:200, applyPrice:500, rollLen:100 }; }
+function defaultU(){ return { code:'', thick:18, bl:2440, bw:1220, kerf:4, waste:12, grain:1, unit:'mm', proj:'', listName:'', projShow:false, brandSource:'', brandName:'', brandPhone:'', customLogo:'', brandTouched:false, entryMode:'list', qgSheets:1, boardPrice:500, backPrice:200, rollPrice:200, applyPrice:500, rollLen:100 }; }
 // GHS edge cost per metre = (roll price + application per roll) / metres per roll.
+// Thin back panels are a cheaper sheet than the 18 mm board (owner 2026-12-16: GH₵200 a sheet). Any board name with
+// "back" in it (the Smart Generator sends "3 mm back panel") is priced at the back panel price.
+function isBackCode(c){ return /\bback\b/i.test(c||''); }
+function sheetPrice(code,u){ u=u||U; if(isBackCode(code)) return num(u.backPrice!=null?u.backPrice:200,0); return num(u.boardPrice,0); }
 function edgePerM(u){ u=u||U; var rl=(u.rollLen>0?u.rollLen:100); return ((num(u.rollPrice,0))+(num(u.applyPrice,0)))/rl; }
 function fmtGHS(n){ return 'GHS ' + Math.round(n).toLocaleString('en-US'); }
 function hasContent(){ return parts.some(function(p){ return p.L>0||p.W>0||(p.name&&p.name.trim()); }); }
@@ -1483,7 +1492,8 @@ function listStats(data){
   var gcode=(u.code||'').trim();
   var byCode={}, order=[];
   ps.forEach(function(p){ if(!(p.L>0&&p.W>0)) return; var c=(p.code&&p.code.trim())||gcode||'Board'; if(!byCode[c]){byCode[c]=[];order.push(c);} byCode[c].push(p); });
-  var boards=0, pieces=0, rows=0, bandMM=0;
+  var boards=0, pieces=0, rows=0, bandMM=0, boardCost=0;
+  var pu=(u.boardPrice!=null)?u:U;   // lists saved before pricing existed take the current prices
   order.forEach(function(c){
     var items=[];
     byCode[c].forEach(function(p){
@@ -1493,13 +1503,12 @@ function listStats(data){
       pieces += p.qty; rows++;
       for(var i=0;i<p.qty;i++) items.push({len:vlen,wid:hlen});
     });
-    boards += packBoards(items,BL,BW,kerf,allowRot).count;
+    var nb=packBoards(items,BL,BW,kerf,allowRot).count; boards += nb; boardCost += nb*sheetPrice(c,pu);
   });
   // Fall back to the current prices for lists saved before pricing existed.
   var bandM=bandMM/1000;
-  var bp = (u.boardPrice!=null) ? num(u.boardPrice,0) : num(U.boardPrice,0);
   var perM = (u.rollPrice!=null||u.applyPrice!=null||u.rollLen!=null) ? edgePerM(u) : edgePerM(U);
-  var cost = boards*bp + bandM*perM;
+  var cost = boardCost + bandM*perM;
   return { rows:rows, pieces:pieces, boards:boards, bandM:bandM, colours:order, thick:(u.thick||18), cost:cost };
 }
 // Infer a swatch colour from a board-code string (best-effort, for a quick visual cue).
@@ -1927,7 +1936,7 @@ function renderSummary(gs){
   var BL=U.bl, BW=U.bw, kerf=U.kerf, boardArea=BL*BW/1e6;
   var perM=edgePerM(U), bp=num(U.boardPrice,0), rl=(U.rollLen>0?U.rollLen:100);
   var priceOn = (bp>0 || perM>0);
-  var html='', grandBoards=0, grandBandMM=0, grandPcs=0, grandOver=0;
+  var html='', grandBoards=0, grandBandMM=0, grandPcs=0, grandOver=0, boardCost=0, backN=0, backCost=0;
   gs.forEach(function(g){
     var items=[], net=0, bandMM=0;
     g.parts.forEach(function(p){
@@ -1939,7 +1948,8 @@ function renderSummary(gs){
     });
     var pk=packBoards(items,BL,BW,kerf,allowRot);
     var netM=net/1e6, bandM=bandMM/1000;
-    var gCost = pk.count*bp + bandM*perM;
+    var sp=sheetPrice(g.code), gCost = pk.count*sp + bandM*perM;
+    boardCost += pk.count*sp; if(isBackCode(g.code)){ backN+=pk.count; backCost+=pk.count*sp; }
     grandBoards+=pk.count; grandBandMM+=bandMM; grandPcs+=items.length; grandOver+=pk.oversize.length;
     html+='<div class="bcode-card">'+
       '<div class="bcode-hd"><span class="bcode-name"><span class="ll-dot" style="background:'+codeColour(g.code)+'"></span>'+esc(g.code)+'</span><span class="bcode-boards">'+pk.count+' board'+(pk.count!==1?'s':'')+'</span></div>'+
@@ -1953,12 +1963,13 @@ function renderSummary(gs){
     '</div>';
   });
   var grandBandM=grandBandMM/1000;
-  var boardCost=grandBoards*bp, edgeCost=grandBandM*perM, rolls=(rl>0?Math.ceil(grandBandM/rl):0), grandCost=boardCost+edgeCost;
+  var edgeCost=grandBandM*perM, rolls=(rl>0?Math.ceil(grandBandM/rl):0), grandCost=boardCost+edgeCost;
   html+='<div class="grand">Total: <b>'+grandBoards+'</b> board'+(grandBoards!==1?'s':'')+' across '+gs.length+' colour'+(gs.length!==1?'s':'')+
     (grandBandM>0?' · <b>'+grandBandM.toFixed(1)+' m</b> edge banding':'')+'</div>';
   if(priceOn){
     html+='<div class="cost-box">'+
-      '<div class="cost-row"><span>Boards ('+grandBoards+' × '+fmtGHS(bp)+')</span><b>'+fmtGHS(boardCost)+'</b></div>'+
+      '<div class="cost-row"><span>Boards ('+(grandBoards-backN)+' × '+fmtGHS(bp)+')</span><b>'+fmtGHS(boardCost-backCost)+'</b></div>'+
+      (backN?'<div class="cost-row"><span>Back panels ('+backN+' × '+fmtGHS(sheetPrice('back'))+')</span><b>'+fmtGHS(backCost)+'</b></div>':'')+
       '<div class="cost-row"><span>Edge banding ('+grandBandM.toFixed(1)+' m'+(rolls?' · buy '+rolls+' roll'+(rolls!==1?'s':''):'')+')</span><b>'+fmtGHS(edgeCost)+'</b></div>'+
       '<div class="cost-row total"><span>Estimated total</span><b>'+fmtGHS(grandCost)+'</b></div>'+
       '<div class="cost-note">Ballpark — materials + edge application at '+fmtGHS(perM)+'/m. Not a quote.</div>'+
@@ -1993,7 +2004,8 @@ function priceJob(){
       for(var i=0;i<p.qty;i++) items.push({len:vlen,wid:hlen});
     });
     var n=packBoards(items,BL,BW,kerf,allowRot).count;
-    lines.push({group:'Boards', name:(/^board$/i.test(g.code)?'Board':'Board '+g.code)+', '+BL+' × '+BW+(U.thick?' × '+U.thick+' mm':''), qty:n, price:num(U.boardPrice,0)});
+    if(isBackCode(g.code)) lines.push({group:'Back panels', name:'Back panel, '+g.code+', '+BL+' × '+BW, qty:n, price:sheetPrice(g.code)});
+    else lines.push({group:'Boards', name:(/^board$/i.test(g.code)?'Board':'Board '+g.code)+', '+BL+' × '+BW+(U.thick?' × '+U.thick+' mm':''), qty:n, price:sheetPrice(g.code)});
   });
   var rolls=Math.ceil(bandMM/1000/rl);
   if(rolls){
