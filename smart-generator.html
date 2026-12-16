@@ -327,6 +327,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
                 <p class="su-status" id="su-status" role="status"></p>
                 <button type="button" class="ui-btn" id="su-next">Next: the runs</button>
                 <button type="button" class="ui-btn ghost" id="su-rebuild" hidden>Rebuild the runs from this setup</button>
+                <button type="button" class="ui-btn ghost" id="su-new">Start a new kitchen</button>
               </div>
             </div>
           </div>
@@ -650,6 +651,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function go() {
     var kit = mode === 'kitchen', sp = kit ? kSpec() : spec(), bad = kit ? kCheck(sp) : check(sp);
     $('hw').innerHTML = '';
+    $('doPack').textContent = kit ? 'Assembly pack, unit by unit' : 'Assembly pack, step by step';
+    if (kit && !sp.runs.length && KS.setup) {   // a new kitchen: nothing entered yet is not an error
+      last = null; setWarns('<div class="warns ok">' + esc(bad[0]) + '</div>', false); $('cl').innerHTML = ''; $('sum').innerHTML = ''; kAfter(); return;
+    }
     if (bad.length) { last = null; setWarns('<div class="warns"><b>Fix these first:</b><ul>' + bad.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></div>', true); $('cl').innerHTML = ''; $('sum').innerHTML = ''; if (kit) kAfter(); return; }
     var r;
     try { r = SmartEngine.build(sp); } catch (e) { last = null; setWarns('<div class="warns"><b>The engine could not build this.</b> Try other sizes, and please tell us what you entered.</div>', true); if (window.console) console.error(e); if (kit) kAfter(); return; }
@@ -1085,7 +1090,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (!dd || !dd.design) throw new Error('This file has no design in it.');
     if (dd.mode === 'kitchen') {
       if (!KOK) throw new Error('Refresh the page to get the kitchen part of the generator, then open the file again.');
-      KS = dd.design; kTakeCons(); kTop(); drawRuns(); setMode('kitchen');
+      KS = dd.design; jobOnly = false; kTakeCons(); kTop(); drawRuns(); setMode('kitchen');
     } else {
       var w = dd.design; $('w').value = w.w; $('h').value = w.h; $('d').value = w.d; $('units').value = String(w.units);
       secs = w.secs; $('nsec').value = String(secs.length); drawSecs();
@@ -1378,7 +1383,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function knum(id) { var v = parseFloat($(id).value); return isFinite(v) ? v : KCONS[id]; }
 
   var KS = null;
-  function kSave() { put(KSTATE, JSON.stringify(KS)); }
+  // the owner's own job links (#prampram…) open his job without replacing the kitchen this device remembers
+  // (owner 2026-12-16: Amina's laundry kept coming back); its changes are kept apart until Save to My files
+  var jobOnly = false;
+  function kSave() { put(jobOnly ? KSTATE + '-job' : KSTATE, JSON.stringify(KS)); }
   function kSpec() {
     return { type: 'kitchen', worktop: KS.worktop, room: { w: KS.roomW }, tallTop: KS.tallTop || 2700,
       shop: { thick: knum('k-thick'), edgeClear: knum('k-edge'), doorGap: knum('k-dgap'), runGap: knum('k-run') },
@@ -1425,7 +1433,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var bad = [];
     if (!(sp.worktop >= 700 && sp.worktop <= 1100)) bad.push('Worktop height should be between 700 and 1100 mm.');
     if (!(sp.room.w >= 1000 && sp.room.w <= 12000)) bad.push('Back wall length should be between 1000 and 12000 mm.');
-    if (!sp.runs.length) bad.push('Add a run.');
+    if (!sp.runs.length) return KS.setup ? ['Nothing to build yet: fill in the Setup tab (layout and wall lengths). The runs, 3D view and cut list appear once they are in.'] : ['Add a run.'];
     sp.runs.forEach(function (r) {
       var L = r.name + ': ';
       if (!r.units.length) bad.push(L + 'add a unit.');
@@ -1617,7 +1625,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     });
     $('k-reset').onclick = function () { Object.keys(KCONS).forEach(function (id) { $(id).value = KCONS[id]; }); kSaveCons(); run(); };
     try { KS = JSON.parse(get(KSTATE) || 'null'); } catch (e) { KS = null; }
-    if (!KS || !KS.runs) { KS = { cons: null, worktop: 900, handle: 'bar', roomW: 3000, board: '4x8', tallTop: 2700, runs: [], setup: defSetup() }; KS.runs = genRuns(KS.setup).runs; }
+    if (!KS || !KS.runs) KS = blankKitchen();
     kTakeCons();
     kTop(); drawRuns();
   }
@@ -1683,9 +1691,11 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   var SVCS = [['sink', 'Sink', 'S', 'Pipes at', 'sink pipes'], ['dw', 'Dishwasher', 'D', 'Pipes at', 'dishwasher pipes'], ['wm', 'Washing machine', 'W', 'Pipes at', 'washing machine pipes'],
     ['hob', 'Hob in the worktop', 'H', 'Gas line or cooker switch at', 'hob gas line or switch']];
   var CORNER = 1000, CFILL = 80, DOORT = 18;
+  function blankKitchen() { return { cons: null, worktop: 900, handle: 'bar', roomW: 0, board: '4x8', tallTop: 2700, runs: [], setup: defSetup() }; }
   function defSetup() {
-    return { layout: 'straight', island: false, walls: { back: 3000, left: 2400, right: 2400 }, wallCabs: true, wallBottom: 1500, wallHeight: 720, baseD: 560, wallD: 300,
-      svc: { sink: { on: true, wall: 'back', at: 1500 }, dw: { on: false, wall: 'back', at: '' }, wm: { on: false, wall: 'back', at: '' }, hob: { on: true, wall: 'back', at: 2400 } } };
+    // a new kitchen starts blank (owner 2026-12-16: "a new user should be starting from scratch"): no wall lengths, nothing ticked
+    return { layout: 'straight', island: false, walls: { back: '', left: '', right: '' }, wallCabs: true, wallBottom: 1500, wallHeight: 720, baseD: 560, wallD: 300,
+      svc: { sink: { on: false, wall: 'back', at: '' }, dw: { on: false, wall: 'back', at: '' }, wm: { on: false, wall: 'back', at: '' }, hob: { on: false, wall: 'back', at: '' } } };
   }
   function usedWalls(su) { return WALLS[su.layout] || WALLS.straight; }
   // a kitchen made before Setup (or opened from a file, or the owner's own job): read the setup off its runs
@@ -1715,6 +1725,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       var o = su.svc[sv[0]]; if (!o.on) return;
       if (used.indexOf(o.wall) < 0) e[sv[0] + '-wall'] = 'Choose a wall this layout has.';
       var L = su.walls[o.wall] || 0;
+      if (!L) { e[sv[0] + '-at'] = 'Enter the length of the ' + WNAME[o.wall] + ' first.'; return; }
       if (o.at === '' || o.at == null || !(+o.at >= 100 && +o.at <= L - 100)) e[sv[0] + '-at'] = (sv[0] === 'hob' ? 'Enter where the gas line or cooker switch is' : 'Enter where the pipes come out') + ': 100 to ' + Math.max(100, L - 100) + ' mm from the corner.';
     });
     if (!(su.baseD >= 300 && su.baseD <= 800)) e['su-bd'] = 'Between 300 and 800 mm.';
@@ -1883,7 +1894,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function readSetup() {
     var su = KS.setup, v = function (id) { var n = parseFloat($(id).value); return isFinite(n) ? n : 0; };
     su.island = $('su-island').checked;
-    ['back', 'left', 'right'].forEach(function (w) { su.walls[w] = v('su-' + w); });
+    ['back', 'left', 'right'].forEach(function (w) { su.walls[w] = $('su-' + w).value === '' ? '' : v('su-' + w); });
     su.baseD = v('su-bd'); su.wallD = v('su-wd'); su.wallCabs = $('su-wc').value === '1'; su.wallBottom = v('su-wb'); su.wallHeight = v('su-wh');
     SVCS.forEach(function (sv) {
       var o = su.svc[sv[0]], c = $('sv-' + sv[0]); if (!c) return;
@@ -1898,7 +1909,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     ['back', 'left', 'right'].forEach(function (w) {
       var f = document.querySelector('[data-wall="' + w + '"]'), show = used.indexOf(w) >= 0 || (w === 'back' && su.layout === 'galley');
       f.hidden = !show; if (document.activeElement !== $('su-' + w)) $('su-' + w).value = su.walls[w];
-      $('su-' + w).classList.toggle('bad', !!errs['su-' + w]);
+      $('su-' + w).classList.toggle('bad', !!errs['su-' + w] && su.walls[w] !== '');   // not red before anything is typed
     });
     document.querySelector('[for="su-back"]').textContent = su.layout === 'galley' ? 'Between the two walls (mm)' : 'Back wall (mm)';
     $('su-wallnote').textContent = su.layout === 'galley' ? 'A galley has a run on each side wall; the space between them is measured wall to wall.' :
@@ -1924,8 +1935,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     $('su-next').disabled = nErr > 0;
     $('su-rebuild').hidden = !KS.edited;
     var st = $('su-status');
-    st.className = 'su-status' + (nErr ? ' bad' : '');
-    st.textContent = nErr ? 'Fill in the ' + (nErr === 1 ? 'box' : nErr + ' boxes') + ' marked in red before going on.' :
+    var blank = usedWalls(su).concat(su.layout === 'galley' ? ['back'] : []).some(function (w) { return su.walls[w] === '' || su.walls[w] == null; });
+    st.className = 'su-status' + (nErr && !(blank && !KS.runs.length) ? ' bad' : '');
+    st.textContent = blank && !KS.runs.length ? 'Choose the layout and enter your wall lengths. Then tick the sink, hob and machines and say where they connect. The runs are made from this.' :
+      nErr ? 'Fill in the ' + (nErr === 1 ? 'box' : nErr + ' boxes') + ' marked in red before going on.' :
       KS.edited ? 'You have changed the runs by hand, so they no longer follow this setup. A new wall length stretches or shrinks the last unit of each run that filled its wall. Rebuild to start again from this setup.' :
       'The runs follow this setup. Change anything here and they are made again.';
   }
@@ -1945,12 +1958,19 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (id === 'k-wt' && !KS.edited && KS.setup.island) applySetup();   // the island top follows the worktop
   });
   $('su-next').onclick = function () { if (!this.disabled) showTab('runs'); };
+  $('su-new').onclick = function () {
+    if (KS.runs.length && !confirm('Start a new kitchen from a blank Setup? The kitchen on screen is cleared, so save it to My files or download it first if you want to keep it.')) return;
+    var cons = kCurCons(); KS = blankKitchen(); KS.cons = cons;   // your construction settings stay
+    jobOnly = false; curRun = 0; kSave(); kTop(); drawRuns(); drawTabs(); run(); showTab('setup');
+    $('su-back').focus();
+  };
   $('su-rebuild').onclick = function () { if (confirm('Make the runs again from this setup? The changes you made to them by hand will be lost.')) { applySetup(); drawSetup(); } };
 
   /* ---------------- Plan: the kitchen from above, drawn from the engine's own parts (so it is what will be cut),
    * with the walls, their lengths and the pipes. Base units are filled, wall cabinets dashed. Tap a unit to open it. */
   function planSvg(big) {
-    var su = KS.setup, W = su.walls.back, used = usedWalls(su), side = function (w) { return used.indexOf(w) >= 0; };
+    if (!KS.setup.walls.back && !KS.runs.length) return '<p class="hint">The plan appears here once you enter your wall lengths.</p>';
+    var su = KS.setup, W = su.walls.back || KS.roomW || 3000, used = usedWalls(su), side = function (w) { return used.indexOf(w) >= 0; };
     var feet = {}, order = [];
     if (last && last.kit) last.r.boxes.forEach(function (b) {
       if (b.hardware || b.tag === 'hw') return;
@@ -2018,7 +2038,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (curTab.kitchen === 'runs') $('planSmall').innerHTML = planSvg(false);
     var nb = 0, nw = 0;
     KS.runs.forEach(function (r) { r.units.forEach(function (u) { if (/base|sink|blind|tall|cornerL|slide/.test(u.type)) nb++; if (u.type === 'wall' || (r.kind === 'wall' && u.type === 'blind')) nw++; }); });
-    $('planSum').textContent = KS.runs.length + ' run' + (KS.runs.length === 1 ? '' : 's') + ': ' + nb + ' base unit' + (nb === 1 ? '' : 's') + (nw ? ', ' + nw + ' wall cabinet' + (nw === 1 ? '' : 's') : '') + '.';
+    $('planSum').textContent = !KS.runs.length ? '' : KS.runs.length + ' run' + (KS.runs.length === 1 ? '' : 's') + ': ' + nb + ' base unit' + (nb === 1 ? '' : 's') + (nw ? ', ' + nw + ' wall cabinet' + (nw === 1 ? '' : 's') : '') + '.';
   }
   function openUnit(key) {
     for (var ri = 0; ri < KS.runs.length; ri++) {
@@ -2059,7 +2079,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   if (KOK) {
     kInit();
     var own = { '#prampram': 'prampram', '#prampram-laundry': 'prampramLaundry' }[location.hash];   // the owner's job, not linked
-    if (own) { KS = fromEngine(EX[own]); kTakeCons(); kTop(); drawRuns(); }
+    if (own) { jobOnly = true; KS = fromEngine(EX[own]); kTakeCons(); kTop(); drawRuns(); }
     var fileHash = location.hash.match(/^#file=(\d+)$/);   // opened from My files on the profile page
     setMode(own || location.hash === '#kitchen' ? 'kitchen' : (location.hash === '#wardrobe' ? 'wardrobe' : get(MODE)));
     if (fileHash) openFile(+fileHash[1]);
