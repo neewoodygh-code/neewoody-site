@@ -289,10 +289,9 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
               <p class="hint" id="su-wallnote"></p>
             </div>
             <div class="card">
-              <h2>3. Pipes and appliances</h2>
-              <p class="hint" style="margin-top:0">Tick what the kitchen has, then say where the pipes come out of the wall. Positions are measured from the corner: on the back wall from the left corner, on a side wall from the back corner. The runs are built round them.</p>
+              <h2>3. Pipes, gas and appliances</h2>
+              <p class="hint" style="margin-top:0">Tick what the kitchen has, then say where it connects on the wall: the pipes for the sink and machines, the gas line or cooker switch for the hob. Positions are measured from the corner: on the back wall from the left corner, on a side wall from the back corner. The runs are built round them.</p>
               <div id="su-svcs"></div>
-              <label class="tick"><input type="checkbox" id="su-hob"> A hob in the worktop</label>
             </div>
             <div class="card">
               <h2>4. Heights, depths and finish</h2>
@@ -1679,15 +1678,20 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
    * the last unit of each run that filled its wall, and "Rebuild" starts again from Setup. */
   var WALLS = { straight: ['back'], Lleft: ['back', 'left'], Lright: ['back', 'right'], U: ['back', 'left', 'right'], galley: ['left', 'right'] };
   var WNAME = { back: 'back wall', left: 'left wall', right: 'right wall' };
-  var SVCS = [['sink', 'Sink', 'S'], ['dw', 'Dishwasher', 'D'], ['wm', 'Washing machine', 'W']];
+  // [key, name, plan letter, position label, legend words]; the hob joined 2026-12-16 (owner: ticking the hob should ask
+  // where the gas line or hob switch is)
+  var SVCS = [['sink', 'Sink', 'S', 'Pipes at', 'sink pipes'], ['dw', 'Dishwasher', 'D', 'Pipes at', 'dishwasher pipes'], ['wm', 'Washing machine', 'W', 'Pipes at', 'washing machine pipes'],
+    ['hob', 'Hob in the worktop', 'H', 'Gas line or cooker switch at', 'hob gas line or switch']];
   var CORNER = 1000, CFILL = 80, DOORT = 18;
   function defSetup() {
-    return { layout: 'straight', island: false, walls: { back: 3000, left: 2400, right: 2400 }, hob: true, wallCabs: true, wallBottom: 1500, wallHeight: 720, baseD: 560, wallD: 300,
-      svc: { sink: { on: true, wall: 'back', at: 1500 }, dw: { on: false, wall: 'back', at: '' }, wm: { on: false, wall: 'back', at: '' } } };
+    return { layout: 'straight', island: false, walls: { back: 3000, left: 2400, right: 2400 }, wallCabs: true, wallBottom: 1500, wallHeight: 720, baseD: 560, wallD: 300,
+      svc: { sink: { on: true, wall: 'back', at: 1500 }, dw: { on: false, wall: 'back', at: '' }, wm: { on: false, wall: 'back', at: '' }, hob: { on: true, wall: 'back', at: 2400 } } };
   }
   function usedWalls(su) { return WALLS[su.layout] || WALLS.straight; }
   // a kitchen made before Setup (or opened from a file, or the owner's own job): read the setup off its runs
   function ensureSetup() {
+    // setups saved before the hob had a position (a plain tick): ask for the gas line or switch
+    if (KS.setup && !KS.setup.svc.hob) { KS.setup.svc.hob = { on: KS.setup.hob !== false, wall: usedWalls(KS.setup)[0], at: '' }; delete KS.setup.hob; }
     if (KS.setup) return;
     var su = defSetup(), rs = KS.runs.filter(function (r) { return r.kind !== 'island'; });
     var has = function (w) { return rs.some(function (r) { return r.wall === w; }); };
@@ -1695,11 +1699,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     su.walls.back = KS.roomW || 3000;
     ['left', 'right'].forEach(function (w) { var m = 0; rs.forEach(function (r) { if (r.wall === w) m = Math.max(m, (r.at || 0) + runSum(r)); }); if (m) su.walls[w] = Math.ceil(m / 10) * 10; });
     su.island = KS.runs.some(function (r) { return r.kind === 'island'; });
-    su.hob = KS.runs.some(function (r) { return r.units.some(function (u) { return u.hobD > 0; }); });
     var b = rs.filter(function (r) { return r.kind === 'base'; })[0], w = rs.filter(function (r) { return r.kind === 'wall'; })[0];
     su.wallCabs = !!w; if (b) su.baseD = b.depth; if (w) { su.wallD = w.depth; su.wallBottom = w.bottom; su.wallHeight = w.height; }
-    su.svc.sink.on = false;
-    rs.forEach(function (r) { if (r.kind !== 'base') return; var x = r.at || 0; r.units.forEach(function (u) { var uw = u.type === 'panel' ? 18 : +u.w || 0; if (u.type === 'sink' && !su.svc.sink.on) su.svc.sink = { on: true, wall: r.wall, at: Math.round(x + uw / 2) }; x += uw; }); });
+    su.svc.sink.on = false; su.svc.hob.on = false;
+    rs.forEach(function (r) { if (r.kind !== 'base') return; var x = r.at || 0; r.units.forEach(function (u) { var uw = u.type === 'panel' ? 18 : +u.w || 0; if (u.type === 'sink' && !su.svc.sink.on) su.svc.sink = { on: true, wall: r.wall, at: Math.round(x + uw / 2) }; if (u.hobD > 0 && !su.svc.hob.on) su.svc.hob = { on: true, wall: r.wall, at: Math.round(x + uw / 2) }; x += uw; }); });
     KS.setup = su; KS.edited = true;
   }
   function setupErrors(su) {
@@ -1712,7 +1715,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       var o = su.svc[sv[0]]; if (!o.on) return;
       if (used.indexOf(o.wall) < 0) e[sv[0] + '-wall'] = 'Choose a wall this layout has.';
       var L = su.walls[o.wall] || 0;
-      if (o.at === '' || o.at == null || !(+o.at >= 100 && +o.at <= L - 100)) e[sv[0] + '-at'] = 'Enter where the pipes come out: 100 to ' + Math.max(100, L - 100) + ' mm from the corner.';
+      if (o.at === '' || o.at == null || !(+o.at >= 100 && +o.at <= L - 100)) e[sv[0] + '-at'] = (sv[0] === 'hob' ? 'Enter where the gas line or cooker switch is' : 'Enter where the pipes come out') + ': 100 to ' + Math.max(100, L - 100) + ' mm from the corner.';
     });
     if (!(su.baseD >= 300 && su.baseD <= 800)) e['su-bd'] = 'Between 300 and 800 mm.';
     if (su.wallCabs && !(su.wallD >= 200 && su.wallD <= 450)) e['su-wd'] = 'Between 200 and 450 mm.';
@@ -1770,14 +1773,15 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       for (var i = fixed.length - 1; i >= 0; i--) { if (fixed[i].x + fixed[i].w > y) fixed[i].x = y - fixed[i].w; y = fixed[i].x; }
       fixed = fixed.filter(function (f) {
         if (f.x < sp.lo) { notes.push('The ' + f.label.toLowerCase() + ' does not fit on the ' + WNAME[wall] + ' with the other appliances: move it to another wall.'); return false; }
-        if (Math.abs(f.x + f.w / 2 - (f.want + f.w / 2)) > f.w / 2 - 50) notes.push('The ' + f.label.toLowerCase() + ' had to move ' + Math.round(Math.abs(f.x - f.want)) + ' mm from its pipes to fit: check the pipes still reach.');
+        if (Math.abs(f.x + f.w / 2 - (f.want + f.w / 2)) > f.w / 2 - 50) notes.push('The ' + (f.key === 'hob' ? 'hob' : f.label.toLowerCase()) + ' had to move ' + Math.round(Math.abs(f.x - f.want)) + ' mm from ' + (f.key === 'hob' ? 'its gas line or switch to fit: check the gas hose or cable still reaches.' : 'its pipes to fit: check the pipes still reach.'));
         return true;
       });
       var units = sp.pre.slice(), at = sp.lo, k = 0;
       function fill(to) { fillSpan(to - at).forEach(function (u) { units.push(u.type === 'filler' ? u : plain('base', u.w, k++)); }); at = to; }
       fixed.forEach(function (f) {
         fill(f.x);
-        if (f.key === 'sink') units.push({ type: 'sink', w: f.w, doors: f.w > 600 ? 2 : 1, sinkCut: { w: f.w - 80, d: Math.min(420, su.baseD - 2 * knum('k-srail') - 20) } });   // clear of the two flat sink rails
+        if (f.key === 'hob') units.push({ type: 'base', w: f.w, drawers: [380, 380], hob: { d: Math.min(490, su.baseD - 70) } });
+        else if (f.key === 'sink') units.push({ type: 'sink', w: f.w, doors: f.w > 600 ? 2 : 1, sinkCut: { w: f.w - 80, d: Math.min(420, su.baseD - 2 * knum('k-srail') - 20) } });   // clear of the two flat sink rails
         else units.push({ type: 'gap', name: f.key === 'dw' ? 'dishwasher' : 'washing machine', w: f.w });
         at = f.x + f.w;
       });
@@ -1787,22 +1791,6 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       var r = { name: cap(WNAME[wall]) + ', base', wall: wall, at: sp.at, depth: su.baseD, kind: 'base', units: units };
       spec.push(r); baseOf[wall] = r;
     });
-    // the hob: a drawer unit at least 600 wide, near the middle of the longest base run, not beside the sink
-    if (su.hob) {
-      var best = null;
-      spec.forEach(function (r) {
-        var len = runSumE(r), x = r.at || 0;
-        r.units.forEach(function (u, i) {
-          var mid = x + u.w / 2; x += u.w;
-          if (u.type !== 'base' || u.w < 600) return;
-          var bySink = [r.units[i - 1], r.units[i + 1]].some(function (n) { return n && n.type === 'sink'; });
-          var score = len - Math.abs(mid - ((r.at || 0) + len / 2)) - (bySink ? 5000 : 0);
-          if (!best || score > best.s) best = { s: score, u: u };
-        });
-      });
-      if (best) { delete best.u.doors; delete best.u.shelves; best.u.drawers = [380, 380]; best.u.hob = { d: Math.min(490, su.baseD - 70) }; }
-      else notes.push('No base unit is 600 wide or more for the hob: set one by hand on the Runs tab.');
-    }
     // wall cabinets over every base run; on the back wall they line up with the base units and take their names
     if (su.wallCabs) used.forEach(function (wall) {
       var sp = span(wall, 'wall'), units = sp.pre.map(function (u) { return Object.assign({}, u); }), base = baseOf[wall], bx = {}, x = base.at || 0, at = sp.lo;
@@ -1894,7 +1882,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   }
   function readSetup() {
     var su = KS.setup, v = function (id) { var n = parseFloat($(id).value); return isFinite(n) ? n : 0; };
-    su.island = $('su-island').checked; su.hob = $('su-hob').checked;
+    su.island = $('su-island').checked;
     ['back', 'left', 'right'].forEach(function (w) { su.walls[w] = v('su-' + w); });
     su.baseD = v('su-bd'); su.wallD = v('su-wd'); su.wallCabs = $('su-wc').value === '1'; su.wallBottom = v('su-wb'); su.wallHeight = v('su-wh');
     SVCS.forEach(function (sv) {
@@ -1906,7 +1894,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (!KS || !KS.setup) return;
     var su = KS.setup, used = usedWalls(su); errs = errs || setupErrors(su);
     document.querySelectorAll('.lay').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lay === su.layout ? 'true' : 'false'); });
-    $('su-island').checked = !!su.island; $('su-hob').checked = !!su.hob;
+    $('su-island').checked = !!su.island;
     ['back', 'left', 'right'].forEach(function (w) {
       var f = document.querySelector('[data-wall="' + w + '"]'), show = used.indexOf(w) >= 0 || (w === 'back' && su.layout === 'galley');
       f.hidden = !show; if (document.activeElement !== $('su-' + w)) $('su-' + w).value = su.walls[w];
@@ -1927,7 +1915,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       var from = o.wall === 'back' ? 'from the left corner' : 'from the back corner';
       return '<div class="svc"><label class="tick"><input type="checkbox" id="' + id + '"' + (o.on ? ' checked' : '') + '> ' + sv[1] + '</label>' +
         (o.on ? '<div class="row2"><div class="f"><label for="' + id + '-wall">On the</label><select id="' + id + '-wall"' + (eW ? ' class="bad" aria-invalid="true"' : '') + '>' + used.map(function (w) { return '<option value="' + w + '"' + (o.wall === w ? ' selected' : '') + '>' + cap(WNAME[w]) + '</option>'; }).join('') + '</select></div>' +
-          '<div class="f"><label for="' + id + '-at">Pipes at (mm ' + from + ')</label><input type="number" inputmode="numeric" id="' + id + '-at" value="' + esc(o.at) + '"' + (eA ? ' class="bad" aria-invalid="true" aria-describedby="' + id + '-err"' : '') + '></div></div>' +
+          '<div class="f"><label for="' + id + '-at">' + sv[3] + ' (mm ' + from + ')</label><input type="number" inputmode="numeric" id="' + id + '-at" value="' + esc(o.at) + '"' + (eA ? ' class="bad" aria-invalid="true" aria-describedby="' + id + '-err"' : '') + '></div></div>' +
           (eW || eA ? '<p class="err" id="' + id + '-err">' + esc(eW || eA) + '</p>' : '') :
           '<input type="hidden" id="' + id + '-wall" value="' + esc(o.wall) + '"><input type="hidden" id="' + id + '-at" value="' + esc(o.at) + '">') + '</div>';
     }).join('');
@@ -2014,14 +2002,14 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       });
     });
     // pipes
-    var COL = { sink: '#1f2f58', dw: '#6b4a33', wm: '#c49455' };
+    var COL = { sink: '#1f2f58', dw: '#6b4a33', wm: '#c49455', hob: '#8a2f1e' };
     SVCS.forEach(function (sv) {
       var o = su.svc[sv[0]]; if (!o.on || o.at === '' || used.indexOf(o.wall) < 0) return;
       var a = +o.at, x = o.wall === 'back' ? a : o.wall === 'left' ? 0 : W, z = o.wall === 'back' ? 0 : a, r = fs * .75;
-      h += '<g><circle cx="' + x + '" cy="' + z + '" r="' + r + '" fill="' + COL[sv[0]] + '"/><text class="pt" style="fill:#fff;font-size:' + fs * .9 + 'px" x="' + x + '" y="' + z + '">' + sv[2] + '</text><title>' + sv[1] + ' pipes, ' + a + ' mm</title></g>';
+      h += '<g><circle cx="' + x + '" cy="' + z + '" r="' + r + '" fill="' + COL[sv[0]] + '"/><text class="pt" style="fill:#fff;font-size:' + fs * .9 + 'px" x="' + x + '" y="' + z + '">' + sv[2] + '</text><title>' + cap(sv[4]) + ', ' + a + ' mm</title></g>';
     });
     h += '</svg>';
-    var leg = SVCS.filter(function (sv) { return su.svc[sv[0]].on; }).map(function (sv) { return '<span><i style="background:' + COL[sv[0]] + '"></i>' + sv[2] + ' ' + sv[1].toLowerCase() + ' pipes</span>'; });
+    var leg = SVCS.filter(function (sv) { return su.svc[sv[0]].on; }).map(function (sv) { return '<span><i style="background:' + COL[sv[0]] + '"></i>' + sv[2] + ' ' + sv[4] + '</span>'; });
     return h + '<p class="plan-leg"><span><i class="lb"></i>Base units</span>' + (su.wallCabs ? '<span><i class="lw"></i>Wall cabinets</span>' : '') + leg.join('') + '</p>';
   }
   function planAll() {
@@ -2050,11 +2038,11 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     SVCS.forEach(function (sv) {
       var o = su.svc[sv[0]]; if (!o.on || o.at === '') return;
       var r = KS.runs.filter(function (x) { return x.kind === 'base' && x.wall === o.wall; })[0];
-      if (!r) { out.push('The ' + sv[1].toLowerCase() + ' pipes are on the ' + WNAME[o.wall] + ', which has no base run.'); return; }
+      if (!r) { out.push('The ' + sv[4] + ' ' + (sv[0] === 'hob' ? 'is' : 'are') + ' on the ' + WNAME[o.wall] + ', which has no base run.'); return; }
       var x = r.at || 0, hit = null;
       r.units.forEach(function (u) { var w = u.type === 'panel' ? knum('k-thick') : +u.w || 0; if (!hit && +o.at >= x && +o.at < x + w) hit = u; x += w; });
-      var ok = hit && (sv[0] === 'sink' ? hit.type === 'sink' : hit.type === 'gap' || hit.type === 'sink');
-      if (!ok) out.push('The ' + sv[1].toLowerCase() + ' pipes (' + o.at + ' mm on the ' + WNAME[o.wall] + ') are behind ' + (hit ? 'unit ' + (hit.name || UTYPES[hit.type]) : 'no unit') + ', not ' + (sv[0] === 'sink' ? 'the sink unit' : 'an appliance space or the sink unit') + '.');
+      var ok = hit && (sv[0] === 'hob' ? hit.hobD > 0 : sv[0] === 'sink' ? hit.type === 'sink' : hit.type === 'gap' || hit.type === 'sink');
+      if (!ok) out.push('The ' + sv[4] + ' (' + o.at + ' mm on the ' + WNAME[o.wall] + ') ' + (sv[0] === 'hob' ? 'is' : 'are') + ' behind ' + (hit ? 'unit ' + (hit.name || UTYPES[hit.type]) : 'no unit') + ', not ' + (sv[0] === 'hob' ? 'the hob unit' : sv[0] === 'sink' ? 'the sink unit' : 'an appliance space or the sink unit') + '.');
     });
     return out;
   }
