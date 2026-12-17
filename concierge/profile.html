@@ -48,7 +48,7 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
 .gonav .rail-h{ display:none; }
 .rnav{ display:flex; align-items:center; gap:.5rem; flex:none; background:#fff; border:1px solid rgba(31,47,88,.12); border-radius:20px;
   padding:.3rem .75rem .3rem .35rem; color:var(--ink); text-decoration:none; }
-.rnav[hidden]{ display:none; }
+.rnav[hidden], .tbtn[hidden]{ display:none; }
 .rnav .ic{ width:26px; height:26px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:50%; background:var(--cream-dark); color:var(--navy); }
 .rnav .ic svg{ width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
 .rnav .lb{ display:flex; flex-direction:column; min-width:0; }
@@ -277,6 +277,7 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
   </div>
   <div class="top-actions">
     <a class="tbtn" href="directory.html">Members area</a>
+    <a class="tbtn" id="adminLink" href="admin.html" hidden>Admin</a>
     <button class="tbtn" id="logoutBtn">Log out</button>
   </div>
 </header>
@@ -1195,6 +1196,7 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
     loadDash(filesReady);
     renderMembership();
     if (window.ConciergeWhatsNew) ConciergeWhatsNew.show(me);
+    if (me.role === 'admin') document.getElementById('adminLink').hidden = false;
     if (me.member_type === 'vendor') document.querySelectorAll('#goNav [data-vendor]').forEach(function (a) { a.hidden = false; });
     if (location.hash === '#files') document.getElementById('files').scrollIntoView();
     var target = location.hash === '#emergency' ? document.getElementById('p_emerg_name') : null;
