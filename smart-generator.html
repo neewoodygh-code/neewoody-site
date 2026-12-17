@@ -349,7 +349,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
               <div class="runpills" role="group" aria-label="Choose a run" id="runPills"></div>
               <div id="kRuns"></div>
               <div class="acts" style="margin-top:.8rem"><button type="button" class="mini" id="kAddRun">Add a run</button></div>
-              <details class="how"><summary>How runs work</summary><p class="hint">A run is one line of units along a wall, base or wall cabinets. Units go left to right as you face the wall. On a side wall, "starts at" is measured from the back wall. Drawer heights are shared out to fit the unit. A hob cut-out depth of 0 means no hob; a return depth of 0 means the same depth as the run. A gap leaves space for an appliance. A tall unit's insides are listed bottom to top, separated by commas, with | where the upper box starts: drawer 300 (or drawer 300 x2 side by side), oven 600, micro 450, cubby 300 2x3, shelves 4 (takes the height that is left). Corners: a blind corner is the standard (1000 or 1200 wide; the blind part is the other run's depth plus its door plus an 80 mm filler, closed with a blind panel), and the run that meets it starts with an 80 mm corner filler. The L corner is a special option. Door types: hinged on cup hinges is the usual; lift-ups (on hinges with a gas or mechanical stay, or a hingeless fitting) give one door per shelf space, so the shelves behind them become the door joints; a bi-fold lift folds two panels up; drop-downs (TV units) open down on bottom hinges, with a soft-down stay or without; sliding doors set the carcass back for the Accra tracks. Add "at" to place shelves exactly (shelves 4 at 300 600 900 1200, mm above the bottom of the space); otherwise only the count matters and the installer sets them on site. Shelf heights on other units work the same way. An island is placed by the corner of its cabinets nearest the left and back walls; its sliding-door units are two units back to back; the quartz sits on one panel the size of the top less its 80 mm doubled edge.</p></details>
+              <details class="how"><summary>How runs work</summary><p class="hint">A run is one line of units along a wall, base or wall cabinets. Units go left to right as you face the wall. On a side wall, "starts at" is measured from the back wall. Drawers: pick how many and their sizes (all the same, shallow on top and deeper below, or set each front yourself, with the bottom drawer taking the rest); the fronts that will be cut are shown underneath. Each unit's width shows under it on the plan. A hob cut-out depth of 0 means no hob; a return depth of 0 means the same depth as the run. A gap leaves space for an appliance. A tall unit's insides are listed bottom to top, separated by commas, with | where the upper box starts: drawer 300 (or drawer 300 x2 side by side), oven 600, micro 450, cubby 300 2x3, shelves 4 (takes the height that is left). Corners: a blind corner is the standard (1000 or 1200 wide; the blind part is the other run's depth plus its door plus an 80 mm filler, closed with a blind panel), and the run that meets it starts with an 80 mm corner filler. The L corner is a special option. Door types: hinged on cup hinges is the usual; lift-ups (on hinges with a gas or mechanical stay, or a hingeless fitting) give one door per shelf space, so the shelves behind them become the door joints; a bi-fold lift folds two panels up; drop-downs (TV units) open down on bottom hinges, with a soft-down stay or without; sliding doors set the carcass back for the Accra tracks. Add "at" to place shelves exactly (shelves 4 at 300 600 900 1200, mm above the bottom of the space); otherwise only the count matters and the installer sets them on site. Shelf heights on other units work the same way. An island is placed by the corner of its cabinets nearest the left and back walls; its sliding-door units are two units back to back; the quartz sits on one panel the size of the top less its 80 mm doubled edge.</p></details>
             </div>
           </div>
           <div class="work-side">
@@ -1392,6 +1392,42 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       tall: { w: 600, zones: [{ k: 'drawer', h: 300 }, { k: 'shelves', h: 0, n: 4 }] }, slide: { w: 1000, shelves: 1 } }[type]));
   }
   function parseList(s) { return String(s).split(/[^0-9.]+/).map(parseFloat).filter(function (v) { return v > 0; }); }
+  // Drawer picker (2026-12-17, owner: "a user has to calculate and input with commas… an option to select number of
+  // drawers, equal or dynamic sizing"). u.drawers stays the list the engine reads (heights top down, shared out to fill
+  // the unit); u.dMode is how it was made: equal, graded (the workshop's usual shallow-top sets) or custom (a box each).
+  var DGRADE = { 1: [300], 2: [300, 450], 3: [140, 320, 320], 4: [150, 200, 250, 300], 5: [100, 150, 200, 250, 300], 6: [100, 120, 140, 160, 180, 200] };
+  function dList(u) { var l = parseList(u.drawers); return l.length ? l.slice(0, 6) : [140, 320, 320]; }
+  function dModeOf(u) {
+    if (u.dMode) return u.dMode;
+    var l = dList(u); if (l.every(function (v) { return v === l[0]; })) return 'equal';
+    return String(DGRADE[l.length]) === String(l) ? 'grad' : 'custom';
+  }
+  function dMake(n, mode) {
+    if (mode === 'equal') { var e = []; for (var i = 0; i < n; i++) e.push(300); return e; }
+    return DGRADE[n].slice();
+  }
+  // Custom: the member types the real front heights of the upper drawers and the bottom drawer takes the rest.
+  // The engine shares the space out in proportion, so each upper drawer is given its front + the J-profile, and the
+  // bottom one the space left; the shares then add up to the space and every typed front comes out as typed.
+  // The space is read off the last build of this unit (its fronts + profiles), adjusted for a different drawer count.
+  function dSpace(u, name, n) {
+    var fr = dFronts(name); if (!fr.length) return 0;
+    var J = (KS.handle || 'bar') !== 'bar' ? knum('k-jh') : 0;
+    return fr.reduce(function (a, b) { return a + b; }, 0) + fr.length * J + (fr.length - n) * knum('k-dgap');
+  }
+  function dCustom(u, name) {   // returns '' when applied, or why it could not be
+    var n = u.dFr.length + 1, sp = dSpace(u, name, n), J = (KS.handle || 'bar') !== 'bar' ? knum('k-jh') : 0;
+    if (!sp) { u.dPending = true; return ''; }
+    var top = u.dFr.map(function (f) { return f + J; }), rest = sp - top.reduce(function (a, b) { return a + b; }, 0) - J;
+    if (rest < 60) return 'The bottom drawer would be only ' + Math.round(rest) + ' mm: make the ones above smaller.';
+    u.drawers = top.concat([rest + J]).map(function (v) { return Math.round(v * 10) / 10; }).join(', '); u.dPending = false; return '';
+  }
+  // the drawer fronts as the last build cut them, top down (mm), for the line under the picker
+  function dFronts(name) {
+    if (!last || !last.kit || !last.r || !last.r.boxes) return [];
+    return last.r.boxes.filter(function (b) { return /^Drawer Front/.test(b.name) && unitOf(b.name) === name; })
+      .sort(function (a, b) { return b.y - a.y; }).map(function (b) { return Math.round(b.h); });
+  }
   function knum(id) { var v = parseFloat($(id).value); return isFinite(v) ? v : KCONS[id]; }
 
   var KS = null;
@@ -1491,6 +1527,19 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function tf(ri, ui, k, label, val, cls) { return '<div class="f' + (cls ? ' ' + cls : '') + '">' + lab(ri, ui, k, label) + '<input type="text" ' + da(ri, ui, k) + ' value="' + esc(val) + '"></div>'; }
   function sf(ri, ui, k, label, list, cur, cls) { return '<div class="f' + (cls ? ' ' + cls : '') + '">' + lab(ri, ui, k, label) + '<select ' + da(ri, ui, k) + '>' + opt(list, cur) + '</select></div>'; }
 
+  function uName(ri, ui, u) { return u.name || ('R' + (ri + 1) + '-' + (ui + 1)); }
+  function drawerHtml(ri, ui, u, name) {
+    var l = dList(u), n = l.length, mode = dModeOf(u), h = sf(ri, ui, 'dN', 'Drawers', [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], n) +
+      sf(ri, ui, 'dMode', 'Sizes', [['equal', 'All the same'], ['grad', 'Shallow on top, deeper below'], ['custom', 'Set each one']], mode, 'wide');
+    var fr = dFronts(name);
+    if (mode === 'custom') {
+      var fx = u.dFr || fr.slice(0, n - 1);
+      fx.forEach(function (v, i) { h += nf(ri, ui, 'dh' + i, 'Drawer ' + (i + 1) + (i === 0 ? ' front (top)' : ' front'), v); });
+      h += '<div class="f"><span class="lbl">Drawer ' + n + ' (bottom)</span><span class="fixed">takes the rest</span></div>';
+    }
+    h += '<p class="hint full dfr" id="dfr-' + ri + '-' + ui + '">' + (fr.length === n ? 'Fronts, top down: ' + fr.join(' · ') + ' mm.' : '') + '</p>';
+    return h;
+  }
   function unitHtml(r, ri, u, ui) {
     var L = esc(r.name) + ', unit ' + (ui + 1) + (u.name ? ' ' + esc(u.name) : ''), base = r.kind === 'base';
     var h = '<div class="ku" id="ku-' + ri + '-' + ui + '" role="group" aria-label="' + L + '"><div class="ku-bar"><b>' + (ui + 1) + '. ' + esc(u.name || UTYPES[u.type]) + '</b>' +
@@ -1502,7 +1551,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var d = '';
     if (u.type === 'base') {
       d += sf(ri, ui, 'front', 'Front', [['drawers', 'Drawers'], ['doors', 'Doors']], u.front);
-      d += u.front === 'drawers' ? tf(ri, ui, 'drawers', 'Drawer heights, top down', u.drawers, 'wide')
+      d += u.front === 'drawers' ? drawerHtml(ri, ui, u, uName(ri, ui, u))
         : sf(ri, ui, 'doorType', 'Door type', BASE_DOORS, u.doorType) + sf(ri, ui, 'doors', 'Doors across', [[1, '1'], [2, '2']], u.doors) + nf(ri, ui, 'shelves', 'Shelves', u.shelves) + tf(ri, ui, 'shelfAt', 'Shelf heights (optional)', u.shelfAt);
       d += nf(ri, ui, 'hobD', 'Hob depth', u.hobD);
       if (r.kind === 'island') d += sf(ri, ui, 'face', 'Faces', [['a', 'Side A'], ['b', 'Side B']], u.face);
@@ -1575,6 +1624,28 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       if (e.type !== 'change') return;
       var nu = newUnit(v); nu.name = u.name; if (u.type !== 'panel' && /base|sink|wall|cornerL|tall|slide/.test(v) && /base|sink|wall|cornerL|tall|slide/.test(u.type)) nu.w = u.w;
       r.units[+ui] = nu; kSave(); drawRuns(); run(); return;
+    }
+    if (u && (k === 'dN' || k === 'dMode' || /^dh\d$/.test(k))) {
+      var dl = dList(u), dm = dModeOf(u);
+      var nm = uName(+t.dataset.r, +ui, u), msg = $('dfr-' + t.dataset.r + '-' + ui);
+      if (!u.dFr && dm === 'custom') u.dFr = dFronts(nm).slice(0, dl.length - 1);
+      if (/^dh/.test(k)) {
+        if (!(v > 0)) return;
+        u.dFr[+k.slice(2)] = v; var why = dCustom(u, nm);
+        if (why) { if (msg) msg.textContent = why; return; }
+        kSave(); run(); return;
+      }
+      if (e.type !== 'change') return;
+      var nn = k === 'dN' ? +v : dl.length; dm = k === 'dMode' ? v : dm; u.dMode = dm;
+      if (dm === 'custom') {
+        var cur = u.dFr && u.dFr.length ? u.dFr : dFronts(nm).slice(0, dl.length - 1);
+        if (nn !== dl.length) {   // a new count starts as an even split of the space
+          var spn = dSpace(u, nm, nn), Jn = (KS.handle || 'bar') !== 'bar' ? knum('k-jh') : 0, ev = spn ? Math.floor((spn - nn * Jn) / nn) : 150;
+          cur = []; for (var q = 0; q < nn - 1; q++) cur.push(ev);
+        }
+        u.dFr = cur; if (dCustom(u, nm) || u.dPending) { u.drawers = dMake(nn, 'equal').join(', '); u.dPending = true; }
+      } else { u.dFr = null; u.drawers = dMake(nn, dm).join(', '); }
+      kSave(); drawRuns(); run(); return;
     }
     if (k === 'doors' || (k === 'w' && t.tagName === 'SELECT')) v = +v;
     if (k === 'carousel' || k === 'frame') v = v === '1';
@@ -2075,6 +2146,32 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     order.filter(function (id) { return feet[id].lv === 'w' && !feet[id].panel; }).forEach(function (id) {
       var f = feet[id]; h += '<rect class="pu" x="' + f.x0 + '" y="' + f.z0 + '" width="' + (f.x1 - f.x0) + '" height="' + (f.z1 - f.z0) + '"><title>' + esc(f.k) + '</title></rect>';
     });
+    // Runs tab (2026-12-17, owner: "measurements of the cabinets displayed under each unit… easier to see what changes
+    // you have to make on the fly"): each unit's width, on the room side of the unit, for the run being edited's level
+    // (base and island runs: the base units; a wall run: its wall cabinets).
+    if (!big && cur) {
+      var lvSel = cur.kind === 'wall' ? 'w' : 'b', info = {};
+      KS.runs.forEach(function (r, ri) {
+        if ((r.kind === 'wall' ? 'w' : 'b') !== lvSel) return;
+        r.units.forEach(function (u, ui) { if (u.type !== 'panel' && u.type !== 'gap' && u.type !== 'cornerL' && +u.w > 0) info[uName(ri, ui, u)] = { w: +u.w, ri: ri, wall: r.kind === 'island' ? (r.axis === 'x' ? 'back' : 'left') : r.wall }; });
+      });
+      var dfs = fs * .78, edge = {};   // labels sit in one line along the front of each run
+      order.forEach(function (id) {
+        var f = feet[id], u = f.lv === lvSel && info[f.k]; if (!u) return;
+        var e = edge[u.ri] || (edge[u.ri] = { x0: 1e9, x1: -1e9, z1: -1e9 });
+        e.x0 = Math.min(e.x0, f.x0); e.x1 = Math.max(e.x1, f.x1); e.z1 = Math.max(e.z1, f.z1);
+      });
+      order.filter(function (id) { return feet[id].lv === lvSel && info[feet[id].k]; }).forEach(function (id) {
+        var f = feet[id], u = info[f.k], along = u.wall === 'back' ? f.x1 - f.x0 : f.z1 - f.z0, txt = String(Math.round(u.w));
+        if (along < dfs * .62 * txt.length + dfs * .4) return;   // too narrow to label (an 80 filler): its width is in the list
+        var g = dfs * .85;
+        var e = edge[u.ri];
+        if (u.wall === 'back') h += '<text class="pw2" x="' + (f.x0 + f.x1) / 2 + '" y="' + (e.z1 + g) + '">' + txt + '</text>';
+        else if (u.wall === 'left') h += '<text class="pw2" transform="translate(' + (e.x1 + g) + ' ' + (f.z0 + f.z1) / 2 + ') rotate(-90)">' + txt + '</text>';
+        else h += '<text class="pw2" transform="translate(' + (e.x0 - g) + ' ' + (f.z0 + f.z1) / 2 + ') rotate(90)">' + txt + '</text>';
+      });
+      h += '<style>.pw2{font:600 ' + dfs + 'px Manrope,system-ui,sans-serif;fill:#6b4a33;text-anchor:middle;dominant-baseline:central}</style>';
+    }
     // appliance spaces (gaps make no parts, so they come from the runs)
     var bt = knum('k-bthick');
     KS.runs.forEach(function (r) {
@@ -2119,7 +2216,18 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     $(id).addEventListener('keydown', function (e) { var g = e.target.closest('[data-unit]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openUnit(g.dataset.unit); } });
   });
   // after every kitchen build: the plan, the run pills and the fit line
-  function kAfter() { if (!KS) return; planAll(); drawPills(); updateFit(); }
+  function kAfter() { if (!KS) return; planAll(); drawPills(); updateFit(); dfrAll(); }
+  function dfrAll() {   // the "Fronts, top down" line under each drawer picker, after a build
+    var r = KS.runs[curRun]; if (!r) return;
+    r.units.forEach(function (u, ui) {
+      var el = $('dfr-' + curRun + '-' + ui); if (!el) return;
+      var nm = uName(curRun, ui, u), fr = dFronts(nm), n = dList(u).length;
+      if (u.dPending && u.front === 'drawers' && fr.length === n && u.dFr) {   // custom heights waiting for the unit's first build
+        if (!dCustom(u, nm)) { kSave(); run(); return; }
+      }
+      el.textContent = fr.length === n ? 'Fronts, top down: ' + fr.join(' · ') + ' mm.' : '';
+    });
+  }
   // pipes against the runs: the sink pipes should be behind a sink unit, the appliance pipes at their space
   function svcNotes() {
     var su = KS.setup, out = []; if (!su) return out;
