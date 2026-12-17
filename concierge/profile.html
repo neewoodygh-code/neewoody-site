@@ -112,6 +112,17 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
 .hbar span{ display:block; height:100%; background:var(--gold); border-radius:4px; }
 .hprog p{ font-size:.76rem; color:rgba(239,233,223,.75); line-height:1.45; }
 .hprog a{ color:var(--cream); text-decoration:underline; text-underline-offset:2px; }
+/* complete profile (2026-12-17, owner): the bar gives way to who you are, with your picture or logo */
+.hme{ display:flex; align-items:center; gap:.85rem; }
+.hme .pic{ width:64px; height:64px; flex:none; border-radius:50%; overflow:hidden; border:2px solid var(--gold); background:rgba(239,233,223,.12); display:flex; align-items:center; justify-content:center; color:var(--cream); font-weight:600; font-size:1.2rem; text-decoration:none; }
+.hme .pic.logo{ background:#fff; }
+.hme .pic img{ width:100%; height:100%; object-fit:cover; display:block; }
+.hme .pic.logo img{ object-fit:contain; padding:6px; }
+.hme .pic:focus-visible{ outline:2px solid var(--cream); outline-offset:2px; }
+.hme .who{ min-width:0; }
+.hme .who b{ display:block; color:var(--cream); font-size:.95rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hme .who span{ display:block; font-size:.76rem; color:rgba(239,233,223,.72); line-height:1.4; margin:.1rem 0 .3rem; }
+.hme .who a{ font-size:.78rem; }
 .dash-home.v2{ display:grid; gap:1rem; margin-bottom:1rem; }
 @media(min-width:760px){ .dash-home.v2{ grid-template-columns:minmax(0,1fr) 300px; align-items:center; } }
 .dash-home.v2 h2{ font-family:'Cormorant Garamond',Georgia,serif; font-weight:400; font-size:1.9rem; line-height:1.1; color:var(--cream); }
@@ -407,7 +418,7 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
 </div>
 <script src="../js/concierge.js?v=20261113b"></script>
 <script src="../js/my-files.js?v=20261123b"></script>
-<script src="../js/whats-new.js?v=20261217"></script>
+<script src="../js/whats-new.js?v=20261217b"></script>
 <script>
 (function () {
   'use strict';
@@ -991,10 +1002,28 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
     c.push(['add an emergency contact', !!me.emergency_name]);
     return c;
   }
+  // complete profile: your picture (vendors: the business logo if there is one), name, and what you do
+  function profileCard() {
+    var E = C.escapeHtml, mt = me.member_type || 'carpenter', vend = mt === 'vendor';
+    var useLogo = vend && me.logo_url, src = useLogo ? me.logo_url : me.photo_url;
+    var name = vend ? C.companyName(me) : (me.name || 'Member');
+    var ini = String(name).split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join('').replace(/[^A-Z0-9]/g, '') || '?';
+    var what = [];
+    if (mt === 'carpenter') {
+      if (me.skill_level && C.skillLabel(me.skill_level)) what.push(C.skillLabel(me.skill_level));
+      (me.specialties || []).slice(0, 2).forEach(function (k) { what.push(C.specialtyLabel(k)); });
+      if ((me.specialties || []).length > 2) what.push('+' + ((me.specialties || []).length - 2) + ' more');
+    } else if (vend) (me.vendor_categories || []).slice(0, 2).forEach(function (k) { what.push(C.vendorCategoryLabel(k)); });
+    else what.push('Courier' + ((me.coverage_zones || []).length ? ', ' + me.coverage_zones.length + ' zone' + (me.coverage_zones.length === 1 ? '' : 's') : ''));
+    return '<div class="hme"><a class="pic' + (useLogo ? ' logo' : '') + '" href="#profile" aria-label="Your profile: edit">' +
+      (src ? '<img src="' + E(src) + '" alt="" onerror="this.parentNode.textContent=\'' + E(ini) + '\'">' : E(ini)) + '</a>' +
+      '<div class="who"><b>' + E(name) + '</b>' + (what.length ? '<span>' + E(what.join(', ')) + '</span>' : '') +
+      '<a href="#profile">Edit profile</a></div></div>';
+  }
   function renderProgress() {
     var host = document.getElementById('hProg'); if (!host || !me) return;
     var c = profileChecks(), done = c.filter(function (x) { return x[1]; }).length, left = c.filter(function (x) { return !x[1]; });
-    if (!left.length) { host.innerHTML = '<div class="row"><span>Your profile</span><b>Complete</b></div><div class="hbar"><span style="width:100%"></span></div><p>Members can find everything about you. <a href="#profile">Edit profile</a></p>'; return; }
+    if (!left.length) { host.innerHTML = profileCard(); return; }
     host.innerHTML = '<div class="row"><span>Your profile</span><b>' + done + ' of ' + c.length + ' done</b></div>' +
       '<div class="hbar" role="progressbar" aria-label="Profile complete" aria-valuemin="0" aria-valuemax="' + c.length + '" aria-valuenow="' + done + '"><span style="width:' + Math.round(done / c.length * 100) + '%"></span></div>' +
       '<p>Still to do: ' + left.map(function (x) { return '<a href="' + (x[0] === 'add an emergency contact' ? '#emergency' : '#profile') + '">' + x[0] + '</a>'; }).join(', ') +
