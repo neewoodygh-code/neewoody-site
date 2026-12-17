@@ -60,6 +60,8 @@ if (location.hostname === 'neewoodygh.com') { window.dataLayer = window.dataLaye
 .svc .f input.bad { border-color: var(--err); box-shadow: 0 0 0 1px var(--err); }
 .svc .err { color: var(--err); font-size: .8rem; margin-top: .3rem; }
 .plan svg { width: 100%; height: auto; display: block; max-height: 70vh; }
+.planwarn { margin-top: .6rem; padding: .55rem .7rem; border-radius: 6px; background: #fbefec; border-left: 4px solid #b3261e; color: #7a1a14; font-size: var(--t-small); }
+.planwarn ul { margin: .3rem 0 0; padding-left: 1.1rem; } .planwarn li + li { margin-top: .25rem; }
 .plan-leg { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .78rem; color: var(--stone); margin-top: .5rem; }
 .plan-leg span { display: inline-flex; gap: .35rem; align-items: center; }
 .plan-leg i { width: .8rem; height: .8rem; border-radius: 50%; display: inline-block; }
@@ -2124,7 +2126,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var h = '<svg viewBox="' + (-pad) + ' ' + (-pad) + ' ' + (W + 2 * pad) + ' ' + (D + 1.6 * pad) + '" role="img" aria-label="Plan of the kitchen from above">';
     h += '<style>.pw{stroke:#17130f;stroke-width:' + (sw * 3) + 'px;vector-effect:non-scaling-stroke;fill:none}.pf{stroke:#8a7f72;stroke-width:1px;vector-effect:non-scaling-stroke;stroke-dasharray:4 4;fill:none}' +
       '.pb{fill:#efe9df;stroke:#17130f;stroke-width:' + sw + 'px;vector-effect:non-scaling-stroke}.pg{fill:#fff;stroke:#554d43;stroke-width:1px;stroke-dasharray:2 2;vector-effect:non-scaling-stroke}.pp{fill:#d9d0c2;stroke:#554d43;stroke-width:1px;vector-effect:non-scaling-stroke}' +
-      '.pu{fill:none;stroke:#1f2f58;stroke-width:' + sw + 'px;stroke-dasharray:5 3;vector-effect:non-scaling-stroke}.sel .pb{fill:#dfe3ee}' +
+      '.pu{fill:none;stroke:#1f2f58;stroke-width:' + sw + 'px;stroke-dasharray:5 3;vector-effect:non-scaling-stroke}.sel .pb{fill:#dfe3ee}.bad .pb{stroke:#b3261e;stroke-width:' + (sw * 2) + 'px}.pover{fill:rgba(179,38,30,.28);stroke:#b3261e;stroke-width:1.5px;vector-effect:non-scaling-stroke}' +
       '.pt{font:600 ' + fs + 'px Manrope,system-ui,sans-serif;fill:#17130f;text-anchor:middle;dominant-baseline:central}.pd{font:400 ' + (fs * .85) + 'px Manrope,system-ui,sans-serif;fill:#554d43;text-anchor:middle;dominant-baseline:central}</style>';
     // walls
     h += (su.layout === 'galley' ? '<path class="pf" d="M0 0H' + W + '"/>' : '<path class="pw" d="M0 0H' + W + '"/>');
@@ -2134,13 +2136,13 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (side('left')) h += '<text class="pd" transform="translate(' + (-pad * .5) + ' ' + su.walls.left / 2 + ') rotate(-90)">Left wall ' + su.walls.left + '</text>';
     if (side('right')) h += '<text class="pd" transform="translate(' + (W + pad * .5) + ' ' + su.walls.right / 2 + ') rotate(90)">Right wall ' + su.walls.right + '</text>';
     // base units (and island, tall units), then wall cabinets dashed on top
-    var cur = KS.runs[curRun], inCur = {};
+    var cur = KS.runs[curRun], inCur = {}, PI = planIssues();
     if (cur) cur.units.forEach(function (u) { inCur[u.name] = 1; });
     order.filter(function (id) { return feet[id].lv === 'b'; }).forEach(function (id) {
       var f = feet[id], w = f.x1 - f.x0, d = f.z1 - f.z0;
       if (f.panel) { h += '<rect class="pp" x="' + f.x0 + '" y="' + f.z0 + '" width="' + w + '" height="' + d + '"/>'; return; }
       var lab = f.k.length > 8 ? f.k.slice(0, 7) + '…' : f.k, fits = Math.min(w, d) > fs * 1.3;
-      h += '<g class="u' + (inCur[f.k] ? ' sel' : '') + '" data-unit="' + esc(f.k) + '" tabindex="0" role="button" aria-label="Unit ' + esc(f.k) + '"><rect class="pb" x="' + f.x0 + '" y="' + f.z0 + '" width="' + w + '" height="' + d + '"/>' +
+      h += '<g class="u' + (inCur[f.k] ? ' sel' : '') + (PI.units[f.k] ? ' bad' : '') + '" data-unit="' + esc(f.k) + '" tabindex="0" role="button" aria-label="Unit ' + esc(f.k) + '"><rect class="pb" x="' + f.x0 + '" y="' + f.z0 + '" width="' + w + '" height="' + d + '"/>' +
         (fits ? '<text class="pt" x="' + (f.x0 + w / 2) + '" y="' + (f.z0 + d / 2) + '">' + esc(lab) + '</text>' : '') + '</g>';
     });
     order.filter(function (id) { return feet[id].lv === 'w' && !feet[id].panel; }).forEach(function (id) {
@@ -2172,6 +2174,13 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       });
       h += '<style>.pw2{font:600 ' + dfs + 'px Manrope,system-ui,sans-serif;fill:#6b4a33;text-anchor:middle;dominant-baseline:central}</style>';
     }
+    // runs past their wall: the part beyond the wall in red
+    Object.keys(PI.runs).forEach(function (ri) {
+      var r = KS.runs[ri], by = PI.runs[ri], L = su.walls[r.wall], dd = r.depth + (r.kind === 'wall' ? 0 : knum('k-bthick')), off = r.off || 0;
+      if (r.wall === 'back') h += '<rect class="pover" x="' + L + '" y="' + off + '" width="' + by + '" height="' + dd + '"/>';
+      else if (r.wall === 'left') h += '<rect class="pover" x="' + off + '" y="' + L + '" width="' + dd + '" height="' + by + '"/>';
+      else h += '<rect class="pover" x="' + (W - off - dd) + '" y="' + L + '" width="' + dd + '" height="' + by + '"/>';
+    });
     // appliance spaces (gaps make no parts, so they come from the runs)
     var bt = knum('k-bthick');
     KS.runs.forEach(function (r) {
@@ -2191,10 +2200,12 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     svcList().forEach(function (sv) {
       var o = su.svc[sv[0]]; if (!o.on || o.at === '' || used.indexOf(o.wall) < 0) return;
       var a = +o.at, x = o.wall === 'back' ? a : o.wall === 'left' ? 0 : W, z = o.wall === 'back' ? 0 : a, r = fs * .75;
-      h += '<g><circle cx="' + x + '" cy="' + z + '" r="' + r + '" fill="' + COL[sv[0]] + '"/><text class="pt" style="fill:#fff;font-size:' + fs * .9 + 'px" x="' + x + '" y="' + z + '">' + sv[2] + '</text><title>' + cap(sv[4]) + ', ' + a + ' mm</title></g>';
+      h += '<g>' + (PI.svc[sv[0]] ? '<circle cx="' + x + '" cy="' + z + '" r="' + r * 1.6 + '" fill="none" stroke="#b3261e" stroke-width="2.5" vector-effect="non-scaling-stroke"/>' : '') + '<circle cx="' + x + '" cy="' + z + '" r="' + r + '" fill="' + COL[sv[0]] + '"/><text class="pt" style="fill:#fff;font-size:' + fs * .9 + 'px" x="' + x + '" y="' + z + '">' + sv[2] + '</text><title>' + cap(sv[4]) + ', ' + a + ' mm</title></g>';
     });
     h += '</svg>';
     var leg = svcList().filter(function (sv) { return su.svc[sv[0]].on; }).map(function (sv) { return '<span><i style="background:' + COL[sv[0]] + '"></i>' + sv[2] + ' ' + sv[4] + '</span>'; });
+    var pw = PI.over.concat(PI.fix, PI.clash);
+    if (pw.length) h += '<div class="planwarn" role="alert"><b>Fix before you cut:</b><ul><li>' + pw.map(esc).join('</li><li>') + '</li></ul></div>';
     return h + '<p class="plan-leg"><span><i class="lb"></i>Base units</span>' + (su.wallCabs ? '<span><i class="lw"></i>Wall cabinets</span>' : '') + leg.join('') + '</p>';
   }
   function planAll() {
@@ -2229,17 +2240,78 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     });
   }
   // pipes against the runs: the sink pipes should be behind a sink unit, the appliance pipes at their space
-  function svcNotes() {
-    var su = KS.setup, out = []; if (!su) return out;
-    svcList().forEach(function (sv) {
-      var o = su.svc[sv[0]]; if (!o.on || o.at === '') return;
-      var r = KS.runs.filter(function (x) { return x.kind === 'base' && x.wall === o.wall; })[0];
-      if (!r) { out.push('The ' + sv[4] + ' ' + (sv[0] === 'hob' ? 'is' : 'are') + ' on the ' + WNAME[o.wall] + ', which has no base run.'); return; }
-      var x = r.at || 0, hit = null;
-      r.units.forEach(function (u) { var w = u.type === 'panel' ? knum('k-thick') : +u.w || 0; if (!hit && +o.at >= x && +o.at < x + w) hit = u; x += w; });
-      var ok = hit && (sv[0] === 'hob' ? hit.hobD > 0 : sv[0] === 'sink' ? hit.type === 'sink' : hit.type === 'gap' || hit.type === 'sink');
-      if (!ok) out.push('The ' + sv[4] + ' (' + o.at + ' mm on the ' + WNAME[o.wall] + ') ' + (sv[0] === 'hob' ? 'is' : 'are') + ' behind ' + (hit ? 'unit ' + (hit.name || UTYPES[hit.type]) : 'no unit') + ', not ' + (sv[0] === 'hob' ? 'the hob unit' : sv[0] === 'sink' ? 'the sink unit' : 'an appliance space or the sink unit') + '.');
+  function svcNotes() { return planIssues().fix; }
+  // Plan warnings (2026-12-17, owner: "changing a unit size past wall length should trigger a red warning in plan view…
+  // if immutable units exist, like a blind corner, sink units or hob unit, changing unit sizes should produce a warning
+  // if any of them will be affected; changing one of those units' size should also warn about the appliance or fixture
+  // not being able to fit"). One list, shown in red under both plans and in the checks:
+  //  over  runs longer than their wall (how much to take off another unit),
+  //  fix   sink / hob / appliance spaces knocked off their pipes or too small for what Setup says goes there,
+  //        blind corners no longer in their corner,
+  //  clash units of different runs running into each other (from the engine's part clash check).
+  var APPW = { dw: [600, 450], wm: [600], dr: [600] };
+  function planIssues() {
+    var su = KS.setup, out = { over: [], fix: [], clash: [], units: {}, svc: {}, runs: {} }; if (!su) return out;
+    var bad = function (ri, ui, u) { out.units[uName(ri, ui, u)] = 1; };
+    KS.runs.forEach(function (r, ri) {
+      var f = fitOf(r), rn = r.name || ('Run ' + (ri + 1));
+      if (f != null && f < 0) {
+        out.runs[ri] = -f;
+        out.over.push(rn + ' is ' + (-f) + ' mm longer than the ' + WNAME[r.wall] + ' (' + su.walls[r.wall] + ' mm): make another unit ' + (-f) + ' mm narrower, or use Fit to the wall on the Runs tab.');
+      }
+      r.units.forEach(function (u, ui) {
+        if (u.type !== 'blind' || r.kind === 'island') return;
+        var nm = u.name || UTYPES[u.type], real = r.units.map(function (x, k) { return x.type === 'panel' ? -1 : k; }).filter(function (k) { return k >= 0; });
+        if (u.side === 'left' && (real[0] !== ui || (r.at || 0) > 0)) { bad(ri, ui, u); out.fix.push('The blind corner ' + nm + ' (' + rn + ') is no longer in the corner: it must be the first unit and the run must start at the corner.'); }
+        if (u.side === 'right' && (real[real.length - 1] !== ui || (f != null && f > 0))) { bad(ri, ui, u); out.fix.push('The blind corner ' + nm + ' (' + rn + ') is no longer in the corner' + (f > 0 ? ': it ends ' + f + ' mm short of the ' + (r.wall === 'back' ? 'right' : 'back') + ' wall. Make a unit before it ' + f + ' mm wider, or use Fit to the wall.' : ': it must be the last unit of the run.')); }
+      });
     });
+    svcList().forEach(function (sv) {
+      var key = sv[0], o = su.svc[key]; if (!o.on || o.at === '') return;
+      var what = sv[4], isAre = key === 'hob' ? 'is' : 'are', ri = -1;
+      KS.runs.forEach(function (x, k) { if (ri < 0 && x.kind === 'base' && x.wall === o.wall) ri = k; });
+      if (ri < 0) { out.svc[key] = 1; out.fix.push('The ' + what + ' ' + isAre + ' on the ' + WNAME[o.wall] + ', which has no base run.'); return; }
+      var r = KS.runs[ri], x = r.at || 0, hit = null, hx = 0, hui = -1, at = +o.at;
+      r.units.forEach(function (u, ui) { var w = u.type === 'panel' ? knum('k-thick') : +u.w || 0; if (!hit && at >= x && at < x + w) { hit = u; hx = x; hui = ui; } x += w; });
+      var want = key === 'hob' ? 'the hob unit' : key === 'sink' ? 'the sink unit' : 'the ' + (key === 'dw' ? 'dishwasher' : key === 'wm' ? 'washing machine' : 'dryer') + ' space';
+      var ok = hit && (key === 'hob' ? hit.hobD > 0 : key === 'sink' ? hit.type === 'sink' : hit.type === 'gap' || (key !== 'dr' && hit.type === 'sink'));
+      if (!ok) {
+        out.svc[key] = 1; if (hit) bad(ri, hui, hit);
+        out.fix.push('The ' + what + ' (' + at + ' mm on the ' + WNAME[o.wall] + ') ' + isAre + ' behind ' + (hit ? 'unit ' + (hit.name || UTYPES[hit.type]) : 'no unit') + ', not ' + want + '. ' + cap(want) + ' or a unit before it has changed size: change the widths so ' + want + ' sits over ' + (key === 'hob' ? 'it' : 'them') + ' again.');
+        return;
+      }
+      var hn = hit.name || UTYPES[hit.type], hw = +hit.w || 0;
+      if (key === 'sink' || key === 'hob') {
+        if (key === 'sink' && Math.min(at - hx, hx + hw - at) < 50) { out.svc[key] = 1; bad(ri, hui, hit); out.fix.push('The sink pipes are only ' + Math.round(Math.min(at - hx, hx + hw - at)) + ' mm from the side of ' + hn + ': they will hit the side panel. Slide the sink unit so the pipes are well inside it.'); }
+      } else if (hit.type === 'gap') {
+        var sizes = APPW[key], nm2 = key === 'dw' ? 'dishwasher' : key === 'wm' ? 'washing machine' : 'dryer';
+        if (hw < sizes[sizes.length - 1]) { out.svc[key] = 1; bad(ri, hui, hit); out.fix.push('The ' + nm2 + ' space (' + hn + ') is ' + hw + ' mm wide: a standard ' + nm2 + ' needs ' + sizes[0] + (sizes.length > 1 ? ' (a slimline one ' + sizes[1] + ')' : '') + '. Make the space wider and take the difference off a unit beside it.'); }
+        else if (hw < sizes[0]) out.fix.push('The dishwasher space (' + hn + ') is ' + hw + ' mm wide: it takes a slimline 45 cm dishwasher only.');
+      }
+    });
+    // every sink unit and hob unit against the sink / hob size chosen in Setup
+    [['sink', 'sink'], ['hob', 'hob']].forEach(function (a) {
+      var o = su.svc[a[0]]; if (!o || !o.on) return; var need = +o.size || 600;
+      KS.runs.forEach(function (r, ri) { r.units.forEach(function (u, ui) {
+        if (!(a[0] === 'sink' ? u.type === 'sink' : u.type === 'base' && u.hobD > 0) || (+u.w || 0) >= need) return;
+        var hn = u.name || UTYPES[u.type]; bad(ri, ui, u); out.svc[a[0]] = 1;
+        out.fix.push('The ' + a[1] + ' unit ' + hn + ' is ' + u.w + ' mm wide, but the ' + a[1] + ' chosen in Setup needs a ' + need + ' mm cabinet: it will not fit. Make ' + hn + ' ' + need + ' wide (take the difference off a unit beside it), or choose a smaller ' + a[1] + ' in Setup.');
+      }); });
+    });
+    if (last && last.kit && last.r && last.r.clashes) {
+      var runOf = {}, wallOf = {}; KS.runs.forEach(function (r, ri) { r.units.forEach(function (u, ui) { if (u.type === 'panel') return; var k = uName(ri, ui, u); runOf[k] = r.name || ('Run ' + (ri + 1)); wallOf[k] = r.kind === 'island' ? 'island' : r.wall; }); });
+      var seen = {};
+      last.r.clashes.forEach(function (c) {
+        var p = c.split(' / '), a = unitOf(p[0]), b = unitOf(p[1] || '');
+        var ra = runOf[a], rb = runOf[b];   // panels between units ("J|K", "A end") are left out: their units are listed
+        if (!a || !b || a === b || !ra || !rb || ra === rb) return;
+        var k = [a, b].sort().join('|'); if (seen[k]) return; seen[k] = 1;
+        out.units[a] = out.units[b] = 1;
+        out.clash.push('Units ' + a + ' (' + ra + ') and ' + b + ' (' + rb + ') run into each other. ' + (wallOf[a] === wallOf[b]
+          ? 'They are on the same wall at different heights (a tall unit where a wall cabinet hangs, or the reverse): start the wall cabinets after the tall unit, or make one of them narrower.'
+          : 'Where two runs meet in a corner, one of them has to stop short: shorten the end unit, or start the other run further along.'));
+      });
+    }
     return out;
   }
   function setMode(m) {
