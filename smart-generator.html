@@ -56,6 +56,7 @@ if (location.hostname === 'neewoodygh.com') { window.dataLayer = window.dataLaye
 .svc:first-child { border-top: 0; padding-top: 0; }
 .svc .tick { margin-top: 0; font-weight: 600; }
 .svc .row2 { margin-top: .5rem; }
+.svc .svsize { margin-top: .5rem; }
 .svc .f input.bad { border-color: var(--err); box-shadow: 0 0 0 1px var(--err); }
 .svc .err { color: var(--err); font-size: .8rem; margin-top: .3rem; }
 .plan svg { width: 100%; height: auto; display: block; max-height: 70vh; }
@@ -1708,6 +1709,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   var SVCS = [['sink', 'Sink', 'S', 'Pipes at', 'sink pipes'], ['dw', 'Dishwasher', 'D', 'Pipes at', 'dishwasher pipes'], ['wm', 'Washing machine', 'W', 'Pipes at', 'washing machine pipes'],
     ['hob', 'Hob in the worktop', 'H', 'Gas line or cooker switch at', 'hob gas line or switch'],
     ['dr', 'Dryer', 'R', 'Socket or vent at', 'dryer socket or vent']];
+  var SVCSIZE = {
+    sink: [[600, 'Single bowl (600 cabinet)'], [800, 'Large or 1½ bowl (800 cabinet)'], [900, 'Double bowl (900 cabinet)'], [1000, 'Large double bowl (1000 cabinet)']],
+    hob: [[600, '60 cm hob (600 cabinet)'], [800, '70–75 cm hob (800 cabinet)'], [900, '90 cm hob (900 cabinet)']]
+  };
   var ROOMSVC = { kitchen: ['sink', 'dw', 'wm', 'hob'], laundry: ['sink', 'wm', 'dr'] };
   function svcList() { return SVCS.filter(function (sv) { return ROOMSVC[roomWord()].indexOf(sv[0]) >= 0; }); }
   var CORNER = 1000, CFILL = 80, DOORT = 18;
@@ -1720,13 +1725,14 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function defSetup() {
     // a new kitchen starts blank (owner 2026-12-16: "a new user should be starting from scratch"): no wall lengths, nothing ticked
     return { layout: 'straight', island: false, walls: { back: '', left: '', right: '' }, wallCabs: true, wallBottom: 1500, wallHeight: 720, baseD: 560, wallD: 300,
-      svc: { sink: { on: false, wall: 'back', at: '' }, dw: { on: false, wall: 'back', at: '' }, wm: { on: false, wall: 'back', at: '' }, hob: { on: false, wall: 'back', at: '' }, dr: { on: false, wall: 'back', at: '' } } };
+      svc: { sink: { on: false, wall: 'back', at: '', size: 800 }, dw: { on: false, wall: 'back', at: '' }, wm: { on: false, wall: 'back', at: '' }, hob: { on: false, wall: 'back', at: '', size: 600 }, dr: { on: false, wall: 'back', at: '' } } };
   }
   function usedWalls(su) { return WALLS[su.layout] || WALLS.straight; }
   // a kitchen made before Setup (or opened from a file, or the owner's own job): read the setup off its runs
   function ensureSetup() {
     // setups saved before the hob had a position (a plain tick): ask for the gas line or switch
     if (KS.setup && !KS.setup.svc.dr) KS.setup.svc.dr = { on: false, wall: 'back', at: '' };
+    if (KS.setup) { if (!KS.setup.svc.sink.size) KS.setup.svc.sink.size = 800; if (KS.setup.svc.hob && !KS.setup.svc.hob.size) KS.setup.svc.hob.size = 600; }
     if (KS.setup && !KS.setup.svc.hob) { KS.setup.svc.hob = { on: KS.setup.hob !== false, wall: usedWalls(KS.setup)[0], at: '' }; delete KS.setup.hob; }
     if (KS.setup) return;
     var su = defSetup(), rs = KS.runs.filter(function (r) { return r.kind !== 'island'; });
@@ -1800,7 +1806,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       var sp = span(wall, 'base'), fixed = [];
       svcList().forEach(function (sv) {
         var o = su.svc[sv[0]]; if (!o.on || o.wall !== wall) return;
-        var w = sv[0] === 'sink' ? (sp.hi - sp.lo >= 1600 ? 800 : 600) : 600;
+        var w = +o.size || 600;   // sink and hob: the cabinet for the size chosen in Setup; machines 600
         fixed.push({ key: sv[0], label: sv[1], want: +o.at - w / 2, w: w });
       });
       fixed.sort(function (a, b) { return a.want - b.want; });
@@ -1808,6 +1814,18 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       fixed.forEach(function (f) { f.x = Math.max(f.want, x); x = f.x + f.w; });
       var y = sp.hi;
       for (var i = fixed.length - 1; i >= 0; i--) { if (fixed[i].x + fixed[i].w > y) fixed[i].x = y - fixed[i].w; y = fixed[i].x; }
+      // the pipes only have to be inside the cabinet, not in its middle: rather than leave a gap too narrow
+      // for a cabinet (it became a filler), slide the sink or hob up to its neighbour while the pipes stay
+      // at least 100 mm inside it (owner 2026-12-17: an L kitchen got a 100 filler between the corner and the sink)
+      var MINU = 300, EDGE = 100, inside = function (f, nx) { var p = f.want + f.w / 2; return p >= nx + EDGE && p <= nx + f.w - EDGE; };
+      fixed.forEach(function (f, i) {
+        var prev = i ? fixed[i - 1].x + fixed[i - 1].w : sp.lo, gap = f.x - prev;
+        if (gap > 0 && gap < MINU && inside(f, prev)) f.x = prev;
+      });
+      for (var j = fixed.length - 1; j >= 0; j--) {
+        var f2 = fixed[j], next = j < fixed.length - 1 ? fixed[j + 1].x : sp.hi, gap2 = next - (f2.x + f2.w), prev2 = j ? fixed[j - 1].x + fixed[j - 1].w : sp.lo;
+        if (gap2 > 0 && gap2 < MINU && inside(f2, next - f2.w) && (next - f2.w - prev2 === 0 || next - f2.w - prev2 >= MINU)) f2.x = next - f2.w;
+      }
       fixed = fixed.filter(function (f) {
         if (f.x < sp.lo) { notes.push('The ' + f.label.toLowerCase() + ' does not fit on the ' + WNAME[wall] + ' with the other appliances: move it to another wall.'); return false; }
         if (Math.abs(f.x + f.w / 2 - (f.want + f.w / 2)) > f.w / 2 - 50) notes.push('The ' + (f.key === 'hob' ? 'hob' : f.label.toLowerCase()) + ' had to move ' + Math.round(Math.abs(f.x - f.want)) + ' mm from ' + (f.key === 'hob' ? 'its gas line or switch to fit: check the gas hose or cable still reaches.' : 'its pipes to fit: check the pipes still reach.'));
@@ -1924,7 +1942,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     su.baseD = v('su-bd'); su.wallD = v('su-wd'); su.wallCabs = $('su-wc').value === '1'; su.wallBottom = v('su-wb'); su.wallHeight = v('su-wh');
     svcList().forEach(function (sv) {
       var o = su.svc[sv[0]], c = $('sv-' + sv[0]); if (!c) return;
-      o.on = c.checked; o.wall = $('sv-' + sv[0] + '-wall').value; var a = $('sv-' + sv[0] + '-at').value; o.at = a === '' ? '' : parseFloat(a);
+      o.on = c.checked; o.wall = $('sv-' + sv[0] + '-wall').value; var sz = $('sv-' + sv[0] + '-size'); if (sz && +sz.value) o.size = +sz.value; var a = $('sv-' + sv[0] + '-at').value; o.at = a === '' ? '' : parseFloat(a);
     });
   }
   function drawSetup(errs) {
@@ -1973,8 +1991,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       return '<div class="svc"><label class="tick"><input type="checkbox" id="' + id + '"' + (o.on ? ' checked' : '') + '> ' + sv[1] + '</label>' +
         (o.on ? '<div class="row2"><div class="f"><label for="' + id + '-wall">On the</label><select id="' + id + '-wall"' + (eW ? ' class="bad" aria-invalid="true"' : '') + '>' + used.map(function (w) { return '<option value="' + w + '"' + (o.wall === w ? ' selected' : '') + '>' + cap(WNAME[w]) + '</option>'; }).join('') + '</select></div>' +
           '<div class="f"><label for="' + id + '-at">' + sv[3] + ' (mm ' + from + ')</label><input type="number" inputmode="numeric" id="' + id + '-at" value="' + esc(o.at) + '"' + (eA ? ' class="bad" aria-invalid="true" aria-describedby="' + id + '-err"' : '') + '></div></div>' +
+          (SVCSIZE[sv[0]] ? '<div class="f svsize"><label for="' + id + '-size">Size</label><select id="' + id + '-size">' + SVCSIZE[sv[0]].map(function (z) { return '<option value="' + z[0] + '"' + (+o.size === z[0] ? ' selected' : '') + '>' + z[1] + '</option>'; }).join('') + '</select></div>' : '') +
           '<p class="err" id="' + id + '-err"' + (eW || eA ? '' : ' hidden') + '>' + esc(eW || eA || '') + '</p>' :
-          '<input type="hidden" id="' + id + '-wall" value="' + esc(o.wall) + '"><input type="hidden" id="' + id + '-at" value="' + esc(o.at) + '">') + '</div>';
+          '<input type="hidden" id="' + id + '-wall" value="' + esc(o.wall) + '"><input type="hidden" id="' + id + '-at" value="' + esc(o.at) + '">' +
+          (SVCSIZE[sv[0]] ? '<input type="hidden" id="' + id + '-size" value="' + esc(o.size || '') + '">' : '')) + '</div>';
     }).join('');
     if (foc && $(foc) && /^sv-/.test(foc)) $(foc).focus();
     }
