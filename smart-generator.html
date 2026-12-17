@@ -1542,6 +1542,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     h += '<p class="hint full dfr" id="dfr-' + ri + '-' + ui + '">' + (fr.length === n ? 'Fronts, top down: ' + fr.join(' · ') + ' mm.' : '') + '</p>';
     return h;
   }
+  // the sink / hob size whose cabinet is this width ('' when the width is not one of the standard sizes)
+  function szOf(key, w) { var m = SVCSIZE[key].filter(function (o) { return o[0] === +w; })[0]; return m ? m[0] : ''; }
   function unitHtml(r, ri, u, ui) {
     var L = esc(r.name) + ', unit ' + (ui + 1) + (u.name ? ' ' + esc(u.name) : ''), base = r.kind === 'base';
     var h = '<div class="ku" id="ku-' + ri + '-' + ui + '" role="group" aria-label="' + L + '"><div class="ku-bar"><b>' + (ui + 1) + '. ' + esc(u.name || UTYPES[u.type]) + '</b>' +
@@ -1555,11 +1557,13 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       d += sf(ri, ui, 'front', 'Front', [['drawers', 'Drawers'], ['doors', 'Doors']], u.front);
       d += u.front === 'drawers' ? drawerHtml(ri, ui, u, uName(ri, ui, u))
         : sf(ri, ui, 'doorType', 'Door type', BASE_DOORS, u.doorType) + sf(ri, ui, 'doors', 'Doors across', [[1, '1'], [2, '2']], u.doors) + nf(ri, ui, 'shelves', 'Shelves', u.shelves) + tf(ri, ui, 'shelfAt', 'Shelf heights (optional)', u.shelfAt);
-      d += nf(ri, ui, 'hobD', 'Hob depth', u.hobD);
+      d += sf(ri, ui, 'hobSz', 'Hob in the worktop', [[0, 'No hob']].concat(SVCSIZE.hob, [['other', 'Hob, other size']]), u.hobD > 0 ? (szOf('hob', u.w) || 'other') : 0);
+      if (u.hobD > 0) d += nf(ri, ui, 'hobD', 'Hob depth', u.hobD);
       if (r.kind === 'island') d += sf(ri, ui, 'face', 'Faces', [['a', 'Side A'], ['b', 'Side B']], u.face);
       if (r.carcTop > 0) d += nf(ri, ui, 'frontTop', 'Fronts stop at', u.frontTop);
     } else if (u.type === 'sink') {
-      d += sf(ri, ui, 'doors', 'Doors', [[1, '1'], [2, '2']], u.doors) + nf(ri, ui, 'sinkW', 'Cut-out width', u.sinkW) + nf(ri, ui, 'sinkD', 'Cut-out depth', u.sinkD);
+      d += sf(ri, ui, 'sinkSz', 'Sink', SVCSIZE.sink.concat([['', 'Other size (type the width)']]), szOf('sink', u.w)) +
+        sf(ri, ui, 'doors', 'Doors', [[1, '1'], [2, '2']], u.doors) + nf(ri, ui, 'sinkW', 'Cut-out width', u.sinkW) + nf(ri, ui, 'sinkD', 'Cut-out depth', u.sinkD);
     } else if (u.type === 'wall') {
       d += sf(ri, ui, 'doorType', 'Door type', WALL_DOORS, u.doorType) + (u.doorType === 'hinged' ? sf(ri, ui, 'doors', 'Doors', [[1, '1'], [2, '2']], u.doors) : '') + nf(ri, ui, 'shelves', 'Shelves', u.shelves) + nf(ri, ui, 'fixed', 'Fixed (lowest)', u.fixed) + tf(ri, ui, 'shelfAt', 'Shelf heights (optional)', u.shelfAt, 'full');
     } else if (u.type === 'tall') {
@@ -1625,7 +1629,25 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (k === 'type') {
       if (e.type !== 'change') return;
       var nu = newUnit(v); nu.name = u.name; if (u.type !== 'panel' && /base|sink|wall|cornerL|tall|slide/.test(v) && /base|sink|wall|cornerL|tall|slide/.test(u.type)) nu.w = u.w;
+      if (nu.type === 'sink' && nu.sinkW > nu.w - 80) nu.sinkW = Math.max(300, nu.w - 80);   // a cut-out wider than the cabinet stops the build
       r.units[+ui] = nu; kSave(); drawRuns(); run(); return;
+    }
+    // sink and hob sizes in a unit's box (owner 2026-12-17): the cabinet follows the size, and Setup's size follows too
+    if (u && (k === 'sinkSz' || k === 'hobSz')) {
+      if (e.type !== 'change') return;
+      var sv = KS.setup && KS.setup.svc, sz = +t.value || 0, nK = 0;   // Setup's size follows only when this is the one sink / hob unit
+      KS.runs.forEach(function (rr) { rr.units.forEach(function (x) { if (x !== u && (k === 'sinkSz' ? x.type === 'sink' : x.hobD > 0)) nK++; }); });
+      if (nK) sv = null;
+      if (k === 'sinkSz') {
+        if (!sz) { drawRuns(); return; }   // other size: they type the width
+        u.w = sz; u.doors = sz > 600 ? 2 : 1; u.sinkW = sz - 80;
+        if (sv && sv.sink && sv.sink.on) sv.sink.size = sz;
+      } else if (t.value === '0') u.hobD = 0;
+      else {
+        if (!(u.hobD > 0)) u.hobD = Math.min(490, (r.depth || 560) - 70);
+        if (sz) { u.w = sz; if (sv && sv.hob && sv.hob.on) sv.hob.size = sz; }
+      }
+      kSave(); drawRuns(); run(); return;
     }
     if (u && (k === 'dN' || k === 'dMode' || /^dh\d$/.test(k))) {
       var dl = dList(u), dm = dModeOf(u);
@@ -1660,7 +1682,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     o[k] = v; kSave();
     if (k === 'name' && u) t.closest('.ku').querySelector('.ku-bar b').textContent = (+ui + 1) + '. ' + (v || UTYPES[u.type]);
     if (k === 'name' && !u) drawPills();
-    if (e.type === 'change' && /^(kind|front|carousel|d1|d2|doorType|carcTop)$/.test(k)) drawRuns();
+    if (e.type === 'change' && (/^(kind|front|carousel|d1|d2|doorType|carcTop)$/.test(k) || (k === 'w' && u && (u.type === 'sink' || u.hobD > 0)))) drawRuns();
     run();
   }
   $('kRuns').addEventListener('input', kEdit);
@@ -2291,9 +2313,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     });
     // every sink unit and hob unit against the sink / hob size chosen in Setup
     [['sink', 'sink'], ['hob', 'hob']].forEach(function (a) {
-      var o = su.svc[a[0]]; if (!o || !o.on) return; var need = +o.size || 600;
+      var o = su.svc[a[0]]; if (!o || !o.on) return; var need = +o.size || 600, isK = function (u) { return a[0] === 'sink' ? u.type === 'sink' : u.type === 'base' && u.hobD > 0; };
+      if (KS.runs.reduce(function (n, r) { return n + r.units.filter(isK).length; }, 0) > 1) return;   // Setup has one sink and one hob: with more units, each keeps its own size
       KS.runs.forEach(function (r, ri) { r.units.forEach(function (u, ui) {
-        if (!(a[0] === 'sink' ? u.type === 'sink' : u.type === 'base' && u.hobD > 0) || (+u.w || 0) >= need) return;
+        if (!isK(u) || (+u.w || 0) >= need) return;
         var hn = u.name || UTYPES[u.type]; bad(ri, ui, u); out.svc[a[0]] = 1;
         out.fix.push('The ' + a[1] + ' unit ' + hn + ' is ' + u.w + ' mm wide, but the ' + a[1] + ' chosen in Setup needs a ' + need + ' mm cabinet: it will not fit. Make ' + hn + ' ' + need + ' wide (take the difference off a unit beside it), or choose a smaller ' + a[1] + ' in Setup.');
       }); });
