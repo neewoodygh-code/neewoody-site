@@ -285,6 +285,8 @@ a, .ins-list li b { color: var(--gold-ink); }
     <div class="pbody">
       <div class="tools" style="margin-bottom:1rem">
         <button class="btn ghost" id="coReload" type="button">Reload</button>
+        <button class="btn ghost" id="coClear" type="button">Clear resolved</button>
+        <label class="small" style="align-self:center;display:inline-flex;gap:.35rem;align-items:center"><input type="checkbox" id="coShowCleared"> Show cleared</label>
         <span class="small" style="align-self:center;color:var(--muted)">Overdue members are highlighted — call them and their emergency contact.</span>
       </div>
       <div id="coList"></div>
@@ -1251,7 +1253,7 @@ a, .ins-list li b { color: var(--gold-ink); }
     div.innerHTML =
       '<div style="margin-bottom:.3rem"><b>' + C.escapeHtml(c.member_name || c.member_phone) + '</b> ' +
         '<span class="pill ' + (overdue ? 'suspended' : (active ? 'pending' : 'approved')) + '">' + (CO_LABELS[c.status] || c.status) + '</span> ' +
-        (active ? '<span class="small">' + coCountdown(c.expected_back) + '</span>' : '') + '</div>' +
+        (active ? '<span class="small">' + coCountdown(c.expected_back) + '</span>' : '') + (c.cleared_at ? '<span class="small" style="color:var(--muted)"> · cleared</span>' : '') + '</div>' +
       '<div class="small">' + C.escapeHtml(c.location || '') + (c.client_name ? ' · client: ' + C.escapeHtml(c.client_name) + (c.client_phone ? ' (' + C.escapeHtml(c.client_phone) + ')' : '') : '') + '</div>' +
       (c.notes ? '<div class="small">' + C.escapeHtml(c.notes) + '</div>' : '') +
       (c.emergency_phone ? '<div class="small">Emergency: ' + C.escapeHtml(c.emergency_name || '') + ' ' + C.escapeHtml(c.emergency_phone) + '</div>' : '<div class="small" style="color:#a52a2a">No emergency contact set</div>') +
@@ -1270,17 +1272,31 @@ a, .ins-list li b { color: var(--gold-ink); }
     var el = document.getElementById('coList'), state = document.getElementById('coState');
     state.style.display = ''; state.textContent = 'Loading call-outs…'; el.innerHTML = '';
     try {
-      var r = await C.api('/admin/callouts');
+      var showAll = document.getElementById('coShowCleared').checked;
+      var r = await C.api('/admin/callouts' + (showAll ? '?all=1' : ''));
       var list = r.callouts || [];
       var overdue = list.filter(function (c) { return c.status === 'alerted'; }).length;
       var active = list.filter(function (c) { return c.status === 'active' || c.status === 'arrived'; }).length;
-      document.getElementById('coCount').textContent = (overdue ? overdue + ' OVERDUE · ' : '') + active + ' active';
-      if (!list.length) { state.textContent = 'No call-outs yet.'; return; }
+      var resolved = list.filter(function (c) { return (c.status === 'safe' || c.status === 'cancelled') && !c.cleared_at; }).length;
+      document.getElementById('coCount').textContent = (overdue ? overdue + ' OVERDUE · ' : '') + active + ' active' + (r.cleared ? ' · ' + r.cleared + ' cleared' : '');
+      var cb = document.getElementById('coClear'); cb.disabled = !resolved; cb.textContent = resolved ? 'Clear resolved (' + resolved + ')' : 'Clear resolved';
+      if (!list.length) { state.textContent = r.cleared ? 'Nothing open. Tick Show cleared to see past call-outs.' : 'No call-outs yet.'; return; }
       state.style.display = 'none';
       list.forEach(function (c) { el.appendChild(coCard(c)); });
     } catch (err) { state.textContent = err.message || 'Could not load call-outs.'; }
   }
   document.getElementById('coReload').addEventListener('click', loadCallouts);
+  document.getElementById('coShowCleared').addEventListener('change', loadCallouts);
+  // Clear resolved (2026-12-17): hides safe / cancelled call-outs from this list. Nothing is deleted:
+  // the records stay as evidence and come back with "Show cleared".
+  document.getElementById('coClear').addEventListener('click', async function () {
+    var btn = this;
+    if (!confirm('Hide every call-out marked Safe or Cancelled from this list?\n\nNothing is deleted: tick "Show cleared" to see them again.')) return;
+    btn.disabled = true;
+    try { await C.api('/admin/callouts/clear', { method: 'POST' }); }
+    catch (err) { alert(err.message || 'Could not clear the call-outs.'); }
+    loadCallouts();
+  });
 
   // ── insights + audit ──
   function insStat(label, val, sub) {

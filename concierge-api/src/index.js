@@ -444,7 +444,8 @@ async function route(request, env, ctx) {
   if (mClientJob && method === 'DELETE') return withAdmin(request, env, () => adminDeleteClientJob(env, Number(mClientJob[1])));
 
   // ---- admin: safety call-out monitor ----
-  if (path === '/api/admin/callouts' && method === 'GET') return withAdmin(request, env, () => adminListCallouts(env));
+  if (path === '/api/admin/callouts' && method === 'GET') return withAdmin(request, env, () => adminListCallouts(env, url.searchParams.get('all') === '1'));
+  if (path === '/api/admin/callouts/clear' && method === 'POST') return withAdmin(request, env, (admin) => adminClearCallouts(env, admin));
 
   // ---- admin: feature suggestions ----
   if (path === '/api/admin/suggestions' && method === 'GET') return withAdmin(request, env, () => adminListSuggestions(env));
@@ -2064,11 +2065,13 @@ async function updateCallout(request, env, member, id) {
   return json({ callout: calloutRow(row) });
 }
 
-async function adminListCallouts(env) {
+async function adminListCallouts(env, all) {
+  const cleared = await env.DB.prepare('SELECT COUNT(*) AS n FROM callouts WHERE cleared_at IS NOT NULL').first();
   const { results } = await env.DB.prepare(
     `SELECT c.*, m.name AS member_name, m.business_phone AS member_biz_phone,
             m.emergency_name, m.emergency_phone
      FROM callouts c JOIN members m ON m.phone = c.member_phone
+     ${all ? '' : 'WHERE c.cleared_at IS NULL'}
      ORDER BY (c.status IN ('active','arrived','alerted')) DESC, c.id DESC LIMIT 300`
   ).all();
   return json({ callouts: (results || []).map((c) => ({
@@ -2078,7 +2081,18 @@ async function adminListCallouts(env) {
     member_contact: c.member_biz_phone || c.member_phone,
     emergency_name: c.emergency_name,
     emergency_phone: c.emergency_phone,
-  })) });
+    cleared_at: c.cleared_at || null,
+  })), cleared: (cleared && cleared.n) || 0 });
+}
+
+// Admin "Clear resolved": hide safe / cancelled call-outs from the monitor. Never deletes (records are evidence).
+async function adminClearCallouts(env, admin) {
+  const r = await env.DB.prepare(
+    `UPDATE callouts SET cleared_at = datetime('now') WHERE status IN ('safe','cancelled') AND cleared_at IS NULL`
+  ).run();
+  const n = (r.meta && r.meta.changes) || 0;
+  await audit(env, admin && admin.phone, 'admin', 'callouts_cleared', null, { count: n });
+  return json({ ok: true, cleared: n });
 }
 
 // Cron: flag call-outs past expected_back + grace, and alert admins.
