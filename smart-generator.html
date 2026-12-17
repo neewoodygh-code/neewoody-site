@@ -110,6 +110,9 @@ details.how summary { cursor: pointer; font-size: var(--t-small); font-weight: 6
 .f label { display: block; font-size: var(--t-small); color: var(--stone); font-weight: 500; margin-bottom: .2rem; }
 .f input, .f select, .z select, .z input { width: 100%; font: 400 var(--t-small) var(--sans); color: var(--espresso); background: #fff; border: 1px solid var(--hair); border-radius: 6px; padding: .5rem .55rem; }
 .f + .f, .row3 + .row2, .row2 + .row2, .row2 + .f, .f + .row2 { margin-top: .7rem; }
+/* fields side by side: no stacking margin, and a label that wraps pushes its own box down to the others' line */
+.row2 > .f, .row3 > .f, .ku-det > .f { display: flex; flex-direction: column; justify-content: flex-end; margin-top: 0; }
+.row2 > .f > label, .row3 > .f > label { flex: 1 0 auto; }
 .sec { border-top: 1px solid var(--hair); padding-top: .8rem; margin-top: .8rem; }
 .sec-head { display: flex; gap: .6rem; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
 .sec-head b { font-weight: 600; font-size: var(--t-small); }
@@ -159,10 +162,12 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 .ku-btns .mini { width: 1.9rem; padding: .25rem 0; background: #fff; }
 .ku-det { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; margin-top: .45rem; align-items: end; }
 .ku-det .f + .f { margin-top: 0; }
-.ku-det .f label, .ku-det .lbl { display: block; font-size: .78rem; color: var(--stone); font-weight: 500; margin-bottom: .2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ku-det .f label, .ku-det .lbl { display: block; font-size: .78rem; line-height: 1.25; color: var(--stone); font-weight: 500; margin-bottom: .2rem; }
+.ku-det .f select { text-overflow: ellipsis; }
 .ku-det .f input, .ku-det .f select { padding: .4rem .4rem; }
 .ku-det .wide { grid-column: span 2; }
 .ku-det .full { grid-column: 1 / -1; }
+@media (max-width: 560px) { .ku-det { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } .ku-det .wide { grid-column: 1 / -1; } }
 .ku .fixed { display: block; font-size: var(--t-small); color: var(--stone); padding: .4rem 0; }
 #hw h3 { font-size: var(--t-small); font-weight: 600; margin: 1.1rem 0 .4rem; }
 #hw ul { font-size: var(--t-small); margin-left: 1.1rem; }
@@ -1936,7 +1941,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     ['back', 'left', 'right'].forEach(function (w) {
       var f = document.querySelector('[data-wall="' + w + '"]'), show = used.indexOf(w) >= 0 || (w === 'back' && su.layout === 'galley');
       f.hidden = !show; if (document.activeElement !== $('su-' + w)) $('su-' + w).value = su.walls[w];
-      $('su-' + w).classList.toggle('bad', !!errs['su-' + w] && su.walls[w] !== '');   // not red before anything is typed
+      $('su-' + w).classList.toggle('bad', !!errs['su-' + w] && su.walls[w] !== '' && document.activeElement !== $('su-' + w));   // not red before anything is typed, nor while typing
     });
     document.querySelector('[for="su-back"]').textContent = su.layout === 'galley' ? 'Between the two walls (mm)' : 'Back wall (mm)';
     $('su-wallnote').textContent = su.layout === 'galley' ? 'A galley has a run on each side wall; the space between them is measured wall to wall.' :
@@ -1947,17 +1952,32 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     $('su-wc').value = su.wallCabs ? '1' : '0'; $('su-wcrow').hidden = !su.wallCabs;
     if (document.activeElement !== $('su-wb')) $('su-wb').value = su.wallBottom;
     if (document.activeElement !== $('su-wh')) $('su-wh').value = su.wallHeight;
-    $('su-bd').classList.toggle('bad', !!errs['su-bd']); $('su-wd').classList.toggle('bad', !!errs['su-wd']);
+    var act = document.activeElement;   // the box being typed in is not marked red until you leave it
+    $('su-bd').classList.toggle('bad', !!errs['su-bd'] && act !== $('su-bd')); $('su-wd').classList.toggle('bad', !!errs['su-wd'] && act !== $('su-wd'));
+    var svKey = room + '|' + used.join() + '|' + svcList().map(function (sv) { var o = su.svc[sv[0]]; return sv[0] + (o.on ? '1' + o.wall : '0'); }).join();
+    if (svKey === drawSetup.svKey && $('su-svcs').firstChild) {
+      // only the red marks and messages change while typing: rebuilding the boxes would drop the phone keyboard and the cursor
+      svcList().forEach(function (sv) {
+        var id = 'sv-' + sv[0], eW = errs[sv[0] + '-wall'], eA = errs[sv[0] + '-at'], at = $(id + '-at'), wl = $(id + '-wall'), pe = $(id + '-err');
+        if (!su.svc[sv[0]].on || !pe) return;
+        var showA = eA && at !== act;
+        wl.classList.toggle('bad', !!eW); at.classList.toggle('bad', !!showA);
+        if (showA) { at.setAttribute('aria-invalid', 'true'); at.setAttribute('aria-describedby', id + '-err'); } else { at.removeAttribute('aria-invalid'); at.removeAttribute('aria-describedby'); }
+        var msg = eW || (showA ? eA : ''); pe.textContent = msg; pe.hidden = !msg;
+      });
+    } else {
+    drawSetup.svKey = svKey;
     $('su-svcs').innerHTML = svcList().map(function (sv) {
       var o = su.svc[sv[0]], id = 'sv-' + sv[0], eW = errs[sv[0] + '-wall'], eA = errs[sv[0] + '-at'];
       var from = o.wall === 'back' ? 'from the left corner' : 'from the back corner';
       return '<div class="svc"><label class="tick"><input type="checkbox" id="' + id + '"' + (o.on ? ' checked' : '') + '> ' + sv[1] + '</label>' +
         (o.on ? '<div class="row2"><div class="f"><label for="' + id + '-wall">On the</label><select id="' + id + '-wall"' + (eW ? ' class="bad" aria-invalid="true"' : '') + '>' + used.map(function (w) { return '<option value="' + w + '"' + (o.wall === w ? ' selected' : '') + '>' + cap(WNAME[w]) + '</option>'; }).join('') + '</select></div>' +
           '<div class="f"><label for="' + id + '-at">' + sv[3] + ' (mm ' + from + ')</label><input type="number" inputmode="numeric" id="' + id + '-at" value="' + esc(o.at) + '"' + (eA ? ' class="bad" aria-invalid="true" aria-describedby="' + id + '-err"' : '') + '></div></div>' +
-          (eW || eA ? '<p class="err" id="' + id + '-err">' + esc(eW || eA) + '</p>' : '') :
+          '<p class="err" id="' + id + '-err"' + (eW || eA ? '' : ' hidden') + '>' + esc(eW || eA || '') + '</p>' :
           '<input type="hidden" id="' + id + '-wall" value="' + esc(o.wall) + '"><input type="hidden" id="' + id + '-at" value="' + esc(o.at) + '">') + '</div>';
     }).join('');
-    if (foc && $(foc) && /^sv-/.test(foc)) { var el = $(foc); el.focus(); if (el.type === 'number') { try { var n = el.value.length; el.setSelectionRange && el.setSelectionRange(n, n); } catch (e) {} } }
+    if (foc && $(foc) && /^sv-/.test(foc)) $(foc).focus();
+    }
     var nErr = Object.keys(errs).length;
     $('su-next').disabled = nErr > 0;
     $('su-rebuild').hidden = !KS.edited;
@@ -1978,6 +1998,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     SVCS.forEach(function (sv) { var o = su.svc[sv[0]]; if (used.indexOf(o.wall) < 0) o.wall = used[0]; });
     KS.edited = false; drawSetup(); onSetup('layout');
   });
+  $('p-setup').addEventListener('focusout', function (e) { if (/^(su-|sv-)/.test(e.target.id || '')) setTimeout(function () { drawSetup(); }, 0); });   // show red marks once you leave a box
   $('p-setup').addEventListener('input', function (e) { if (e.target.id && /^(su-|sv-)/.test(e.target.id) && e.target.type !== 'checkbox' && e.target.tagName !== 'SELECT') onSetup(e.target.id); });
   $('p-setup').addEventListener('change', function (e) {
     var id = e.target.id || '';
