@@ -2298,6 +2298,40 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         out.fix.push('The ' + a[1] + ' unit ' + hn + ' is ' + u.w + ' mm wide, but the ' + a[1] + ' chosen in Setup needs a ' + need + ' mm cabinet: it will not fit. Make ' + hn + ' ' + need + ' wide (take the difference off a unit beside it), or choose a smaller ' + a[1] + ' in Setup.');
       }); });
     });
+    // island walkway (owner 2026-12-17: 900 mm minimum): from the island's top (overhangs included) to the
+    // cabinets of the other runs and to the walls, on each side that faces them
+    var WALK = 900;
+    if (last && last.kit && last.r) KS.runs.forEach(function (r, ri) {
+      if (r.kind !== 'island') return;
+      var len = runSum(r), dep = r.depth || 800, x0 = +r.x || 0, z0 = +r.z || 0, ac = (+r.topW || dep) / 2, isl;
+      if ((r.axis || 'z') === 'z') { var cx = x0 + dep / 2; isl = { x0: cx - ac, x1: cx + ac, z0: z0 - (+r.ohStart || 0), z1: z0 + len + (+r.ohEnd || 0) }; }
+      else { var cz = z0 + dep / 2; isl = { x0: x0 - (+r.ohStart || 0), x1: x0 + len + (+r.ohEnd || 0), z0: cz - ac, z1: cz + ac }; }
+      var mine = {}; r.units.forEach(function (u, ui) { mine[uName(ri, ui, u)] = 1; if (u.name2) mine[u.name2] = 1; });
+      var runOfU = {}; KS.runs.forEach(function (q, qi) { q.units.forEach(function (u, ui) { runOfU[uName(qi, ui, u)] = q.name || ('Run ' + (qi + 1)); }); });
+      var obs = {}, W = su.walls.back || KS.roomW || 0;
+      last.r.boxes.forEach(function (b) {
+        if (b.hardware || b.tag === 'hw' || b.y >= 1000) return;
+        var k = unitOf(b.name); if (!k || mine[k] || mine[k.split('|')[0]]) return;
+        var o = obs[k] || (obs[k] = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 });
+        o.x0 = Math.min(o.x0, b.x); o.x1 = Math.max(o.x1, b.x + b.w); o.z0 = Math.min(o.z0, b.z); o.z1 = Math.max(o.z1, b.z + b.d);
+      });
+      var near = {};   // side -> {gap, what}
+      function take(side, gap, what) { if (!near[side] || gap < near[side].gap) near[side] = { gap: gap, what: what }; }
+      Object.keys(obs).forEach(function (k) {
+        var o = obs[k], ox = Math.min(o.x1, isl.x1) - Math.max(o.x0, isl.x0), oz = Math.min(o.z1, isl.z1) - Math.max(o.z0, isl.z0);
+        var what = 'unit ' + k + (runOfU[k] ? ' (' + runOfU[k] + ')' : '');
+        if (ox > 0) { if (o.z1 <= isl.z0 + 1) take('back', isl.z0 - o.z1, what); else if (o.z0 >= isl.z1 - 1) take('front', o.z0 - isl.z1, what); }
+        if (oz > 0) { if (o.x1 <= isl.x0 + 1) take('left', isl.x0 - o.x1, what); else if (o.x0 >= isl.x1 - 1) take('right', o.x0 - isl.x1, what); }
+      });
+      if (!near.back) take('back', isl.z0, 'the back wall');
+      if (!near.left) take('left', isl.x0, 'the left wall');
+      if (W && !near.right) take('right', W - isl.x1, 'the right wall');
+      var SIDE = { back: 'back', front: 'front', left: 'left', right: 'right' };
+      Object.keys(near).forEach(function (sd) {
+        var n = near[sd], g = Math.round(n.gap); if (g >= WALK) return;
+        out.fix.push('Only ' + g + ' mm between the ' + SIDE[sd] + ' of ' + (r.name || 'the island') + ' (its top, overhang included) and ' + n.what + ': leave at least ' + WALK + ' mm to walk past and open doors and drawers. Move the island ' + (WALK - g) + ' mm away, or make it or that unit smaller.');
+      });
+    });
     if (last && last.kit && last.r && last.r.clashes) {
       var runOf = {}, wallOf = {}; KS.runs.forEach(function (r, ri) { r.units.forEach(function (u, ui) { if (u.type === 'panel') return; var k = uName(ri, ui, u); runOf[k] = r.name || ('Run ' + (ri + 1)); wallOf[k] = r.kind === 'island' ? 'island' : r.wall; }); });
       var seen = {};
