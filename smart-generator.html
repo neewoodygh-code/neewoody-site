@@ -1531,10 +1531,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 
   function uName(ri, ui, u) { return u.name || ('R' + (ri + 1) + '-' + (ui + 1)); }
   function drawerHtml(ri, ui, u, name) {
-    var l = dList(u), n = l.length, mode = dModeOf(u), h = sf(ri, ui, 'dN', 'Drawers', [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], n) +
-      sf(ri, ui, 'dMode', 'Sizes', [['equal', 'All the same'], ['grad', 'Shallow on top, deeper below'], ['custom', 'Set each one']], mode, 'wide');
+    var l = dList(u), n = l.length, dm = dModeOf(u), h = sf(ri, ui, 'dN', 'Drawers', [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], n) +
+      sf(ri, ui, 'dMode', 'Sizes', [['equal', 'All the same'], ['grad', 'Shallow on top, deeper below'], ['custom', 'Set each one']], dm, 'wide');
     var fr = dFronts(name);
-    if (mode === 'custom') {
+    if (dm === 'custom') {
       var fx = u.dFr || fr.slice(0, n - 1);
       fx.forEach(function (v, i) { h += nf(ri, ui, 'dh' + i, 'Drawer ' + (i + 1) + (i === 0 ? ' front (top)' : ' front'), v); });
       h += '<div class="f"><span class="lbl">Drawer ' + n + ' (bottom)</span><span class="fixed">takes the rest</span></div>';
@@ -1964,12 +1964,12 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     // an island in the middle of the room, with 1000 mm to walk round it
     if (su.island && room !== 'laundry') {
       var W = su.walls.back, Li = Math.min(2400, Math.floor((W - 2000) / 600) * 600), front = has('back') ? su.baseD + bt + DOORT : 0;
-      var room = Math.max(has('left') ? su.walls.left : 0, has('right') ? su.walls.right : 0);
+      var roomD = Math.max(has('left') ? su.walls.left : 0, has('right') ? su.walls.right : 0);   // not 'room': that would hide the kitchen/laundry choice above
       if (Li < 1200) notes.push('There is no room for an island: it needs about 1000 mm to walk round it, and at least 1200 mm of units.');
       else {
         var iz = front + 1000, iu = [];
         for (var n = 0; n < Li / 600; n++) iu.push(Object.assign(plain('base', 600, n), { name: 'I' + (n + 1), face: 'a' }));
-        if (room && iz + 600 + 1000 > room) notes.push('The island leaves less than 1000 mm between it and the end of the room: check the walkway.');
+        if (roomD && iz + 600 + 1000 > roomD) notes.push('The island leaves less than 1000 mm between it and the end of the room: check the walkway.');
         spec.push({ name: 'Island', kind: 'island', x: Math.round((W - Li) / 2), z: iz, axis: 'x', depth: 600, top: KS.worktop - K0.edgeDrop + knum('k-thick'), units: iu });
       }
     }
@@ -2346,9 +2346,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         if (ox > 0) { if (o.z1 <= isl.z0 + 1) take('back', isl.z0 - o.z1, what); else if (o.z0 >= isl.z1 - 1) take('front', o.z0 - isl.z1, what); }
         if (oz > 0) { if (o.x1 <= isl.x0 + 1) take('left', isl.x0 - o.x1, what); else if (o.x0 >= isl.x1 - 1) take('right', o.x0 - isl.x1, what); }
       });
-      if (!near.back) take('back', isl.z0, 'the back wall');
-      if (!near.left) take('left', isl.x0, 'the left wall');
-      if (W && !near.right) take('right', W - isl.x1, 'the right wall');
+      var hasW = usedWalls(su);   // only walls this layout has: a straight kitchen has no side walls, a galley no back wall
+      if (!near.back && hasW.indexOf('back') >= 0) take('back', isl.z0, 'the back wall');
+      if (!near.left && hasW.indexOf('left') >= 0) take('left', isl.x0, 'the left wall');
+      if (W && !near.right && hasW.indexOf('right') >= 0) take('right', W - isl.x1, 'the right wall');
       var SIDE = { back: 'back', front: 'front', left: 'left', right: 'right' };
       Object.keys(near).forEach(function (sd) {
         var n = near[sd], g = Math.round(n.gap); if (g >= WALK) return;
