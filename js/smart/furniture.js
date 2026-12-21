@@ -25,7 +25,10 @@
 (function (root) {
   'use strict';
 
-  var FSHOP = { thick: 18, backThick: 3, board: [2440, 1220] };
+  // gap: clearance round each drawer front (edges and between fronts); runGap: side-mount runners, box = opening - runGap
+  // (the wardrobe engine's 27); drawer box sides = slot - 24 high on an 18 base, the slot's leftover split top and bottom
+  var FSHOP = { thick: 18, backThick: 3, board: [2440, 1220], gap: 2, runGap: 27 };
+  var RUNNERS = [600, 550, 500, 450, 400, 350, 300, 250];   // side-mount runner lengths stocked (same as the engine)
   var FACING = ['front', 'back', 'left', 'right'];
 
   function R(n) { return Math.round(n); }
@@ -60,8 +63,8 @@
     });
   }
 
-  function makeBlock(b, s, warn) {
-    var t = s.thick, out = [], nm = b.name || 'Block', note = b.note || '';
+  function makeBlock(b, s, warn, coverT) {
+    var t = s.thick, out = [], holes = [], nm = b.name || 'Block', note = b.note || '';
     function add(name, tag, x, y, z, w, h, d, cut, band, n2, kind) {
       var ext = { x: w, y: h, z: d };
       out.push({ name: name + ' (' + nm + ')', tag: tag, kind: kind || tag, x: x, y: y, z: z, w: w, h: h, d: d,
@@ -81,8 +84,44 @@
       add('Bottom', 'carcass', t, bh, 0, inL, t, D, ['x', 'z'], eb(inL, D, 1, 0), grid ? 'between the sides, on the base grid' : 'between the sides');
       for (var k = 1; k < bays; k++)
         add('Divider', 'carcass', t + k * open + (k - 1) * t, bh + t, 0, t, innerH, D, ['y', 'z'], eb(innerH, D, 1, 0), 'between the bottom and the top');
+      var nd = Math.max(0, Math.round(num(b.drawers, 0)));
+      if (nd && shelves) { warn.push(nm + ': bays with drawers get no shelves.'); shelves = 0; }
       if (shelves) for (var bi = 0; bi < bays; bi++) for (var si = 1; si <= shelves; si++)
         add('Shelf', 'shelf', t + bi * (open + t), bh + t + si * innerH / (shelves + 1) - t / 2, 0, open, t, D, ['x', 'z'], eb(open, D, 1, 0), 'fixed, between the sides and dividers');
+      // each bay's opening, a little in front of the box, so a panel in front can take its cut-outs from it
+      for (var hb = 0; hb < bays; hb++) holes.push({ x: t + hb * (open + t), y: bh + t, z: -1, w: open, h: innerH, d: 1 });
+      if (nd) {
+        // DRAWERS (plan 9c step 2). Fronts: inset = inside the opening, flush with the box's front edges; overlay = over the
+        // box face; a panel in front with cut-outs from this box (coverT) = inset in the panel, flush with its face.
+        var g = s.gap, slotH = innerH / nd, fr = b.fronts === 'overlay' ? 'overlay' : 'inset', inP = coverT > 0;
+        var zF = inP ? -coverT : fr === 'inset' ? 0 : -t, zB = inP || fr === 'overlay' ? 0 : t;   // front face, drawer box start
+        if (inP && coverT > t) warn.push(nm + ': the panel in front is ' + coverT + ' mm thick and the drawer fronts ' + t + ' mm. Fill behind the fronts or the box sits back from them.');
+        var room = D - zB, runner = RUNNERS.filter(function (r) { return r <= room - 10; })[0];
+        if (!runner) { warn.push(nm + ': ' + R(room) + ' mm is too shallow for drawer runners (shortest 250).'); runner = R(room - 10); }
+        var bw = R(open - s.runGap), sideH = R(slotH - 24), FB = { t: 1, r: 1, b: 1, l: 1 };
+        if (sideH < 60) warn.push(nm + ': ' + nd + ' drawers in a ' + R(innerH) + ' mm bay leaves boxes ' + sideH + ' mm high. Use fewer drawers.');
+        var ow = fr === 'overlay' && !inP ? (L - (bays + 1) * g) / bays : 0;
+        for (var db = 0; db < bays; db++) {
+          var ox = t + db * (open + t);
+          for (var dk = 0; dk < nd; dk++) {
+            var sy = bh + t + dk * slotH, fnote = inP ? 'inset in the panel opening, flush with its face, ' + g + ' mm clear all round'
+              : fr === 'inset' ? 'inset, flush with the box front, ' + g + ' mm clear all round' : 'overlay, ' + g + ' mm gaps';
+            if (inP || fr === 'inset') {
+              var fh = (innerH - (nd + 1) * g) / nd;
+              add('Drawer Front', 'drawer', ox + g, bh + t + g + dk * (fh + g), zF, open - 2 * g, fh, t, ['x', 'y'], FB, fnote, 'front');
+            } else {
+              var faceH = H - bh, ofh = (faceH - (nd + 1) * g) / nd;
+              add('Drawer Front', 'drawer', g + db * (ow + g), bh + g + dk * (ofh + g), zF, ow, ofh, t, ['x', 'y'], FB, fnote, 'front');
+            }
+            var by = sy + (slotH - sideH - t) / 2, bx = ox + (open - bw) / 2;
+            add('Drawer Base', 'drawer', bx, by, zB, bw, t, runner, ['x', 'z'], NONE, 'box outside size; ' + runner + ' mm runners (side mount, pair)');
+            add('Drawer Box Front/Back', 'drawer', bx, by + t, zB, bw, sideH, t, ['x', 'y'], eb(bw, sideH, 1, 2), 'full box width');
+            add('Drawer Box Front/Back', 'drawer', bx, by + t, zB + runner - t, bw, sideH, t, ['x', 'y'], eb(bw, sideH, 1, 2));
+            add('Drawer Box Side', 'drawer', bx, by + t, zB + t, t, sideH, runner - 2 * t, ['z', 'y'], eb(runner - 2 * t, sideH, 1, 0), 'between the box front and back');
+            add('Drawer Box Side', 'drawer', bx + bw - t, by + t, zB + t, t, sideH, runner - 2 * t, ['z', 'y'], eb(runner - 2 * t, sideH, 1, 0));
+          }
+        }
+      }
       if (grid) {
         var cross = Math.max(0, Math.round(num(b.cross, Math.max(2, Math.round(inL / 350)))));
         add('Base Long Rail', 'frame', t, 0, 0, inL, bh, t, ['y', 'x'], NONE, 'between the sides');
@@ -115,7 +154,38 @@
       }
       Dfoot = layers * t + (dh > 0 ? t : 0);
     }
-    return { parts: place(b, out, L, Dfoot), L: L, D: Dfoot };
+    return { parts: place(b, out, L, Dfoot), holes: place(b, holes, L, Dfoot), L: L, D: Dfoot };
+  }
+
+  // CUT-OUTS (plan 9c step 2): a panel with cutFrom = a box's name gets that box's bay openings, routed through after
+  // fixing with a flush-trim bit following the box. The machine shop still cuts the whole rectangle (one cut-list row);
+  // in 3D the panel is drawn in pieces round the openings so the inset fronts sit in them without a clash.
+  var SZ = { x: 'w', y: 'h', z: 'd' };
+  function cutOut(part, holes, nA) {
+    var uA = nA === 'x' ? 'z' : 'x', P = { u0: part[uA], u1: part[uA] + part[SZ[uA]], v0: part.y, v1: part.y + part.h }, O = [];
+    holes.forEach(function (o) {
+      // only a panel against the box's face (the hole is a 1 mm slice just in front of it) gets the opening
+      if (Math.max(part[nA], o[nA]) - Math.min(part[nA] + part[SZ[nA]], o[nA] + o[SZ[nA]]) > 1) return;
+      var r = { u0: Math.max(P.u0, o[uA]), u1: Math.min(P.u1, o[uA] + o[SZ[uA]]), v0: Math.max(P.v0, o.y), v1: Math.min(P.v1, o.y + o.h) };
+      if (r.u1 - r.u0 > .5 && r.v1 - r.v0 > .5) O.push(r);
+    });
+    if (!O.length) return { pieces: [part], n: 0 };
+    function cuts(a, b, k0, k1) { var l = [P[k0], P[k1]]; O.forEach(function (r) { l.push(r[k0], r[k1]); }); return l.filter(function (v, i, x) { return x.indexOf(v) === i; }).sort(function (p, q) { return p - q; }); }
+    var us = cuts(0, 0, 'u0', 'u1'), vs = cuts(0, 0, 'v0', 'v1'), out = [];
+    for (var j = 0; j < vs.length - 1; j++) {
+      var run = null;
+      for (var i = 0; i < us.length; i++) {
+        var cu = i < us.length - 1 ? (us[i] + us[i + 1]) / 2 : null, cv = (vs[j] + vs[j + 1]) / 2;
+        var keep = cu != null && !O.some(function (r) { return cu > r.u0 && cu < r.u1 && cv > r.v0 && cv < r.v1; });
+        if (keep && !run) run = us[i];
+        if (!keep && run != null) {
+          var q = {}, k; for (k in part) q[k] = part[k];
+          q[uA] = run; q[SZ[uA]] = us[i] - run; q.y = vs[j]; q.h = vs[j + 1] - vs[j]; q.cut = null; out.push(q); run = null;
+        }
+      }
+    }
+    out[0].cut = part.cut;   // the one piece that carries the whole rectangle into the cut list
+    return { pieces: out, n: O.length, size: O.map(function (r) { return R(r.u1 - r.u0) + ' × ' + R(r.v1 - r.v0); }) };
   }
 
   // The cut list, read off the placed parts: one row per part name and size (keeps each part's banding).
@@ -135,11 +205,35 @@
     var s = {}, k, src = (spec && spec.shop) || {};
     for (k in FSHOP) s[k] = FSHOP[k];
     for (k in src) if (src[k] != null && src[k] !== '') s[k] = k === 'board' ? src[k] : num(src[k], FSHOP[k]);
-    var boxes = [], warn = [], names = {};
+    var boxes = [], warn = [], names = {}, byName = {}, cover = {}, built = {};
     (spec.blocks || []).forEach(function (b) {
       if (names[b.name]) warn.push('Two blocks are called "' + b.name + '". Give each its own name so the parts can be told apart.');
-      names[b.name] = 1;
-      boxes = boxes.concat(makeBlock(b, s, warn).parts);
+      names[b.name] = 1; byName[b.name] = b;
+    });
+    // a panel that takes cut-outs from a box puts that box's fronts in the panel, flush with its face
+    (spec.blocks || []).forEach(function (b) {
+      if (b.kind !== 'panel' || !b.cutFrom) return;
+      var bx = byName[b.cutFrom];
+      if (!bx || bx.kind !== 'box') { warn.push(b.name + ': takes its cut-outs from "' + b.cutFrom + '", which is not a box.'); return; }
+      if ((bx.facing || 'front') !== (b.facing || 'front')) warn.push(b.name + ' faces ' + (b.facing || 'front') + ' and ' + bx.name + ' faces ' + (bx.facing || 'front') + ': the panel must face the same way as the box it covers.');
+      cover[bx.name] = s.thick * Math.max(1, Math.round(num(b.layers, 1)));
+    });
+    (spec.blocks || []).forEach(function (b) { built[b.name] = makeBlock(b, s, warn, cover[b.name] || 0); });
+    (spec.blocks || []).forEach(function (b) {
+      var mb = built[b.name], parts = mb.parts;
+      if (b.kind === 'panel' && b.cutFrom && built[b.cutFrom] && byName[b.cutFrom].kind === 'box') {
+        var nA = b.facing === 'left' || b.facing === 'right' ? 'x' : 'z', sizes = null, n = 0;
+        parts = [];
+        mb.parts.forEach(function (p) {
+          if (p.kind !== 'panel' || /^Doubling/.test(p.name)) { parts.push(p); return; }
+          var c = cutOut(p, built[b.cutFrom].holes, nA);
+          parts = parts.concat(c.pieces); if (c.n) { n = c.n; sizes = c.size; }
+          if (c.n) p.note = [p.note, c.n + ' opening' + (c.n > 1 ? 's' : '') + ' ' + c.size[0] + ' routed after fixing (flush-trim bit following ' + b.cutFrom + ')'].filter(Boolean).join('; ');
+          parts.forEach(function (q) { if (q.cut) q.note = p.note; });
+        });
+        if (!n) warn.push(b.name + ': ' + b.cutFrom + ' is not behind it, so it gets no openings. Check their positions.');
+      }
+      boxes = boxes.concat(parts);
     });
     var BL = Math.max(s.board[0], s.board[1]), BW = Math.min(s.board[0], s.board[1]);
     cutList(boxes).forEach(function (p) {
@@ -156,10 +250,10 @@
    * footboard is made in the workshop. Platforms face outwards (their bays open to the sides). */
   function bed() {
     var W = 1927, Lz = 1870, Z = 96;
-    var plat = function (name, x, facing) { return { kind: 'box', name: name, facing: facing, x: x, y: 0, z: Z, w: Lz, h: 350, d: 600, base: 'grid', baseH: 100, cross: 5, bays: 2, shelves: 0, back: 'none', note: '' }; };
+    var plat = function (name, x, facing) { return { kind: 'box', name: name, facing: facing, x: x, y: 0, z: Z, w: Lz, h: 350, d: 600, base: 'grid', baseH: 100, cross: 5, bays: 2, shelves: 0, drawers: 1, fronts: 'inset', back: 'none', note: '' }; };
     var pan = function (name, x, h, facing, extra) { var p = { kind: 'panel', name: name, facing: facing, x: x, y: 0, z: Z, w: Lz, h: h, layers: 1, dbl: 0, band: 'none', note: '' }; for (var k in extra) p[k] = extra[k]; return p; };
     return { name: 'Bed with drawers (Ghana queen, 72 × 75 in)', blocks: [
-      pan('Left bed side', 0, 450, 'left', { dbl: 100, band: 'all', note: 'drawer openings routed after fixing' }),
+      pan('Left bed side', 0, 450, 'left', { dbl: 100, band: 'all', cutFrom: 'Left platform' }),
       plat('Left platform', 18, 'left'),
       pan('Left backer', 618, 350, 'right'),
       pan('Left support', 636, 232, 'right'),
@@ -168,23 +262,23 @@
       pan('Right support', 1273, 232, 'left'),
       pan('Right backer', 1291, 350, 'left'),
       plat('Right platform', 1309, 'right'),
-      pan('Right bed side', W - 36, 450, 'right', { dbl: 100, band: 'all', note: 'drawer openings routed after fixing' }),
+      pan('Right bed side', W - 36, 450, 'right', { dbl: 100, band: 'all', cutFrom: 'Right platform' }),
       { kind: 'panel', name: 'Headboard', facing: 'front', x: 0, y: 0, z: Z + Lz, w: W, h: 1200, layers: 2, dbl: 0, band: 'all', note: 'round the top corners in the workshop' }
     ] };
   }
   function boxOnly() {
-    return { name: 'One box', blocks: [{ kind: 'box', name: 'Box 1', facing: 'front', x: 0, y: 0, z: 0, w: 1200, h: 720, d: 450, base: 'grid', baseH: 100, cross: 3, bays: 2, shelves: 1, back: 'thin', note: '' }] };
+    return { name: 'One box', blocks: [{ kind: 'box', name: 'Box 1', facing: 'front', x: 0, y: 0, z: 0, w: 1200, h: 720, d: 450, base: 'grid', baseH: 100, cross: 3, bays: 2, shelves: 1, drawers: 0, fronts: 'inset', back: 'thin', note: '' }] };
   }
   var STARTERS = { bed: bed, box: boxOnly };
 
   function blank(kind, i) {
     var n = { box: 'Box', grid: 'Grid', deck: 'Deck', panel: 'Panel' }[kind] + ' ' + i;
-    if (kind === 'box') return { kind: 'box', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 900, h: 720, d: 450, base: 'grid', baseH: 100, cross: 3, bays: 1, shelves: 1, back: 'thin', note: '' };
+    if (kind === 'box') return { kind: 'box', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 900, h: 720, d: 450, base: 'grid', baseH: 100, cross: 3, bays: 1, shelves: 1, drawers: 0, fronts: 'inset', back: 'thin', note: '' };
     if (kind === 'grid') return { kind: 'grid', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 1200, h: 100, d: 450, cross: 4, ends: true, note: '' };
     if (kind === 'deck') return { kind: 'deck', name: n, facing: 'front', x: 0, y: 100, z: 0, w: 1200, d: 450, band: 'none', note: '' };
-    return { kind: 'panel', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 1200, h: 600, layers: 1, dbl: 0, band: 'all', note: '' };
+    return { kind: 'panel', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 1200, h: 600, layers: 1, dbl: 0, band: 'all', cutFrom: '', note: '' };
   }
 
-  var api = { FSHOP: FSHOP, FACING: FACING, build: build, cutList: cutList, footprint: footprint, STARTERS: STARTERS, blank: blank };
+  var api = { FSHOP: FSHOP, RUNNERS: RUNNERS, FACING: FACING, build: build, cutList: cutList, footprint: footprint, STARTERS: STARTERS, blank: blank };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SmartFurniture = api;
 })(typeof window !== 'undefined' ? window : this);

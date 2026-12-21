@@ -415,7 +415,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
                 <button type="button" class="mini" data-fadd="deck">Add a deck</button>
                 <button type="button" class="mini" data-fadd="panel">Add a panel</button>
               </div>
-              <details class="how"><summary>How blocks work</summary><p class="hint">Everything is built from four blocks. A <b>box</b> is a carcass: sides to the floor, the top over the sides, the bottom between the sides, dividers between the bottom and the top. With a base grid, two long rails sit between the sides and cross rails between them, and the bottom sits on the grid. A <b>grid</b> is a frame of two long rails with cross rails between them, at both ends or only inside. A <b>deck</b> is one board laid flat. A <b>panel</b> is a board standing up, with up to three layers, and can have a doubling strip glued behind its top edge. <b>Facing</b> is the way a block's front looks: a box's front is where its bays open. <b>Position</b> is the corner of the block nearest the left, the floor and the front, in mm; "Takes up" shows its size from above. Parts that run into each other are flagged. Curves, rounded corners and routed openings are done in the workshop: write them in the block's note and they print with its parts.</p></details>
+              <details class="how"><summary>How blocks work</summary><p class="hint">Everything is built from four blocks. A <b>box</b> is a carcass: sides to the floor, the top over the sides, the bottom between the sides, dividers between the bottom and the top. With a base grid, two long rails sit between the sides and cross rails between them, and the bottom sits on the grid. A <b>grid</b> is a frame of two long rails with cross rails between them, at both ends or only inside. A <b>deck</b> is one board laid flat. A <b>panel</b> is a board standing up, with up to three layers, and can have a doubling strip glued behind its top edge. <b>Facing</b> is the way a block's front looks: a box's front is where its bays open. <b>Position</b> is the corner of the block nearest the left, the floor and the front, in mm; "Takes up" shows its size from above. Parts that run into each other are flagged. <b>Drawers</b>: give a box drawers a bay; fronts are inset (inside the opening, flush with the box) or over the box face, and the runner is the longest side-mount length that fits the depth. <b>Cut-outs</b>: a panel fixed to the front of a box can take that box's openings: they are routed through after fixing with a flush-trim bit following the box, and the drawer fronts move forward to sit flush in the panel. The machine shop still cuts the whole panel. Curves and rounded corners are done in the workshop: write them in the block's note and they print with its parts.</p></details>
             </div>
           </div>
           <div class="work-side">
@@ -496,7 +496,11 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
             <div class="f"><label for="f-thick">Board (mm)</label><input id="f-thick" type="number" inputmode="numeric" value="18"></div>
             <div class="f"><label for="f-bthick">Thin back (mm)</label><input id="f-bthick" type="number" inputmode="numeric" value="3"></div>
           </div>
-          <p class="hint">Saved with the furniture design, so it opens the same on any device. Every part size follows the board thickness.</p>
+          <div class="row2" style="margin-top:.7rem">
+            <div class="f"><label for="f-gap">Drawer front gap (mm)</label><input id="f-gap" type="number" inputmode="decimal" step="0.5" value="2"></div>
+            <div class="f"><label for="f-rungap">Runner gap (mm)</label><input id="f-rungap" type="number" inputmode="numeric" value="27"></div>
+          </div>
+          <p class="hint">Saved with the furniture design, so it opens the same on any device. Every part size follows the board thickness. Front gap = clearance round each drawer front and between fronts. Runner gap = opening less the drawer box width for side-mount runners (both sides together).</p>
         </div>
         </div>
         <div id="wardSet" data-mode="wardrobe">
@@ -585,7 +589,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 document.getElementById('footer-year').textContent = new Date().getFullYear();
 </script>
 <script src="js/smart/engine.js?v=20261216"></script>
-<script src="js/smart/furniture.js?v=20261221"></script>
+<script src="js/smart/furniture.js?v=20261221b"></script>
 <script src="js/smart/price.js?v=20261221"></script>
 <script src="js/pricing-handoff.js?v=20261123"></script>
 <script src="js/cutlist-3d.js?v=20261129"></script>
@@ -835,8 +839,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       note = 'Smart Generator kitchen, worktop ' + sp.worktop + ' mm. Screws, worktop, sink and appliances are not counted: add them.';
     } else if (last.fur) {
       // boards, backs and edge band only: furniture has no hardware list yet (screws, runners and handles are added by hand)
-      lines = PricingHandoff.fromMaterials(WardrobePrice.materials(rows, {})).filter(function (l) { return l.group !== 'Fixtures'; });
-      note = 'Smart Generator: ' + (sp.name || 'furniture') + '. Boards, backs and edge band only: add screws, runners, handles and any timber.';
+      lines = PricingHandoff.fromMaterials(WardrobePrice.materials(rows, { drawerHandle: 0 }));
+      note = 'Smart Generator: ' + (sp.name || 'furniture') + '. Boards, backs, edge band, screws (estimate) and drawer runners: add handles, hinges and any timber.';
     } else {
       var slide = r.parts.some(function (p) { return p.tag === 'door' && /sliding/i.test(p.name); }) ? sp.w : 0;
       var rails = (r.boxes || []).filter(function (b) { return b.hardware && b.name === 'Hanging rail'; }).map(function (b) { return Math.round(b.w); });
@@ -1801,10 +1805,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
    * The block list is redrawn only when a block is added, removed, moved or changes kind, so typing keeps the keyboard up.
    * Curves, rounded corners and routed openings stay workshop jobs (owner 2026-12-21): they go in a block's note. */
   var FOK = !!window.SmartFurniture, FKEY = 'nwd-smart-furniture', FS = null;
-  var FGROUPS = { carcass: 'Boxes', shelf: 'Shelves', frame: 'Grids and base rails', deck: 'Decks', panel: 'Panels', back: 'Backs' };
+  var FGROUPS = { carcass: 'Boxes', shelf: 'Shelves', drawer: 'Drawers', frame: 'Grids and base rails', deck: 'Decks', panel: 'Panels', back: 'Backs' };
   var FKIND = { box: 'Box', grid: 'Grid', deck: 'Deck', panel: 'Panel' };
   var FFACE = [['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']];
-  function fCons() { return { thick: num('f-thick', 18), backThick: num('f-bthick', 3) }; }
+  function fCons() { return { thick: num('f-thick', 18), backThick: num('f-bthick', 3), gap: num('f-gap', 2), runGap: num('f-rungap', 27) }; }
   function fStarter(k) {
     if (k === 'empty') return { name: 'New furniture', blocks: [], cons: fCons() };
     var st = SmartFurniture.STARTERS[k](); return { name: st.name, blocks: st.blocks, cons: fCons() };
@@ -1813,6 +1817,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function fTakeCons() {
     var c = FS.cons || {};
     $('f-thick').value = c.thick != null ? c.thick : 18; $('f-bthick').value = c.backThick != null ? c.backThick : 3;
+    $('f-gap').value = c.gap != null ? c.gap : 2; $('f-rungap').value = c.runGap != null ? c.runGap : 27;
     FS.cons = fCons();
   }
   function fLoad() {
@@ -1855,23 +1860,33 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       fF(i, 'x', 'From the left', b.x) + fF(i, 'y', 'From the floor', b.y) + fF(i, 'z', 'From the front', b.z);
     if (b.kind === 'box') h += fF(i, 'base', 'Base', b.base || 'none', [['grid', 'Grid, sides to the floor'], ['none', 'None']]) +
       (b.base === 'grid' ? fF(i, 'baseH', 'Base height', b.baseH) + fF(i, 'cross', 'Cross rails', b.cross) : '') +
-      fF(i, 'bays', 'Bays', b.bays) + fF(i, 'shelves', 'Shelves a bay', b.shelves) +
+      fF(i, 'bays', 'Bays', b.bays) + fF(i, 'shelves', 'Shelves a bay', b.shelves) + fF(i, 'drawers', 'Drawers a bay', b.drawers || 0) +
+      (b.drawers > 0 ? fF(i, 'fronts', 'Drawer fronts', b.fronts || 'inset', [['inset', 'Inset, flush with the box'], ['overlay', 'Over the box face']]) : '') +
       fF(i, 'back', 'Back', b.back || 'none', [['none', 'None'], ['thin', 'Thin back, nailed on'], ['board', 'Board, screwed on']]);
     if (b.kind === 'grid') h += fF(i, 'cross', 'Cross rails', b.cross) + fF(i, 'ends', 'Rails at the ends', b.ends === false || b.ends === 'no' ? 'no' : 'yes', [['yes', 'Yes'], ['no', 'No, something closes them']]);
     if (b.kind === 'deck') h += fF(i, 'band', 'Edge band', b.band || 'none', [['none', 'None (hidden)'], ['front', 'Front edge'], ['all', 'All round']]);
     if (b.kind === 'panel') h += fF(i, 'layers', 'Layers', b.layers || 1, [[1, '1'], [2, '2'], [3, '3']]) + fF(i, 'dbl', 'Doubled top (mm, 0 = none)', b.dbl || 0) +
-      fF(i, 'band', 'Edge band', b.band || 'all', [['all', 'All round'], ['top', 'Top edge'], ['none', 'None (hidden)']]);
+      fF(i, 'band', 'Edge band', b.band || 'all', [['all', 'All round'], ['top', 'Top edge'], ['none', 'None (hidden)']]) +
+      fF(i, 'cutFrom', 'Cut-outs from the box behind', b.cutFrom || '', fBoxOpts(b.cutFrom), 'wide');
     h += fF(i, 'note', 'Workshop note (curves, routed openings…)', b.note, null, 'full', 'text') + '</div>' +
       '<p class="hint" data-fsz="' + i + '" style="margin:.4rem 0 0">' + esc(fSize(b)) + '</p>' +
       '<div class="acts" style="margin-top:.4rem"><button type="button" class="mini" data-fcopy="' + i + '">Copy</button><button type="button" class="mini" data-fmirror="' + i + '">Copy, mirrored left to right</button></div></div>';
     return h;
+  }
+  // a panel can take its openings (and the drawer fronts) from any box in the design
+  function fBoxOpts(cur) {
+    var o = [['', 'None']].concat(FS.blocks.filter(function (b) { return b.kind === 'box' && b.name; }).map(function (b) { return [b.name, b.name]; }));
+    if (cur && !o.some(function (x) { return x[0] === cur; })) o.push([cur, cur + ' (not found)']);
+    return o;
   }
   function fDraw() {
     $('fName').textContent = FS.blocks.length ? FS.name + ': ' + FS.blocks.length + ' block' + (FS.blocks.length > 1 ? 's' : '') + '.' : '';
     $('fBlocks').innerHTML = FS.blocks.length ? FS.blocks.map(fBlockHtml).join('') : '<p class="hint">No blocks yet. Add one below or use a starter.</p>';
   }
   function fUniq(base) { var n = base, k = 2; while (FS.blocks.some(function (b) { return b.name === n; })) n = base + ' ' + k++; return n; }
-  var NUMK = ['x', 'y', 'z', 'w', 'h', 'd', 'baseH', 'cross', 'bays', 'shelves', 'layers', 'dbl'];
+  var NUMK = ['x', 'y', 'z', 'w', 'h', 'd', 'baseH', 'cross', 'bays', 'shelves', 'drawers', 'layers', 'dbl'];
+  // remember a name before it is typed over, so panels that point at it can follow the new name
+  $('fBlocks').addEventListener('focusin', function (e) { if (e.target.dataset.fk === 'name') e.target.dataset.was = e.target.value; });
   function fOnInput(e) {
     var t = e.target, i = +t.dataset.fi, k = t.dataset.fk; if (isNaN(i) || !k || !FS.blocks[i]) return;
     var b = FS.blocks[i], v = t.value;
@@ -1883,6 +1898,17 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     b[k] = NUMK.indexOf(k) >= 0 ? (v === '' ? '' : parseFloat(v)) : v;
     if (k === 'ends') b.ends = v !== 'no';
     if (k === 'base') { if (v === 'grid' && !(b.baseH > 0)) b.baseH = 100; if (v === 'grid' && !(b.cross >= 0)) b.cross = 3; FS.blocks[i] = b; fDraw(); }
+    // the Drawer fronts field appears and goes with the drawers: redraw only then, and keep the cursor in the box
+    if (k === 'drawers' && !$('fb' + i + '-fronts') === (b.drawers > 0)) { fSave(); fDraw(); run(); var el = $('fb' + i + '-drawers'); if (el) el.focus(); return; }
+    if (k === 'name') {
+      // keep panels that take cut-outs from this box pointing at it
+      var old = t.dataset.was;
+      FS.blocks.forEach(function (o) { if (o.kind === 'panel' && old && o.cutFrom === old) o.cutFrom = v; });
+      t.dataset.was = v;
+      [].forEach.call($('fBlocks').querySelectorAll('[data-fk="cutFrom"]'), function (sel) {
+        var bi = +sel.dataset.fi; sel.innerHTML = fBoxOpts(FS.blocks[bi].cutFrom).map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === (FS.blocks[bi].cutFrom || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('');
+      });
+    }
     if (k === 'name') { var bar = t.closest('.ku').querySelector('.ku-bar b'); bar.textContent = (i + 1) + '. ' + (v || FKIND[b.kind]); }
     var sz = $('fBlocks').querySelector('[data-fsz="' + i + '"]'); if (sz) sz.textContent = fSize(b);
     fSave(); run();
@@ -1920,7 +1946,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (FS.blocks.length && !confirm('Replace the furniture on screen with this starter? Save it to My files or download it first if you want to keep it.')) return;
     FS = fStarter($('fStarter').value); fDraw(); fSave(); run();
   };
-  ['f-thick', 'f-bthick'].forEach(function (id) { $(id).addEventListener('input', function () { if (!FS) return; FS.cons = fCons(); fSave(); run(); }); });
+  ['f-thick', 'f-bthick', 'f-gap', 'f-rungap'].forEach(function (id) { $(id).addEventListener('input', function () { if (!FS) return; FS.cons = fCons(); fSave(); run(); }); });
   if (FOK) fLoad();
 
   /* ---------------- Tabs (2026-12-16, owner: "move to a tab system instead of a long scroll"). Kitchen: Setup, Runs,

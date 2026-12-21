@@ -1,4 +1,4 @@
-// Cabinets and Furniture, step 1 (plan section 9c): the owner's laminate bed with drawers (2026-12-21) built from
+// Cabinets and Furniture, steps 1 and 2 (plan section 9c): the owner's laminate bed with drawers (2026-12-21) built from
 // blocks by js/smart/furniture.js must give HIS cut list part for part (his green sheet, cm turned into mm) plus the
 // middle he described (backers, supports, grid, top), with no parts running into each other.
 // The curved footboard is a workshop job and is not in the generator.
@@ -28,6 +28,12 @@ const EXPECT = [
   ['Grid Long Rail', 100, 1870, 2],
   ['Grid Cross Rail', 100, 619, 7],
   ['Deck', 655, 1870, 1],
+  // step 2: one drawer in each of the 4 bays, inset 18 mm fronts in the bed sides' openings (2 mm clear all round),
+  // side-mount boxes = opening 908 - 27, sides 214 - 24 high, on 550 (22") runners in the 600 deep platform
+  ['Drawer Front', 210, 904, 4],
+  ['Drawer Base', 550, 881, 4],
+  ['Drawer Box Front/Back', 190, 881, 8],
+  ['Drawer Box Side', 190, 514, 8],
 ];
 
 const st = F.STARTERS.bed();
@@ -60,6 +66,19 @@ if (w !== 1927) { failed++; console.log('FAIL bed width ' + w + ', want 1927'); 
 const strips = r.boxes.filter(b => /Doubling Strip/.test(b.name)).sort((a, b) => a.x - b.x);
 const inside = Math.round(strips[1].x - (strips[0].x + strips[0].w));
 if (inside !== 1855) { failed++; console.log('FAIL inside the rims ' + inside + ', want 1855'); } else console.log('inside the rims 1855 (mattress 1829)');
+
+// step 2: the openings routed in each bed side are the platform's bays, 214 x 908, and the fronts sit flush in them
+for (const side of ['Left', 'Right']) {
+  const row = r.parts.find(p => p.name === 'Panel (' + side + ' bed side)');
+  if (!row || !/2 openings 908 × 214 routed/.test(row.note)) { failed++; console.log('FAIL ' + side + ' bed side openings: ' + (row && row.note)); }
+  else console.log(side + ' bed side: 2 openings 908 x 214 routed after fixing');
+  const panel = r.boxes.filter(b => b.name === 'Panel (' + side + ' bed side)');
+  const fronts = r.boxes.filter(b => b.name === 'Drawer Front (' + side + ' platform)');
+  const flush = fronts.every(f => f.w === 18 && f.x === panel[0].x);
+  if (!flush || fronts.length !== 2) { failed++; console.log('FAIL ' + side + ' fronts not flush with the bed side'); } else console.log(side + ' fronts: 18 mm, flush with the bed side face');
+}
+const runners = new Set(r.parts.filter(p => p.name.startsWith('Drawer Base')).map(p => (p.note.match(/(\d+) mm runners/) || [])[1]));
+if (runners.size !== 1 || !runners.has('550')) { failed++; console.log('FAIL runners ' + [...runners]); } else console.log('runners 550 (22") in the 600 deep platforms');
 
 console.log(failed ? '\n' + failed + ' FAILED' : '\nALL PASS');
 process.exit(failed ? 1 : 0);
