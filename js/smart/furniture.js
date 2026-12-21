@@ -51,9 +51,17 @@
     var t = s.thick, L, D;
     if (b.kind === 'panel') { L = num(b.w, 0); D = t * (Math.max(1, num(b.layers, 1)) + (num(b.dbl, 0) > 0 ? 1 : 0)); }
     else if (b.kind === 'box') { L = num(b.w, 0); D = num(b.d, 0) + (b.back === 'thin' ? s.backThick : b.back === 'board' ? t : 0); }
+    else if (b.kind === 'contents') { var cs = contentsSize(b); return [cs.w, cs.d]; }
     else { L = num(b.w, 0); D = num(b.d, 0); }
     var f = b.facing || 'front';
     return (f === 'left' || f === 'right') ? [D, L] : [L, D];
+  }
+
+  // CONTENTS (plan 9c step 3): what must fit inside (a mattress, a TV, an appliance). Sizes in inches or mm; never cut.
+  var INCH = 25.4;
+  function contentsSize(b) {
+    var k = b.unit === 'mm' ? 1 : INCH;
+    return { w: num(b.w, 0) * k, d: num(b.d, 0) * k, h: num(b.h, 0) * k, r: num(b.radius, 0) };
   }
 
   // Turn parts made in the block's own frame (length L along x, depth D along z, front at z = 0) and move them into place.
@@ -161,6 +169,11 @@
     } else if (b.kind === 'deck') {
       var bd = b.band === 'all' ? eb(L, D, 2, 2) : b.band === 'front' ? eb(L, D, 1, 0) : NONE;
       add('Deck', 'deck', 0, 0, 0, L, t, D, ['x', 'z'], bd);
+    } else if (b.kind === 'contents') {
+      // drawn see-through in 3D; the contents rule in build() measures the space round it
+      var cs = contentsSize(b);
+      out.push({ name: nm, tag: 'contents', kind: 'contents', x: 0, y: 0, z: 0, w: cs.w, h: cs.h, d: cs.d, cut: null, hardware: true, note: note, block: nm });
+      return { parts: place({ facing: 'front', x: b.x, y: b.y, z: b.z }, out, cs.w, cs.d), holes: [], L: cs.w, D: cs.d };
     } else if (b.kind === 'panel') {
       var layers = Math.max(1, Math.min(3, Math.round(num(b.layers, 1)))), dh = num(b.dbl, 0);
       var pb = b.band === 'none' ? NONE : b.band === 'top' ? eb(L, H, 1, 0) : eb(L, H, 2, 2);
@@ -218,6 +231,62 @@
     return out;
   }
 
+  /* THE CONTENTS RULE (plan 9c step 3, 2026-12-21). From the middle of the contents, look left, right, to the front and
+   * to the back for the nearest part at the contents' height (a part whose height range overlaps it), and up for the
+   * nearest part over it. That gives the inside size; play = inside - contents. Warns when:
+   *  - a part runs into the contents (it does not fit where it is placed)
+   *  - the play across or along is under the clearance asked for (b.clear, mm, both sides together)
+   *  - a side has nothing holding it (except the side named in b.open: 'front' for a niche, 'top' is always allowed)
+   *  - the height over it is under its thickness + clearance
+   *  - rounded inside corners of the frame round it (b.cornerR, at the front corners or all four) are too big for the
+   *    contents' own corner radius. With the contents centred, the frame's curve (centre Ri in from both walls) clears
+   *    the contents' corner (radius r, gx and gz from the walls) when hypot(Ri - r - gx, Ri - r - gz) <= Ri - r;
+   *    for equal gaps g that is Ri <= r + g * sqrt2 / (sqrt2 - 1). */
+  function contentsRule(b, boxes, warn) {
+    var cs = contentsSize(b), nm = b.name || 'Contents', X = num(b.x, 0), Y = num(b.y, 0), Z = num(b.z, 0);
+    var cx = X + cs.w / 2, cz = Z + cs.d / 2, y0 = Y, y1 = Y + cs.h, clear = num(b.clear, 20), open = b.open || 'none';
+    var walls = boxes.filter(function (p) { return p.kind !== 'contents' && Math.min(p.y + p.h, y1) - Math.max(p.y, y0) > .5; });
+    var into = walls.filter(function (p) {
+      return Math.min(p.x + p.w, X + cs.w) - Math.max(p.x, X) > .5 && Math.min(p.z + p.d, Z + cs.d) - Math.max(p.z, Z) > .5;
+    });
+    into.map(function (p) { return p.block || p.name; }).filter(function (v, i, l) { return l.indexOf(v) === i; })
+      .forEach(function (bn) { warn.push(nm + ' runs into ' + bn + ': it does not fit where it is placed.'); });
+    function near(axis, centre, from, sign) {
+      var other = axis === 'x' ? 'z' : 'x', oc = axis === 'x' ? cz : cx, sz = { x: 'w', z: 'd' }, best = null;
+      walls.forEach(function (p) {
+        if (!(p[other] <= oc && p[other] + p[sz[other]] >= oc)) return;
+        var lo = p[axis], hi = p[axis] + p[sz[axis]];
+        if (sign < 0 && hi <= centre + .5) best = best == null ? hi : Math.max(best, hi);
+        if (sign > 0 && lo >= centre - .5) best = best == null ? lo : Math.min(best, lo);
+      });
+      return best;
+    }
+    var L = near('x', cx, X, -1), Rt = near('x', cx, X + cs.w, 1), F = near('z', cz, Z, -1), Bk = near('z', cz, Z + cs.d, 1);
+    var over = null;
+    boxes.forEach(function (p) {
+      if (p.kind === 'contents' || p.y < y1 - .5) return;
+      if (p.x <= cx && p.x + p.w >= cx && p.z <= cz && p.z + p.d >= cz) over = over == null ? p.y : Math.min(over, p.y);
+    });
+    var sides = { left: L, right: Rt, front: F, back: Bk }, label = { left: 'left', right: 'right', front: 'front', back: 'back' };
+    Object.keys(sides).forEach(function (k) {
+      if (sides[k] == null && open !== k) warn.push(nm + ': nothing holds it at the ' + label[k] + '. Add the part that closes that side (if it is made separately, add it as a block left out of the cut list).');
+    });
+    var inW = L != null && Rt != null ? R(Rt - L) : null, inD = F != null && Bk != null ? R(Bk - F) : null;
+    var pw = inW != null ? R(inW - cs.w) : null, pd = inD != null ? R(inD - cs.d) : null;
+    if (pw != null && pw < clear) warn.push(nm + ': only ' + pw + ' mm of play across (inside ' + inW + ', ' + nm.toLowerCase() + ' ' + R(cs.w) + '); you asked for ' + clear + '.');
+    if (pd != null && pd < clear) warn.push(nm + ': only ' + pd + ' mm of play front to back (inside ' + inD + ', ' + nm.toLowerCase() + ' ' + R(cs.d) + '); you asked for ' + clear + '.');
+    var inH = over != null ? R(over - Y) : null;
+    if (inH != null && inH < cs.h + clear) warn.push(nm + ': only ' + inH + ' mm of height over its base; it is ' + R(cs.h) + ' thick and you asked for ' + clear + ' clear.');
+    // rounded inside corners of the frame round it
+    var Ri = num(b.cornerR, 0), rmax = null;
+    if (Ri > 0 && pw != null && pd != null && pw >= 0 && pd >= 0) {
+      var g = Math.min(pw, pd) / 2;
+      rmax = Math.floor(cs.r + g * Math.SQRT2 / (Math.SQRT2 - 1));
+      if (Ri > rmax) warn.push(nm + ': inside corners R' + Ri + ' are too round for its R' + cs.r + ' corners with this play; R' + rmax + ' is the most that clears. Make the corner tighter or the inside bigger.');
+    }
+    return { name: nm, size: [R(cs.w), R(cs.d), R(cs.h)], inside: [inW, inD, inH], play: [pw, pd], clear: clear, cornerR: Ri, rmax: rmax, corners: b.corners || 'front', fits: !into.length };
+  }
+
   // spec: { type: 'furniture', shop: { thick, backThick }, blocks: [ { kind, name, facing, x, y, z, w, h, d, ... } ] }
   function build(spec) {
     var s = {}, k, src = (spec && spec.shop) || {};
@@ -251,15 +320,19 @@
         });
         if (!n) warn.push(b.name + ': ' + b.cutFrom + ' is not behind it, so it gets no openings. Check their positions.');
       }
+      // made in the workshop or bought (a curved footboard, a steel frame): drawn and checked, never cut here
+      if (b.skip) parts.forEach(function (q) { q.cut = null; q.note = [q.note, 'not in the cut list: made separately'].filter(Boolean).join('; '); });
       boxes = boxes.concat(parts);
     });
+    var contents = [];
+    (spec.blocks || []).forEach(function (b) { if (b.kind === 'contents') contents.push(contentsRule(b, boxes, warn)); });
     var BL = Math.max(s.board[0], s.board[1]), BW = Math.min(s.board[0], s.board[1]);
     cutList(boxes).forEach(function (p) {
       var lo = Math.max(p.a, p.b), sh = Math.min(p.a, p.b);
       if (lo > BL || sh > BW) warn.push(p.name + ' is ' + lo + ' × ' + sh + ', bigger than a ' + BL + ' × ' + BW + ' board: it has to be joined.');
     });
     var E = root.SmartEngine;
-    return { boxes: boxes, parts: cutList(boxes), clashes: E ? E.clashes(boxes) : [], warnings: warn.filter(function (v, i, l) { return l.indexOf(v) === i; }) };
+    return { boxes: boxes, parts: cutList(boxes), clashes: E ? E.clashes(boxes) : [], contents: contents, warnings: warn.filter(function (v, i, l) { return l.indexOf(v) === i; }) };
   }
 
   /* ---------------- Starters ----------------
@@ -281,7 +354,12 @@
       pan('Right backer', 1291, 350, 'left'),
       plat('Right platform', 1309, 'right'),
       pan('Right bed side', W - 36, 450, 'right', { dbl: 100, band: 'all', cutFrom: 'Right platform' }),
-      { kind: 'panel', name: 'Headboard', facing: 'front', x: 0, y: 0, z: Z + Lz, w: W, h: 1200, layers: 2, dbl: 0, band: 'all', note: 'round the top corners in the workshop' }
+      { kind: 'panel', name: 'Headboard', facing: 'front', x: 0, y: 0, z: Z + Lz, w: W, h: 1200, layers: 2, dbl: 0, band: 'all', note: 'round the top corners in the workshop' },
+      // the curved footboard is a workshop job (plan 9d): its two 18 mm skins stand here so the mattress is held and
+      // measured; its 60 mm core under the deck carries the mattress's foot end
+      { kind: 'panel', name: 'Footboard (workshop)', facing: 'front', x: 0, y: 0, z: 0, w: W, h: 450, layers: 2, dbl: 0, band: 'none', skip: true, note: 'curved footboard made in the workshop: outside R96, inside R60, kerfed skins (see the plan)' },
+      // Ghana queen 72 x 75 in, about 8 in thick, R30 corners, on the deck, centred inside the rims and the footboard
+      { kind: 'contents', name: 'Mattress', unit: 'in', x: 49, y: 350, z: 48, w: 72, d: 75, h: 8, radius: 30, clear: 20, open: 'none', cornerR: 60, corners: 'front', note: 'Ghana queen' }
     ] };
   }
   function boxOnly() {
@@ -290,7 +368,8 @@
   var STARTERS = { bed: bed, box: boxOnly };
 
   function blank(kind, i) {
-    var n = { box: 'Box', grid: 'Grid', deck: 'Deck', panel: 'Panel' }[kind] + ' ' + i;
+    var n = { box: 'Box', grid: 'Grid', deck: 'Deck', panel: 'Panel', contents: 'Contents' }[kind] + ' ' + i;
+    if (kind === 'contents') return { kind: 'contents', name: n, unit: 'mm', x: 0, y: 0, z: 0, w: 600, d: 400, h: 400, radius: 0, clear: 20, open: 'front', cornerR: 0, corners: 'front', note: '' };
     if (kind === 'box') return { kind: 'box', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 900, h: 720, d: 450, base: 'grid', baseH: 100, cross: 3, bays: 1, shelves: 1, drawers: 0, fronts: 'inset', back: 'thin', note: '' };
     if (kind === 'grid') return { kind: 'grid', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 1200, h: 100, d: 450, cross: 4, ends: true, note: '' };
     if (kind === 'deck') return { kind: 'deck', name: n, facing: 'front', x: 0, y: 100, z: 0, w: 1200, d: 450, band: 'none', note: '' };

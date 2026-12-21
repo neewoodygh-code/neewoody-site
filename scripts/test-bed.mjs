@@ -1,4 +1,4 @@
-// Cabinets and Furniture, steps 1 and 2 (plan section 9c): the owner's laminate bed with drawers (2026-12-21) built from
+// Cabinets and Furniture, steps 1 to 3 (plan section 9c): the owner's laminate bed with drawers (2026-12-21) built from
 // blocks by js/smart/furniture.js must give HIS cut list part for part (his green sheet, cm turned into mm) plus the
 // middle he described (backers, supports, grid, top), with no parts running into each other.
 // The curved footboard is a workshop job and is not in the generator.
@@ -87,6 +87,17 @@ const umOk = has('Drawer Box Front', 190, 895, 4) && has('Drawer Box Back', 179,
 const plat = ru.boxes.find(b => b.name === 'Bottom (Left platform)'), dbot = ru.boxes.filter(b => b.name === 'Drawer Bottom, raised (Left platform)');
 const clear = Math.min(...dbot.map(b => b.y)) - (plat.y + plat.h);
 if (!umOk || clear < 27.5) { failed++; console.log('FAIL undermount option (floor clearance ' + clear + ')'); } else console.log('undermount option: boxes 895 / 859 inside, 550 runners, ' + clear + ' floor to drawer bottom, no clashes');
+
+// step 3, the contents rule: the Ghana queen mattress (72 x 75 in = 1829 x 1905, R30 corners) inside the rims and
+// between the footboard's skins (made in the workshop, left out of the cut list) and the headboard: 1855 x 1930,
+// play 26 across and 25 along; the footboard's R60 inside corners clear (R72 is the most that would)
+const m = r.contents.find(c => c.name === 'Mattress');
+const mOk = m && m.inside[0] === 1855 && m.inside[1] === 1930 && m.play[0] === 26 && m.play[1] === 25 && m.rmax === 72 && m.fits;
+if (!mOk) { failed++; console.log('FAIL mattress ' + JSON.stringify(m)); } else console.log('mattress 1829 x 1905: inside 1855 x 1930, play 26 / 25, R60 corners clear (max R72)');
+if (r.parts.some(p => /Footboard/.test(p.name))) { failed++; console.log('FAIL the workshop footboard is in the cut list'); } else console.log('workshop footboard drawn and checked, not in the cut list');
+const tooLong = F.STARTERS.bed(); tooLong.blocks.find(b => b.kind === 'contents').d = 78;
+const rl = F.build({ type: 'furniture', shop: { thick: 18 }, blocks: tooLong.blocks });
+if (!rl.warnings.some(w => /runs into Headboard/.test(w)) || !rl.warnings.some(w => /-51 mm of play front to back/.test(w))) { failed++; console.log('FAIL a 78 in mattress is not flagged'); } else console.log('a 72 x 78 mattress is flagged: runs into the headboard, -51 mm play');
 
 console.log(failed ? '\n' + failed + ' FAILED' : '\nALL PASS');
 process.exit(failed ? 1 : 0);

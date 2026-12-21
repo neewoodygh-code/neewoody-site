@@ -163,7 +163,9 @@
   }
 
   // ───────────────────────── render ─────────────────────────
-  var COL = { carcass: 0xe9dfcf, frame: 0x8a7a66, shelf: 0xd8ccb8, drawer: 0xcbb89c, front: 0x6b4a33, door: 0x6b4a33, panel: 0xddd2bf, hw: 0x9a9a9a };
+  var COL = { carcass: 0xe9dfcf, frame: 0x8a7a66, shelf: 0xd8ccb8, drawer: 0xcbb89c, front: 0x6b4a33, door: 0x6b4a33, panel: 0xddd2bf, hw: 0x9a9a9a, contents: 0x9fb3c4 };
+  // contents (a mattress, a TV) are drawn see-through: they show what must fit and are never cut
+  function solid(b) { return b.kind === 'contents' ? .25 : 1; }
   function scene(boxes, opt) {
     var sc = new THREE.Scene();
     sc.background = new THREE.Color(0xefe9df);
@@ -173,7 +175,7 @@
     var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
     boxes.forEach(function (b) {
       var col = COL[b.kind] || COL[b.tag] || 0xdddddd;
-      var mat = new THREE.MeshStandardMaterial({ color: col, roughness: .85, metalness: b.tag === 'hw' ? .6 : 0, transparent: true });
+      var mat = new THREE.MeshStandardMaterial({ color: col, roughness: .85, metalness: b.tag === 'hw' ? .6 : 0, transparent: true, opacity: solid(b) });
       var m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), mat);
       // model z grows toward the back; three.js looks down -z, so flip it
       m.position.set(b.x + b.w / 2, b.y + b.h / 2, -(b.z + b.d / 2));
@@ -211,7 +213,7 @@
     s.group.children.forEach(function (m) {
       if (m.userData.box.kind !== 'door') return;
       m.visible = mode !== 'hide';
-      m.material.opacity = mode === 'ghost' ? .08 : 1;
+      m.material.opacity = mode === 'ghost' ? .08 : solid(m.userData.box);
       m.children[0].material.opacity = mode === 'ghost' ? .35 : .55;
     });
   }

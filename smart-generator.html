@@ -414,11 +414,13 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
                 <button type="button" class="mini" data-fadd="grid">Add a grid</button>
                 <button type="button" class="mini" data-fadd="deck">Add a deck</button>
                 <button type="button" class="mini" data-fadd="panel">Add a panel</button>
+                <button type="button" class="mini" data-fadd="contents">Add contents (mattress, TV…)</button>
               </div>
               <details class="how"><summary>How blocks work</summary><p class="hint">Everything is built from four blocks. A <b>box</b> is a carcass: sides to the floor, the top over the sides, the bottom between the sides, dividers between the bottom and the top. With a base grid, two long rails sit between the sides and cross rails between them, and the bottom sits on the grid. A <b>grid</b> is a frame of two long rails with cross rails between them, at both ends or only inside. A <b>deck</b> is one board laid flat. A <b>panel</b> is a board standing up, with up to three layers, and can have a doubling strip glued behind its top edge. <b>Facing</b> is the way a block's front looks: a box's front is where its bays open. <b>Position</b> is the corner of the block nearest the left, the floor and the front, in mm; "Takes up" shows its size from above. Parts that run into each other are flagged. <b>Drawers</b>: give a box drawers a bay; fronts are inset (inside the opening, flush with the box) or over the box face, and the runner is the longest side-mount length that fits the depth. <b>Cut-outs</b>: a panel fixed to the front of a box can take that box's openings: they are routed through after fixing with a flush-trim bit following the box, and the drawer fronts move forward to sit flush in the panel. The machine shop still cuts the whole panel. Curves and rounded corners are done in the workshop: write them in the block's note and they print with its parts.</p></details>
             </div>
           </div>
           <div class="work-side">
+            <div id="fInfo" class="card" hidden aria-live="polite"></div>
             <div class="slot3d" data-size="small"></div>
             <div class="warnbox"></div>
           </div>
@@ -590,10 +592,10 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 document.getElementById('footer-year').textContent = new Date().getFullYear();
 </script>
 <script src="js/smart/engine.js?v=20261221b"></script>
-<script src="js/smart/furniture.js?v=20261221d"></script>
+<script src="js/smart/furniture.js?v=20261221e"></script>
 <script src="js/smart/price.js?v=20261221"></script>
 <script src="js/pricing-handoff.js?v=20261123"></script>
-<script src="js/cutlist-3d.js?v=20261129"></script>
+<script src="js/cutlist-3d.js?v=20261221"></script>
 <script>
 (function () {
   'use strict';
@@ -716,9 +718,12 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     last = { spec: sp, r: r, kit: kit, fur: fur };
     $('doPack').textContent = kit ? 'Assembly pack, unit by unit' : 'Assembly pack, step by step';
     var w = (kit ? kNotes(sp) : []).concat(r.warnings).map(esc).concat(r.clashes.map(function (c) { return 'Parts run into each other: ' + esc(c); }));
-    setWarns(w.length ? '<div class="warns' + (r.clashes.length ? '' : ' ok') + '"><b>' + (r.clashes.length ? 'Check these:' : 'No clashes found. Notes to check:') + '</b><ul><li>' + w.join('</li><li>') + '</li></ul></div>'
-      : '<div class="warns ok">No clashes found: every part fits without running into another. Still check the sizes yourself.</div>', r.clashes.length > 0);
+    // contents that do not fit (step 3) count as a problem, like a clash
+    var badFit = (r.contents || []).some(function (c) { return !c.fits || c.play[0] < 0 || c.play[1] < 0; }), hard = r.clashes.length > 0 || badFit;
+    setWarns(w.length ? '<div class="warns' + (hard ? '' : ' ok') + '"><b>' + (hard ? 'Check these:' : 'No clashes found. Notes to check:') + '</b><ul><li>' + w.join('</li><li>') + '</li></ul></div>'
+      : '<div class="warns ok">No clashes found: every part fits without running into another. Still check the sizes yourself.</div>', hard);
     drawList(r.parts, sp.shop, kit);
+    if (fur) fShowContents(r.contents || []);
     if (kit) {
       var hk = Object.keys(r.hardware || {});
       $('hw').innerHTML = hk.length ? '<h3>Hardware and bought items (not on the cut list)</h3><ul>' + hk.map(function (k) { return '<li>' + esc(buyAs(k, r.hardware[k], r).label) + '</li>'; }).join('') + '</ul>' : '';
@@ -1823,7 +1828,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
    * Curves, rounded corners and routed openings stay workshop jobs (owner 2026-12-21): they go in a block's note. */
   var FOK = !!window.SmartFurniture, FKEY = 'nwd-smart-furniture', FS = null;
   var FGROUPS = { carcass: 'Boxes', shelf: 'Shelves', drawer: 'Drawers', frame: 'Grids and base rails', deck: 'Decks', panel: 'Panels', back: 'Backs' };
-  var FKIND = { box: 'Box', grid: 'Grid', deck: 'Deck', panel: 'Panel' };
+  var FKIND = { box: 'Box', grid: 'Grid', deck: 'Deck', panel: 'Panel', contents: 'Contents' };
+  var FKINDS = [['box', 'Box'], ['grid', 'Grid'], ['deck', 'Deck'], ['panel', 'Panel'], ['contents', 'Contents (what must fit)']];
   var FFACE = [['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']];
   function fCons() { return { thick: num('f-thick', 18), backThick: num('f-bthick', 3), gap: num('f-gap', 2), runGap: num('f-rungap', 27), runner: $('f-runner').value === 'under' ? 'under' : 'side' }; }
   function fStarter(k) {
@@ -1849,13 +1855,15 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (!sp.blocks.length) return ['Nothing to build yet: use a starter or add a block.'];
     sp.blocks.forEach(function (b, i) {
       var nm = b.name || 'Block ' + (i + 1), need = b.kind === 'deck' ? ['w', 'd'] : b.kind === 'panel' ? ['w', 'h'] : ['w', 'h', 'd'];
-      need.forEach(function (k) { if (!(parseFloat(b[k]) > 0)) bad.push(nm + ': enter its ' + { w: 'length', h: 'height', d: k === 'd' && b.kind === 'grid' ? 'width' : 'depth' }[k] + '.'); });
+      var word = b.kind === 'contents' ? { w: 'size across', h: 'thickness', d: 'size front to back' } : { w: 'length', h: 'height', d: b.kind === 'grid' ? 'width' : 'depth' };
+      need.forEach(function (k) { if (!(parseFloat(b[k]) > 0)) bad.push(nm + ': enter its ' + word[k] + '.'); });
       if (!String(b.name || '').trim()) bad.push('Block ' + (i + 1) + ' needs a name.');
     });
     return bad;
   }
   function fSize(b) {
     var fp = SmartFurniture.footprint(b, FS.cons), t = FS.cons.thick || 18;
+    if (b.kind === 'contents') { var k = b.unit === 'mm' ? 1 : 25.4; return Math.round((+b.w || 0) * k) + ' × ' + Math.round((+b.d || 0) * k) + ' × ' + Math.round((+b.h || 0) * k) + ' mm (across × front to back × thick)'; }
     var ht = b.kind === 'deck' ? t : b.kind === 'grid' ? +b.h || 0 : +b.h || 0;
     return 'Takes up ' + Math.round(fp[0]) + ' across × ' + Math.round(fp[1]) + ' front to back × ' + Math.round(ht) + ' high';
   }
@@ -1865,14 +1873,27 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     else ctl = '<input id="' + id + '" data-fi="' + i + '" data-fk="' + k + '" type="' + (type || 'number') + '"' + (type ? '' : ' inputmode="numeric"') + ' value="' + esc(val == null ? '' : val) + '">';
     return '<div class="f' + (cls ? ' ' + cls : '') + '"><label for="' + id + '">' + label + '</label>' + ctl + '</div>';
   }
+  // CONTENTS (step 3): what must fit inside. Not cut; the generator measures the space round it (see furniture.js)
+  function fContentsHtml(b, i) {
+    var u = b.unit === 'mm' ? 'mm' : 'in';
+    return fF(i, 'unit', 'Sizes in', u, [['in', 'Inches'], ['mm', 'mm']]) + fF(i, 'w', 'Across (' + u + ')', b.w) + fF(i, 'd', 'Front to back (' + u + ')', b.d) +
+      fF(i, 'h', 'Thickness (' + u + ')', b.h) + fF(i, 'radius', 'Its corners (radius, mm)', b.radius || 0) + fF(i, 'clear', 'Play wanted (mm, both sides)', b.clear == null ? 20 : b.clear) +
+      fF(i, 'x', 'From the left', b.x) + fF(i, 'y', 'Sits at (from the floor)', b.y) + fF(i, 'z', 'From the front', b.z) +
+      fF(i, 'open', 'Side left open', b.open || 'none', [['none', 'None, closed all round'], ['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']]) +
+      fF(i, 'cornerR', 'Rounded inside corners round it (radius, 0 = square)', b.cornerR || 0, null, 'wide') +
+      (+b.cornerR > 0 ? fF(i, 'corners', 'Which corners', b.corners || 'front', [['front', 'The two front ones'], ['all', 'All four']]) : '');
+  }
   function fBlockHtml(b, i) {
     var L = esc((i + 1) + '. ' + (b.name || FKIND[b.kind])), n = FS.blocks.length;
     var h = '<div class="ku" role="group" aria-label="' + L + '"><div class="ku-bar"><b>' + L + '</b><span class="ku-btns">' +
       '<button type="button" class="mini" data-fmv="' + i + ':-1" aria-label="Move ' + L + ' up"' + (i ? '' : ' disabled') + '>&uarr;</button>' +
       '<button type="button" class="mini" data-fmv="' + i + ':1" aria-label="Move ' + L + ' down"' + (i < n - 1 ? '' : ' disabled') + '>&darr;</button>' +
       '<button type="button" class="mini" data-fdel="' + i + '" aria-label="Remove ' + L + '">&times;</button></span></div>' +
-      '<div class="ku-det">' + fF(i, 'kind', 'Block', b.kind, [['box', 'Box'], ['grid', 'Grid'], ['deck', 'Deck'], ['panel', 'Panel']]) +
-      fF(i, 'name', 'Name', b.name, null, 'wide', 'text') + fF(i, 'facing', 'Front faces', b.facing || 'front', FFACE) +
+      '<div class="ku-det">' + fF(i, 'kind', 'Block', b.kind, FKINDS) + fF(i, 'name', 'Name', b.name, null, 'wide', 'text');
+    if (b.kind === 'contents') return h + fContentsHtml(b, i) + fF(i, 'note', 'Note', b.note, null, 'full', 'text') + '</div>' +
+      '<p class="hint" data-fsz="' + i + '" style="margin:.4rem 0 0">' + esc(fSize(b)) + '</p>' +
+      '<div class="acts" style="margin-top:.4rem"><button type="button" class="mini" data-fcopy="' + i + '">Copy</button></div></div>';
+    h += fF(i, 'facing', 'Front faces', b.facing || 'front', FFACE) +
       (b.kind === 'deck' ? fF(i, 'w', 'Across (mm)', b.w) + fF(i, 'd', 'Front to back (mm)', b.d)
         : fF(i, 'w', 'Length (mm)', b.w) + fF(i, 'h', b.kind === 'grid' ? 'Rail height (mm)' : 'Height (mm)', b.h) + (b.kind === 'panel' ? '' : fF(i, 'd', b.kind === 'grid' ? 'Width (mm)' : 'Depth (mm)', b.d))) +
       fF(i, 'x', 'From the left', b.x) + fF(i, 'y', 'From the floor', b.y) + fF(i, 'z', 'From the front', b.z);
@@ -1886,7 +1907,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (b.kind === 'panel') h += fF(i, 'layers', 'Layers', b.layers || 1, [[1, '1'], [2, '2'], [3, '3']]) + fF(i, 'dbl', 'Doubled top (mm, 0 = none)', b.dbl || 0) +
       fF(i, 'band', 'Edge band', b.band || 'all', [['all', 'All round'], ['top', 'Top edge'], ['none', 'None (hidden)']]) +
       fF(i, 'cutFrom', 'Cut-outs from the box behind', b.cutFrom || '', fBoxOpts(b.cutFrom), 'wide');
-    h += fF(i, 'note', 'Workshop note (curves, routed openings…)', b.note, null, 'full', 'text') + '</div>' +
+    h += fF(i, 'skip', 'Cut list', b.skip ? 'skip' : '', [['', 'Cut it'], ['skip', 'Leave out: made in the workshop or bought']], 'wide') +
+      fF(i, 'note', 'Workshop note (curves, routed openings…)', b.note, null, 'full', 'text') + '</div>' +
       '<p class="hint" data-fsz="' + i + '" style="margin:.4rem 0 0">' + esc(fSize(b)) + '</p>' +
       '<div class="acts" style="margin-top:.4rem"><button type="button" class="mini" data-fcopy="' + i + '">Copy</button><button type="button" class="mini" data-fmirror="' + i + '">Copy, mirrored left to right</button></div></div>';
     return h;
@@ -1897,12 +1919,24 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (cur && !o.some(function (x) { return x[0] === cur; })) o.push([cur, cur + ' (not found)']);
     return o;
   }
+  function fShowContents(list) {
+    var box = $('fInfo'); if (!box) return;
+    box.hidden = !list.length;
+    box.innerHTML = list.length ? '<h2>What must fit</h2>' + list.map(function (c) {
+      var t = '<p style="margin:.4rem 0 0"><b>' + esc(c.name) + '</b> ' + c.size[0] + ' × ' + c.size[1] + ' mm';
+      if (c.inside[0] != null || c.inside[1] != null) t += '<br>Inside: ' + (c.inside[0] != null ? c.inside[0] : 'open') + ' × ' + (c.inside[1] != null ? c.inside[1] : 'open') + ' mm';
+      if (c.play[0] != null || c.play[1] != null) t += '<br>Play: ' + (c.play[0] != null ? c.play[0] + ' across' : '') + (c.play[0] != null && c.play[1] != null ? ', ' : '') + (c.play[1] != null ? c.play[1] + ' front to back' : '') + ' (wanted ' + c.clear + ')';
+      if (c.inside[2] != null) t += '<br>Height over it: ' + c.inside[2] + ' mm';
+      if (c.cornerR && c.rmax != null) t += '<br>Rounded corners R' + c.cornerR + (c.cornerR <= c.rmax ? ' clear it (up to R' + c.rmax + ' would)' : ': too round, R' + c.rmax + ' at most');
+      return t + '</p>';
+    }).join('') : '';
+  }
   function fDraw() {
     $('fName').textContent = FS.blocks.length ? FS.name + ': ' + FS.blocks.length + ' block' + (FS.blocks.length > 1 ? 's' : '') + '.' : '';
     $('fBlocks').innerHTML = FS.blocks.length ? FS.blocks.map(fBlockHtml).join('') : '<p class="hint">No blocks yet. Add one below or use a starter.</p>';
   }
   function fUniq(base) { var n = base, k = 2; while (FS.blocks.some(function (b) { return b.name === n; })) n = base + ' ' + k++; return n; }
-  var NUMK = ['x', 'y', 'z', 'w', 'h', 'd', 'baseH', 'cross', 'bays', 'shelves', 'drawers', 'layers', 'dbl'];
+  var NUMK = ['x', 'y', 'z', 'w', 'h', 'd', 'baseH', 'cross', 'bays', 'shelves', 'drawers', 'layers', 'dbl', 'radius', 'clear', 'cornerR'];
   // remember a name before it is typed over, so panels that point at it can follow the new name
   $('fBlocks').addEventListener('focusin', function (e) { if (e.target.dataset.fk === 'name') e.target.dataset.was = e.target.value; });
   function fOnInput(e) {
@@ -1913,8 +1947,15 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       var nb = SmartFurniture.blank(v, i + 1); ['name', 'x', 'y', 'z', 'facing', 'note'].forEach(function (q) { nb[q] = b[q]; });
       FS.blocks[i] = nb; fDraw(); fSave(); run(); return;
     }
+    // contents sizes follow a change of unit (72 in becomes 1829 mm, not 72 mm)
+    if (k === 'unit' && v !== (b.unit === 'mm' ? 'mm' : 'in')) ['w', 'd', 'h'].forEach(function (q) {
+      if (+b[q] > 0) b[q] = v === 'mm' ? Math.round(b[q] * 25.4) : Math.round(b[q] / 25.4 * 10) / 10;
+    });
     b[k] = NUMK.indexOf(k) >= 0 ? (v === '' ? '' : parseFloat(v)) : v;
     if (k === 'ends') b.ends = v !== 'no';
+    if (k === 'skip') b.skip = v === 'skip';
+    // fields whose labels or neighbours change: redraw the list (selects only, so typing is never interrupted)
+    if ((k === 'unit' || (k === 'cornerR' && !$('fb' + i + '-corners') === (+v > 0))) ) { fSave(); fDraw(); run(); var fe = $('fb' + i + '-' + k); if (fe) fe.focus(); return; }
     if (k === 'base') { if (v === 'grid' && !(b.baseH > 0)) b.baseH = 100; if (v === 'grid' && !(b.cross >= 0)) b.cross = 3; FS.blocks[i] = b; fDraw(); }
     // the Drawer fronts field appears and goes with the drawers: redraw only then, and keep the cursor in the box
     if (k === 'drawers' && !$('fb' + i + '-fronts') === (b.drawers > 0)) { fSave(); fDraw(); run(); var el = $('fb' + i + '-drawers'); if (el) el.focus(); return; }
