@@ -987,7 +987,7 @@ body.has-price-bar { padding-bottom: 4.2rem; }
 <script src="js/tool-settings.js?v=20261124"></script>
 <script>document.getElementById('footer-year').textContent = new Date().getFullYear();</script>
 
-<script src="js/smart/price.js?v=20261127"></script>
+<script src="js/smart/price.js?v=20261221"></script>
 <script src="js/pricing-handoff.js?v=20261123"></script>
 <script src="js/cutlist-3d.js?v=20261129"></script>
 <script>
@@ -1710,10 +1710,35 @@ function rerenderEbSheet(){
     tmp.innerHTML=buildEbSheet(ebLastParts);
     host.replaceWith(tmp.firstChild);
   }
+  var cc=document.getElementById('cut-card');   // doubling changes how many pieces are cut
+  if(cc && ebLastParts.length){ var t2=document.createElement('div'); t2.innerHTML=cutListHtml(ebLastParts); cc.replaceWith(t2.firstChild); }
   if(window.WardrobePrice) refreshPriceCard();   // banding changed: the edge band price follows
 }
 
 function ebKey(p){ return p.tag+'_'+p.w+'x'+p.d; }
+// A doubled part (3 ticks on any edge) is two boards glued into one: the machine shop cuts 2 singles for every
+// double, so the Edge Band Sheet, the Cut List and the board count use the doubled quantity (owner 2026-12-21).
+// The parts list stays in finished parts; the banding is per finished part (the pair is banded once, after gluing).
+function ebDbl(p){ var e=ebState[ebKey(p)]; return !!e&&(e.t===2||e.r===2||e.b===2||e.l===2); }
+function cutQty(p){ return p.qty*(ebDbl(p)?2:1); }
+// Cut list rows (same size, any part type) with doubled parts counted as singles.
+function cutListHtml(parts){
+  var TL={carcass:'CARCASS',frame:'SUBFRAME',door:'DOOR',drawer:'DRAWER',shelf:'SHELF',panel:'END PANEL'};
+  var cm={}, list=[];
+  parts.forEach(function(p){
+    var k=p.w+'x'+p.d;
+    if(!cm[k]){ cm[k]={w:p.w,d:p.d,qty:0,dbl:0,names:[],tag:p.tag}; list.push(cm[k]); }
+    cm[k].qty+=cutQty(p); if(ebDbl(p)) cm[k].dbl+=cutQty(p);
+    if(cm[k].names.indexOf(p.name)===-1) cm[k].names.push(p.name);
+  });
+  list.sort(function(a,b){return b.w*b.d-a.w*a.d;});
+  var total=list.reduce(function(s,c){return s+c.qty;},0);
+  var ch='<div class="rcard pgbreak" id="cut-card"><div class="rcard-hdr"><div class="rcard-title">Cut List</div><div class="rcard-badge">'+total+' cuts · '+list.length+' unique sizes</div></div>';
+  list.forEach(function(c){
+    ch+='<div class="cut-row"><div class="cut-badge">'+c.qty+'</div><div class="cut-info"><div class="cut-dims">'+c.w+' × '+c.d+'</div><div class="cut-names">'+c.names.slice(0,3).join(' · ')+(c.dbl?' · <b>'+c.dbl+' doubled (glue in pairs)</b>':'')+'</div></div><div class="cut-cat">'+(TL[c.tag]||c.tag)+'</div></div>';
+  });
+  return ch+'</div>';
+}
 
 // Rules are written for a part whose front edge (p.w) is the longer size. When the front is the shorter one
 // (a narrow section: a 372 shelf 550 deep) the marks turn a quarter so the band stays on the front (owner 2026-11-29).
@@ -1804,7 +1829,7 @@ function buildEbSheet(parts){
   unique.forEach(function(u){
     var k=u.key,p=u.part;
     var eb=ebState[k]||{t:0,r:0,b:0,l:0,gflip:false};
-    var qty=parts.filter(function(x){return ebKey(x)===k;}).reduce(function(s,x){return s+x.qty;},0);
+    var qty=parts.filter(function(x){return ebKey(x)===k;}).reduce(function(s,x){return s+cutQty(x);},0);
     var nm=p.name.replace(/\s*\(Sec\s*\d+\)/g,'');
     var ticks='';
     ['t','b','l','r'].forEach(function(s){ if(eb[s]) ticks+=ebTicks(s, eb[s]===2?3:1); });
@@ -1843,7 +1868,6 @@ function generate(){
   var parts=r.parts,cutList=r.cutList;
   var TL={carcass:'CARCASS',frame:'SUBFRAME',door:'DOOR',drawer:'DRAWER',shelf:'SHELF',panel:'END PANEL'};
   var totalPcs=parts.reduce(function(s,p){return s+p.qty;},0);
-  var totalCuts=cutList.reduce(function(s,c){return s+c.qty;},0);
   var tagOrder=['carcass','frame','shelf','drawer','door','panel'];
   var sorted=parts.slice().sort(function(a,b){return tagOrder.indexOf(a.tag)-tagOrder.indexOf(b.tag);});
 
@@ -1864,11 +1888,7 @@ function generate(){
   ph+='</tbody></table></div>';
 
   // Cut list
-  var ch='<div class="rcard pgbreak"><div class="rcard-hdr"><div class="rcard-title">Cut List</div><div class="rcard-badge">'+totalCuts+' cuts · '+cutList.length+' unique sizes</div></div>';
-  cutList.forEach(function(c){
-    ch+='<div class="cut-row"><div class="cut-badge">'+c.qty+'</div><div class="cut-info"><div class="cut-dims">'+c.w+' × '+c.d+'</div><div class="cut-names">'+c.names.slice(0,3).join(' · ')+'</div></div><div class="cut-cat">'+(TL[c.tag]||c.tag)+'</div></div>';
-  });
-  ch+='</div>';
+  var ch=cutListHtml(parts);
 
   // Zone summary
   var zs='<div class="rcard pgbreak"><div class="rcard-hdr"><div class="rcard-title">Zone Summary</div></div>';
@@ -1888,7 +1908,7 @@ function generate(){
   var mh='<div class="rcard"><div class="rcard-hdr"><div class="rcard-title">Material Summary</div></div>';
   mh+='<div class="stat-grid">';
   mh+='<div class="stat-cell"><div class="stat-val">'+r.sqm+'</div><div class="stat-lbl">m² Net Area</div><div class="stat-sub">excl. waste</div></div>';
-  mh+='<div class="stat-cell"><div class="stat-val">'+r.sheets+'</div><div class="stat-lbl">Sheets 2440×1220</div><div class="stat-sub">+15% waste</div></div>';
+  mh+='<div class="stat-cell"><div class="stat-val">'+Math.ceil(parts.reduce(function(t,p){return t+p.w*p.d*cutQty(p);},0)/(2440*1220)*1.15)+'</div><div class="stat-lbl">Sheets 2440×1220</div><div class="stat-sub">+15% waste</div></div>';
   mh+='<div class="stat-cell"><div class="stat-val">'+r.eb+'m</div><div class="stat-lbl">Edgebanding</div><div class="stat-sub">linear metres</div></div>';
   mh+='<div class="stat-cell"><div class="stat-val">'+r.openW+'</div><div class="stat-lbl">Opening Width</div><div class="stat-sub">mm per section</div></div>';
   mh+='</div>';
@@ -1962,7 +1982,7 @@ var priceDoorHandle=60;
 function priceInput(r){
   return r.parts.map(function(p){
     var k=ebKey(p), e=ebState[k]||ebDefault(p.tag,p.name,p);
-    return {name:p.name, tag:p.tag, L:Math.max(p.w,p.d), W:Math.min(p.w,p.d), qty:p.qty, eb:{t:e.t?1:0,r:e.r?1:0,b:e.b?1:0,l:e.l?1:0}};
+    return {name:p.name, tag:p.tag, L:Math.max(p.w,p.d), W:Math.min(p.w,p.d), qty:p.qty, dbl:(e.t===2||e.r===2||e.b===2||e.l===2), eb:{t:e.t?1:0,r:e.r?1:0,b:e.b?1:0,l:e.l?1:0}};
   });
 }
 function priceOf(r){

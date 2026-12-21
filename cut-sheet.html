@@ -374,6 +374,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 .eb-edge:hover{fill:rgba(200,146,42,.22)}
 .eb-grain{cursor:pointer;fill:transparent}
 .eb-grain:hover{fill:rgba(31,47,88,.05)}
+.eb-dbl{display:block;font-weight:400}
 .eb-part-name{font-size:.62rem;color:var(--clr-mid,#4b463c);text-align:center;line-height:1.2;max-width:112px;font-weight:600}
 .eb-part-code{font-size:.55rem;color:var(--clr-muted);font-family:var(--mono)}
 .sheet-empty{padding:3rem 1rem;text-align:center;color:var(--clr-muted);font-size:.9rem}
@@ -559,7 +560,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
         <ol>
           <li><b>Set your board</b> — the colour code (e.g. <i>18mm Oak Melamine</i>), thickness and board size. This is what the shop cuts from.</li>
           <li><b>Add your parts</b> — name, width, length, quantity. <b>Length is the grain direction</b> (shows on the right of each box); width shows on the bottom.</li>
-          <li><b>Mark edge banding</b> on the sheet — tap an edge once to band it (1 tick), twice to double the board then band (3 ticks), again to clear. Tap the middle of a box to flip the grain.</li>
+          <li><b>Mark edge banding</b> on the sheet — tap an edge once to band it (1 tick), twice to double the board then band (3 ticks), again to clear. Type how many finished parts you need: a doubled part prints as 2 singles each, and the board count follows. Tap the middle of a box to flip the grain.</li>
           <li><b>Different colours?</b> Put a different code in a row's <i>Board</i> column — each colour prints on its own page.</li>
           <li><b>Print / Save PDF</b> — every page carries your logo and number. Hand it to the cutting shop.</li>
           <li><b>Save it under a project</b> — a project is a home or client; each can hold several cut lists (a wardrobe, a kitchen, a TV unit). Name the project and the cut list, press <b>Save cut list</b>, and switch between a project's lists with the chips. Browse everything under <b>My projects</b>. Names stay off the printed sheet unless you tick "Show project &amp; list name".</li>
@@ -1500,8 +1501,8 @@ function listStats(data){
       var e=eb[p.id]||{}; var gflip=!!e.gflip;
       var vlen=gflip?p.W:p.L, hlen=gflip?p.L:p.W;
       bandMM += ((e.t?hlen:0)+(e.b?hlen:0)+(e.l?vlen:0)+(e.r?vlen:0))*p.qty;
-      pieces += p.qty; rows++;
-      for(var i=0;i<p.qty;i++) items.push({len:vlen,wid:hlen});
+      pieces += cutN(p,e); rows++;
+      for(var i=0;i<cutN(p,e);i++) items.push({len:vlen,wid:hlen});
     });
     var nb=packBoards(items,BL,BW,kerf,allowRot).count; boards += nb; boardCost += nb*sheetPrice(c,pu);
   });
@@ -1617,6 +1618,11 @@ function mergeGroups(){
   });
   return out.filter(function(g){ return g.length>1; });
 }
+// A doubled part (3 ticks on any edge) is two boards glued into one: the machine shop cuts 2 singles
+// for every double, so the sheet, the piece count and the board count use the doubled quantity (owner 2026-12-21).
+// The banding is per finished part: the pair is banded once, after gluing.
+function isDbl(e){ e=e||{}; return e.t===2||e.r===2||e.b===2||e.l===2; }
+function cutN(p,e){ return p.qty*(isDbl(e)?2:1); }
 function bandWords(e){
   var n=['t','r','b','l'].filter(function(s){return e[s];}).length, d=['t','r','b','l'].some(function(s){return e[s]===2;});
   return n ? (n===4?'banded all round':n+' edge'+(n>1?'s':'')+' banded')+(d?', doubled':'') : 'no banding';
@@ -1758,7 +1764,7 @@ function renderQuickGrid(){
 function updateQgMeta(){
   var codeEl=document.getElementById('qgCode'); if(codeEl){ var c=(U.code||'').trim(); codeEl.textContent = c?('Board: '+c):'Set board colour on the Named list tab'; }
   var cnt=document.getElementById('qgCount');
-  if(cnt){ var pcs=parts.filter(function(p){return p.L>0&&p.W>0;}).reduce(function(s,p){return s+p.qty;},0);
+  if(cnt){ var pcs=parts.filter(function(p){return p.L>0&&p.W>0;}).reduce(function(s,p){return s+cutN(p,ebState[p.id]);},0);
     var sh=qgSheetCount(); cnt.textContent=pcs+' piece'+(pcs!==1?'s':'')+' · '+sh+' sheet'+(sh!==1?'s':''); }
 }
 function clearBox(id){
@@ -1843,13 +1849,13 @@ function partBox(p, fallback){
   var svg='<svg class="eb-svg" viewBox="0 0 116 100" xmlns="http://www.w3.org/2000/svg" role="img">'+
       '<rect x="18" y="10" width="64" height="60" fill="#f5f0e8" stroke="#9a9a9a" stroke-width="1.5"/>'+
       grain+ticks+
-      '<text x="50" y="44" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="#8a6a1e">'+p.qty+'</text>'+
+      '<text x="50" y="44" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="#8a6a1e">'+cutN(p,eb)+'</text>'+
       '<text x="102" y="40" text-anchor="middle" transform="rotate(-90 102 40)" font-family="ui-monospace,monospace" font-size="9" fill="#555">'+len+'</text>'+
       '<text x="50" y="92" text-anchor="middle" font-family="ui-monospace,monospace" font-size="9" fill="#555">'+wid+'</text>'+
       ebHit(p.id,'t',18,1,64,13)+ebHit(p.id,'b',18,60,64,14)+ebHit(p.id,'l',6,10,14,60)+ebHit(p.id,'r',80,10,14,60)+
       '<rect class="eb-grain" data-id="'+p.id+'" x="22" y="16" width="56" height="42" fill="transparent"/>'+
     '</svg>';
-  return '<div class="eb-item">'+svg+'<div class="eb-part-name">'+esc((p.name&&p.name.trim())||fallback||'Part')+'</div></div>';
+  return '<div class="eb-item">'+svg+'<div class="eb-part-name">'+esc((p.name&&p.name.trim())||fallback||'Part')+(isDbl(eb)?' <span class="eb-dbl">('+cutN(p,eb)+' singles, glue in pairs: makes '+p.qty+')</span>':'')+'</div></div>';
 }
 
 // ── BOARD PACKING (guillotine shelf, first-fit-decreasing) ──
@@ -1943,8 +1949,8 @@ function renderSummary(gs){
       var eb=ebState[p.id]||{}; var gflip=!!eb.gflip;
       var vlen=gflip?p.W:p.L, hlen=gflip?p.L:p.W;
       bandMM += ((eb.t?hlen:0)+(eb.b?hlen:0)+(eb.l?vlen:0)+(eb.r?vlen:0))*p.qty;
-      net += (p.L*p.W)*p.qty;
-      for(var i=0;i<p.qty;i++) items.push({len:vlen,wid:hlen});
+      net += (p.L*p.W)*cutN(p,eb);
+      for(var i=0;i<cutN(p,eb);i++) items.push({len:vlen,wid:hlen});
     });
     var pk=packBoards(items,BL,BW,kerf,allowRot);
     var netM=net/1e6, bandM=bandMM/1000;
@@ -2001,7 +2007,7 @@ function priceJob(){
     g.parts.forEach(function(p){
       var eb=ebState[p.id]||{}, gflip=!!eb.gflip, vlen=gflip?p.W:p.L, hlen=gflip?p.L:p.W;
       bandMM += ((eb.t?hlen:0)+(eb.b?hlen:0)+(eb.l?vlen:0)+(eb.r?vlen:0))*p.qty;
-      for(var i=0;i<p.qty;i++) items.push({len:vlen,wid:hlen});
+      for(var i=0;i<cutN(p,eb);i++) items.push({len:vlen,wid:hlen});
     });
     var n=packBoards(items,BL,BW,kerf,allowRot).count;
     if(isBackCode(g.code)) lines.push({group:'Back panels', name:'Back panel, '+g.code+', '+BL+' × '+BW, qty:n, price:sheetPrice(g.code)});
@@ -2043,7 +2049,7 @@ function buildSheetTable(gs){
   var head='<div class="sheet-topbar"><span class="t">Cut Sheet'+projLbl+'</span><span style="font-family:var(--mono);font-size:.64rem;color:var(--clr-muted)">'+U.thick+'mm · board '+BL+'×'+BW+'</span></div>'+
     '<div class="sheet-legend">'+
       '<span>'+legTick+' <b>1 tick</b> = band this edge</span>'+
-      '<span>'+legDbl+' <b>3 ticks</b> = double board, then band</span>'+
+      '<span>'+legDbl+' <b>3 ticks</b> = double board, then band (the number is singles: 2 for each double)</span>'+
       '<span>'+legGrain+' <b>grain</b> runs along the length</span>'+
     '</div>';
   // Each board is its own table, so its printed header (repeated on every page) names that board only
@@ -2056,7 +2062,7 @@ function buildSheetTable(gs){
       var eb=ebState[p.id]||{}; var gflip=!!eb.gflip;
       var len=gflip?p.W:p.L, wid=gflip?p.L:p.W;
       bandMM += ((eb.t?wid:0)+(eb.b?wid:0)+(eb.l?len:0)+(eb.r?len:0))*p.qty;
-      for(var i=0;i<p.qty;i++) items.push({len:len,wid:wid});
+      for(var i=0;i<cutN(p,eb);i++) items.push({len:len,wid:wid});
     });
     var pk=packBoards(items,BL,BW,kerf,allowRot);
     var pcs=items.length;

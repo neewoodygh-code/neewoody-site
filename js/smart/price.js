@@ -5,7 +5,7 @@
  * "The more you build the more price shows": every part, edge, screw and handle is counted from the parts.
  *
  * WardrobePrice.materials(parts, opt) with parts = [{name, tag, L, W, qty, eb:{t,r,b,l}}] (L = the longer size,
- * along the grain; eb = edge banding, l/r the long edges) and opt = {doorHandle: 0|30|60|100, drawerHandle: 0|30|60|100}.
+ * along the grain; eb = edge banding, l/r the long edges; dbl = doubled part, cut as 2 singles) and opt = {doorHandle: 0|30|60|100, drawerHandle: 0|30|60|100}.
  * opt also takes railRuns (hanging rail lengths, mm) and slidingWidth (mm of sliding doors).
  * Returns {lines:[{item, qty, cost, note, group, name, unit}] (group/name/unit feed Job Pricing, js/pricing-handoff.js), total, unpriced:[], boards, bandM}.
  * Screw counts are an estimate from the joints (see SCREWS) with 10% spare, rounded up to whole boxes.
@@ -79,7 +79,7 @@
     parts.forEach(function (p) {
       var q = p.qty || 1, L = Math.max(p.L, p.W), W = Math.min(p.L, p.W), e = p.eb || {};
       if (is(p, /back panel/)) { for (var j = 0; j < q; j++) backItems.push({ L: L, W: W }); return; }  // thin back board, its own sheets
-      for (var i = 0; i < q; i++) boardItems.push({ L: L, W: W });
+      for (var i = 0; i < q * (p.dbl ? 2 : 1); i++) boardItems.push({ L: L, W: W });   // p.dbl: doubled (two boards glued into one), 2 singles a part
       bandMM += (((e.l ? 1 : 0) + (e.r ? 1 : 0)) * L + ((e.t ? 1 : 0) + (e.b ? 1 : 0)) * W) * q;
       var sc = screwsFor(p); s2 += sc[0] * q; s1 += sc[1] * q;
       if (p.tag === 'door') doors += q;
