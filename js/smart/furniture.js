@@ -27,8 +27,13 @@
 
   // gap: clearance round each drawer front (edges and between fronts); runGap: side-mount runners, box = opening - runGap
   // (the wardrobe engine's 27); drawer box sides = slot - 24 high on an 18 base, the slot's leftover split top and bottom
-  var FSHOP = { thick: 18, backThick: 3, board: [2440, 1220], gap: 2, runGap: 27 };
+  // runner: 'under' = ADD concealed undermount, 18 mm side version (owner 2026-12-21, the standard drawer system; same
+  // rules as the kitchen engine's KSHOP: inside width = opening - 49, bottom raised 11, sides 17 up so the bottom's
+  // underside clears the floor by 27.5, inside length = runner - 10, depth at least runner + 10); 'side' = side mount
+  var FSHOP = { thick: 18, backThick: 3, board: [2440, 1220], gap: 2, runGap: 27, runner: 'under',
+    umDeduct: 49, umRecess: 11, umShort: 10, umBelow: 17, umAbove: 7 };
   var RUNNERS = [600, 550, 500, 450, 400, 350, 300, 250];   // side-mount runner lengths stocked (same as the engine)
+  var UNDER = [550, 500, 450, 400, 350, 300, 250];          // ADD 18 mm undermount lengths
   var FACING = ['front', 'back', 'left', 'right'];
 
   function R(n) { return Math.round(n); }
@@ -96,9 +101,12 @@
         var g = s.gap, slotH = innerH / nd, fr = b.fronts === 'overlay' ? 'overlay' : 'inset', inP = coverT > 0;
         var zF = inP ? -coverT : fr === 'inset' ? 0 : -t, zB = inP || fr === 'overlay' ? 0 : t;   // front face, drawer box start
         if (inP && coverT > t) warn.push(nm + ': the panel in front is ' + coverT + ' mm thick and the drawer fronts ' + t + ' mm. Fill behind the fronts or the box sits back from them.');
-        var room = D - zB, runner = RUNNERS.filter(function (r) { return r <= room - 10; })[0];
-        if (!runner) { warn.push(nm + ': ' + R(room) + ' mm is too shallow for drawer runners (shortest 250).'); runner = R(room - 10); }
+        var room = D - zB, UM = s.runner !== 'side';
+        var runner = UM ? UNDER.filter(function (r) { return r + 10 <= room && r - s.umShort + 2 * t <= room; })[0] : RUNNERS.filter(function (r) { return r <= room - 10; })[0];
+        if (!runner) { warn.push(nm + ': ' + R(room) + ' mm is too shallow for drawer runners (shortest 250).'); runner = UM ? 250 : R(room - 10); }
         var bw = R(open - s.runGap), sideH = R(slotH - 24), FB = { t: 1, r: 1, b: 1, l: 1 };
+        var inW = R(open - s.umDeduct), uW = inW + 2 * t, uL = runner - s.umShort + 2 * t, uH = R(slotH - s.umBelow - s.umAbove), rec = s.umRecess;
+        if (UM && uH < 60) warn.push(nm + ': ' + nd + ' drawers in a ' + R(innerH) + ' mm bay leaves boxes ' + uH + ' mm high. Use fewer drawers.');
         if (sideH < 60) warn.push(nm + ': ' + nd + ' drawers in a ' + R(innerH) + ' mm bay leaves boxes ' + sideH + ' mm high. Use fewer drawers.');
         var ow = fr === 'overlay' && !inP ? (L - (bays + 1) * g) / bays : 0;
         for (var db = 0; db < bays; db++) {
@@ -112,6 +120,15 @@
             } else {
               var faceH = H - bh, ofh = (faceH - (nd + 1) * g) / nd;
               add('Drawer Front', 'drawer', g + db * (ow + g), bh + g + dk * (ofh + g), zF, ow, ofh, t, ['x', 'y'], FB, fnote, 'front');
+            }
+            if (UM) {
+              var ux = ox + (open - uW) / 2, uy = sy + s.umBelow;
+              add('Drawer Box Front', 'drawer', ux, uy, zB, uW, uH, t, ['x', 'y'], eb(uW, uH, 1, 2), 'full box width; inside ' + inW + ' = opening ' + R(open) + ' - ' + s.umDeduct + '; locking devices under the front corners; ' + runner + ' mm undermount runners, 18 mm side version');
+              add('Drawer Box Back', 'drawer', ux, uy + rec, zB + uL - t, uW, uH - rec, t, ['x', 'y'], eb(uW, uH - rec, 1, 2), rec + ' lower than the sides, flush at the top: the runners pass under it; hook holes 6 mm, 10 deep, 7 in from each side');
+              add('Drawer Box Side', 'drawer', ux, uy, zB + t, t, uH, uL - 2 * t, ['z', 'y'], eb(uL - 2 * t, uH, 1, 0), 'between the front and back');
+              add('Drawer Box Side', 'drawer', ux + uW - t, uy, zB + t, t, uH, uL - 2 * t, ['z', 'y'], eb(uL - 2 * t, uH, 1, 0));
+              add('Drawer Bottom, raised', 'drawer', ux + t, uy + rec, zB + t, inW, t, uL - 2 * t, ['x', 'z'], NONE, 'between the sides, ' + rec + ' up from their bottom edge; the runner runs underneath');
+              continue;
             }
             var by = sy + (slotH - sideH - t) / 2, bx = ox + (open - bw) / 2;
             add('Drawer Base', 'drawer', bx, by, zB, bw, t, runner, ['x', 'z'], NONE, 'box outside size; ' + runner + ' mm runners (side mount, pair)');
@@ -204,7 +221,7 @@
   function build(spec) {
     var s = {}, k, src = (spec && spec.shop) || {};
     for (k in FSHOP) s[k] = FSHOP[k];
-    for (k in src) if (src[k] != null && src[k] !== '') s[k] = k === 'board' ? src[k] : num(src[k], FSHOP[k]);
+    for (k in src) if (src[k] != null && src[k] !== '') s[k] = k === 'board' || k === 'runner' ? src[k] : num(src[k], FSHOP[k]);
     var boxes = [], warn = [], names = {}, byName = {}, cover = {}, built = {};
     (spec.blocks || []).forEach(function (b) {
       if (names[b.name]) warn.push('Two blocks are called "' + b.name + '". Give each its own name so the parts can be told apart.');
@@ -279,6 +296,6 @@
     return { kind: 'panel', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 1200, h: 600, layers: 1, dbl: 0, band: 'all', cutFrom: '', note: '' };
   }
 
-  var api = { FSHOP: FSHOP, RUNNERS: RUNNERS, FACING: FACING, build: build, cutList: cutList, footprint: footprint, STARTERS: STARTERS, blank: blank };
+  var api = { FSHOP: FSHOP, RUNNERS: RUNNERS, UNDER: UNDER, FACING: FACING, build: build, cutList: cutList, footprint: footprint, STARTERS: STARTERS, blank: blank };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SmartFurniture = api;
 })(typeof window !== 'undefined' ? window : this);

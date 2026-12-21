@@ -57,7 +57,7 @@ export const SPEC = {
 // 600 niche; the freestanding microwave (275 high, 374 deep) in a 400 space; the island where Amina drew it: top 1200 x 2000
 // from x 1500 and z 1600, base 800 deep centred under it, 300 overhang at the window end.
 // Trained on the owner's own cut sheets (2026-11-24): tall units on a built-in plinth with a panel on both sides
-// (scribe allowance A 45, K 75), A's lower box 1500 (microwave space 528) as on his sheet, Temax undermount runners,
+// (scribe allowance A 45, K 75), A's lower box 1500 (microwave space 528) as on his sheet, ADD undermount runners (18 mm side version; were Temax figures until 2026-12-21),
 // and the island on a frame: drawer unit 764 facing the end, B1/B2 391 deep back to back on one 18 mm back.
 export const FULL = { ...SPEC, tallTop: 2700, kshop: { runner: 'under' }, runs: [
   ...SPEC.runs.map(r => r.name !== 'Right wall, base' ? r : { ...r, units: [...r.units,

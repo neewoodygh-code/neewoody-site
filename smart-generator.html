@@ -470,7 +470,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
             <div class="row3" style="margin-top:.7rem">
               <div class="f"><label for="k-cboard">Board for the carcasses (inside)</label><input id="k-cboard" type="text" maxlength="30"></div>
               <div class="f"><label for="k-fboard">Board for doors, faces and panels</label><input id="k-fboard" type="text" maxlength="30"></div>
-              <div class="f"><label for="k-runner">Drawer runners</label><select id="k-runner"><option value="side">Side mount</option><option value="under">Undermount (concealed)</option></select></div>
+              <div class="f"><label for="k-runner">Drawer runners</label><select id="k-runner"><option value="side">Side mount</option><option value="under">Undermount, concealed (ADD, 18 mm sides)</option></select></div>
               <div class="f"><label for="k-umside">Undermount: drawer sides</label><input id="k-umside" type="number"></div>
               <div class="f"><label for="k-umded">Undermount: opening less</label><input id="k-umded" type="number"></div>
             </div>
@@ -498,9 +498,10 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
           </div>
           <div class="row2" style="margin-top:.7rem">
             <div class="f"><label for="f-gap">Drawer front gap (mm)</label><input id="f-gap" type="number" inputmode="decimal" step="0.5" value="2"></div>
-            <div class="f"><label for="f-rungap">Runner gap (mm)</label><input id="f-rungap" type="number" inputmode="numeric" value="27"></div>
+            <div class="f"><label for="f-rungap">Side-mount runner gap (mm)</label><input id="f-rungap" type="number" inputmode="numeric" value="27"></div>
           </div>
-          <p class="hint">Saved with the furniture design, so it opens the same on any device. Every part size follows the board thickness. Front gap = clearance round each drawer front and between fronts. Runner gap = opening less the drawer box width for side-mount runners (both sides together).</p>
+          <div class="f" style="margin-top:.7rem"><label for="f-runner">Drawer runners</label><select id="f-runner"><option value="under">Undermount, concealed (ADD, 18 mm sides)</option><option value="side">Side mount</option></select></div>
+          <p class="hint">Saved with the furniture design, so it opens the same on any device. Every part size follows the board thickness. Front gap = clearance round each drawer front and between fronts. Side-mount runner gap = opening less the drawer box width (both sides together). Undermount boxes follow the ADD sheet for 18 mm sides: inside width = opening less 49, bottom and back raised 11, runner = the longest that fits the depth (250 to 550). Order runners made for 18 mm sides: those for 16 mm sides will not fit.</p>
         </div>
         </div>
         <div id="wardSet" data-mode="wardrobe">
@@ -588,8 +589,8 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 })();
 document.getElementById('footer-year').textContent = new Date().getFullYear();
 </script>
-<script src="js/smart/engine.js?v=20261216"></script>
-<script src="js/smart/furniture.js?v=20261221b"></script>
+<script src="js/smart/engine.js?v=20261221"></script>
+<script src="js/smart/furniture.js?v=20261221c"></script>
 <script src="js/smart/price.js?v=20261221"></script>
 <script src="js/pricing-handoff.js?v=20261123"></script>
 <script src="js/cutlist-3d.js?v=20261129"></script>
@@ -840,7 +841,14 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     } else if (last.fur) {
       // boards, backs and edge band only: furniture has no hardware list yet (screws, runners and handles are added by hand)
       lines = PricingHandoff.fromMaterials(WardrobePrice.materials(rows, { drawerHandle: 0 }));
-      note = 'Smart Generator: ' + (sp.name || 'furniture') + '. Boards, backs, edge band, screws (estimate) and drawer runners: add handles, hinges and any timber.';
+      if (sp.shop.runner !== 'side') {
+        // undermount: price.js only knows side-mount runner prices, so the ADD runners go over unpriced, one line per length
+        lines = lines.filter(function (l) { return !/^Drawer runners/.test(l.name); });
+        var um = {};
+        r.parts.forEach(function (p) { var m = /^Drawer Box Front/.test(p.name) && String(p.note).match(/(\d+) mm undermount runners/); if (m) um[m[1]] = (um[m[1]] || 0) + p.qty; });
+        Object.keys(um).forEach(function (L) { lines.push({ group: 'Fixtures', name: 'Undermount runners ' + L + ' mm, 18 mm side version, pair', qty: um[L], price: 0 }); });
+      }
+      note = 'Smart Generator: ' + (sp.name || 'furniture') + '. Boards, backs, edge band, screws (estimate) and drawer runners (undermount runners have no price yet: fill it in). Add handles, hinges and any timber.';
     } else {
       var slide = r.parts.some(function (p) { return p.tag === 'door' && /sliding/i.test(p.name); }) ? sp.w : 0;
       var rails = (r.boxes || []).filter(function (b) { return b.hardware && b.name === 'Hanging rail'; }).map(function (b) { return Math.round(b.w); });
@@ -1769,7 +1777,15 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   // device; casual users wouldn't know"): they are kept in KS.cons, so a saved or downloaded kitchen opens with the
   // settings it was drawn with on any device. Starter examples keep the settings you have; Reset goes back to standard.
   function kCurCons() { var p = {}; Object.keys(KCONS).forEach(function (id) { p[id] = $(id).value; }); return p; }
-  function kApplyCons(c) { Object.keys(KCONS).forEach(function (id) { $(id).value = c && c[id] != null ? c[id] : KCONS[id]; }); }
+  function kApplyCons(c) {
+    // 2026-12-21: the Temax/Blum undermount figures (42 or 46 inside, bottom raised 13) gave boxes for 16 mm-side runners;
+    // the ADD 18 mm-side runners need inside = opening - 49 and the bottom raised 11, so saved designs move to those
+    if (c && String(c['k-umside'] || 18) === '18') {
+      if (c['k-umded'] != null && /^(42|46)$/.test(String(c['k-umded']))) c['k-umded'] = KCONS['k-umded'];
+      if (c['k-umrec'] != null && /^(12|13)$/.test(String(c['k-umrec']))) c['k-umrec'] = KCONS['k-umrec'];
+    }
+    Object.keys(KCONS).forEach(function (id) { $(id).value = c && c[id] != null ? c[id] : KCONS[id]; });
+  }
   function kTakeCons(sp) {   // after KS changes: use the design's own settings, or give it the ones on screen
     if (KS.cons) kApplyCons(KS.cons); else KS.cons = kCurCons();
     kSave();
@@ -1778,7 +1794,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function kInit() {
     var p = {}; try { p = JSON.parse(get(KPREFS) || '{}') || {}; } catch (e) {}   // settings kept on the device before 2026-11-24
     // 42 was the old default (Blum's figure for 16 mm sides); with 18 mm sides the Temax sheet gives 46 (2026-11-24)
-    if (String(p['k-umded']) === '42' && String(p['k-umside'] || 18) === '18') delete p['k-umded'];
+    if (/^(42|46)$/.test(String(p['k-umded'])) && String(p['k-umside'] || 18) === '18') delete p['k-umded'];   // ADD 18 mm: 49 (2026-12-21)
+    if (/^(12|13)$/.test(String(p['k-umrec']))) delete p['k-umrec'];
     // 2 and 2 were the old kitchen door clearances (the wardrobe's); the kitchen standard is now 2.5 and 5 (2026-11-24)
     if (String(p['k-edge']) === '2' && String(p['k-dgap']) === '2') { delete p['k-edge']; delete p['k-dgap']; }
     // the old default sink rail was 60; the owner cuts 80 and trims on site (2026-11-24)
@@ -1808,7 +1825,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   var FGROUPS = { carcass: 'Boxes', shelf: 'Shelves', drawer: 'Drawers', frame: 'Grids and base rails', deck: 'Decks', panel: 'Panels', back: 'Backs' };
   var FKIND = { box: 'Box', grid: 'Grid', deck: 'Deck', panel: 'Panel' };
   var FFACE = [['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']];
-  function fCons() { return { thick: num('f-thick', 18), backThick: num('f-bthick', 3), gap: num('f-gap', 2), runGap: num('f-rungap', 27) }; }
+  function fCons() { return { thick: num('f-thick', 18), backThick: num('f-bthick', 3), gap: num('f-gap', 2), runGap: num('f-rungap', 27), runner: $('f-runner').value === 'side' ? 'side' : 'under' }; }
   function fStarter(k) {
     if (k === 'empty') return { name: 'New furniture', blocks: [], cons: fCons() };
     var st = SmartFurniture.STARTERS[k](); return { name: st.name, blocks: st.blocks, cons: fCons() };
@@ -1818,6 +1835,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var c = FS.cons || {};
     $('f-thick').value = c.thick != null ? c.thick : 18; $('f-bthick').value = c.backThick != null ? c.backThick : 3;
     $('f-gap').value = c.gap != null ? c.gap : 2; $('f-rungap').value = c.runGap != null ? c.runGap : 27;
+    $('f-runner').value = c.runner === 'side' ? 'side' : 'under';
     FS.cons = fCons();
   }
   function fLoad() {
@@ -1946,7 +1964,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (FS.blocks.length && !confirm('Replace the furniture on screen with this starter? Save it to My files or download it first if you want to keep it.')) return;
     FS = fStarter($('fStarter').value); fDraw(); fSave(); run();
   };
-  ['f-thick', 'f-bthick', 'f-gap', 'f-rungap'].forEach(function (id) { $(id).addEventListener('input', function () { if (!FS) return; FS.cons = fCons(); fSave(); run(); }); });
+  ['f-thick', 'f-bthick', 'f-gap', 'f-rungap', 'f-runner'].forEach(function (id) { $(id).addEventListener('input', function () { if (!FS) return; FS.cons = fCons(); fSave(); run(); }); });
   if (FOK) fLoad();
 
   /* ---------------- Tabs (2026-12-16, owner: "move to a tab system instead of a long scroll"). Kitchen: Setup, Runs,

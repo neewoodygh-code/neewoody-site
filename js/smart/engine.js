@@ -341,9 +341,16 @@
     // = opening - 46 (Blum's 42 is for 16 mm sides: the same 5 mm a side). Back full height, both bottom corners
     // notched 30 wide x 12-13 high for the tracks, hook holes 5-6 mm, 11 up and 7 in from each side's inner face;
     // bottom raised 12-13 between the sides. Rails 5 back from the cabinet front (overlay fronts).
-    runner: 'side', umSide: 18,   // owner: 18 mm sides only, Ghana has no 16 mm laminate board
-    umDeduct: 46, umRecess: 13, umShort: 10, umBelow: 14, umAbove: 7 };
-  var UNDER = [600, 550, 500, 450, 400, 350, 300, 270, 250];   // undermount nominal lengths   // blind corners (owner 2026-11-23): the run that meets a blind unit starts with an 80 mm filler
+    // ADD Hardware sheet (owner 2026-12-21: "the runners for Amina's kitchen turned out to be for 16 mm ply"; the new
+    // supplier sends ADD full-extension concealed slides in the 18 mm side version, now THE standard drawer system):
+    // inside width = cabinet inside width - 49 (+0/-1), so the box outside = opening - 13 (6.5 each side); sides 19 max;
+    // bottom raised at most 11 in the sides; at least 27.5 from the cabinet floor to the underside of the drawer bottom
+    // (sides 16.5 up, rounded to 17); inside length = runner - 10; cabinet depth at least runner + 10 (+ an inset front);
+    // lengths 250 to 550 in 50s; first screw 37 from the cabinet front (+ an inset front); countersunk or Euro screws,
+    // never pan-head; back hook holes 6 mm, 10 deep, 7 in from the sides; 34 kg; height adjusts 0-3 mm.
+    runner: 'under', umSide: 18,   // owner: 18 mm sides only, Ghana has no 16 mm laminate board
+    umDeduct: 49, umRecess: 11, umShort: 10, umBelow: 17, umAbove: 7 };
+  var UNDER = [550, 500, 450, 400, 350, 300, 250];   // ADD 18 mm undermount lengths stocked   // undermount nominal lengths   // blind corners (owner 2026-11-23): the run that meets a blind unit starts with an 80 mm filler
   var BOARDS = { '4x8': [2440, 1220], '4x9': [2745, 1220], '6x9': [2745, 1830] };
   function boardOf(K) { return BOARDS[K.board] || BOARDS['4x8']; }
 
@@ -430,19 +437,19 @@
           // owner 2026-11-30: the runner needs NL - 10 CLEAR INSIDE the box (between box front and back), so the box is
           // NL - 10 + both 18 mm ends overall, and that whole box must fit the depth (was NL - 10 overall: runner didn't fit)
           var st = K.umSide;
-          var NL = UNDER.filter(function (L) { return L <= inner - 3 && L - K.umShort + 2 * st <= inner; })[0];
+          var NL = UNDER.filter(function (L) { return L + 10 <= inner && L - K.umShort + 2 * st <= inner; })[0];
           if (!NL) { warn.push('Drawers' + lbl + ': no undermount runner fits ' + R(inner) + ' mm of depth.'); NL = UNDER[UNDER.length - 1]; }
           var inW2 = R(ow - K.umDeduct), W2 = inW2 + 2 * st, L2 = NL - K.umShort + 2 * st, bx2 = ox + (ow - W2) / 2;
           var by2 = by + (K.umBelow - 5), H2 = R(boxH - (K.umBelow - 5) - (K.umAbove - 5)), bt2 = t, rec = K.umRecess;
           var nt = st !== t ? ' (' + st + ' mm board)' : '';
           put('Drawer Box Front' + nt + lbl, 'drawer', '', bx2, by2, z0, W2, H2, st, ['x', 'y'], 'full box width; inside width ' + inW2 + ' = opening ' + R(ow) + ' - ' + K.umDeduct + '; locking devices screw under the front corners');
           // owner 2026-11-30: no notches; the whole back is cut rec (13) lower than the sides so the tracks pass under it
-          put('Drawer Box Back' + nt + lbl, 'drawer', '', bx2, by2 + rec, z0 + L2 - st, W2, H2 - rec, st, ['x', 'y'], rec + ' lower than the sides, flush at the top: the tracks pass under it (no notches); drill the hook holes (5-6 mm) 7 in from the inner face of each side');
+          put('Drawer Box Back' + nt + lbl, 'drawer', '', bx2, by2 + rec, z0 + L2 - st, W2, H2 - rec, st, ['x', 'y'], rec + ' lower than the sides, flush at the top: the tracks pass under it (no notches); hook holes 6 mm, 10 deep, 7 in from the inner face of each side (set the height off the runner on the first drawer)');
           put('Drawer Box Side' + nt + lbl, 'drawer', '', bx2, by2, z0 + st, st, H2, L2 - 2 * st, ['z', 'y'], 'between the front and back');
           put('Drawer Box Side' + nt + lbl, 'drawer', '', bx2 + W2 - st, by2, z0 + st, st, H2, L2 - 2 * st, ['z', 'y']);
           put('Drawer Bottom, raised' + lbl, 'drawer', '', bx2 + st, by2 + rec, z0 + st, inW2, bt2, L2 - 2 * st, ['x', 'z'], 'between the sides, ' + rec + ' up from their bottom edge; the runner runs underneath');
-          tally('Undermount runners ' + NL + ' mm (pair, with locking devices)', 1);
-          if (st > 16) warn.push('Undermount drawers: ' + st + ' mm sides need runners made for ' + st + ' mm sides (Blum takes 16 mm at most; Temax makes 18 mm versions: box outside = opening - 10).');
+          tally('Undermount runners ' + NL + ' mm, 18 mm side version (pair, with locking devices)', 1);
+          if (st > 16) warn.push('Undermount drawers: order runners made for ' + st + ' mm drawer sides (ADD 18 mm version: inside width = opening - 49). Runners for 16 mm sides will not fit these boxes. Fix them with countersunk or Euro screws, not pan-head, first screw 37 from the cabinet front.');
           return;
         }
         var runner = RUNNERS.filter(function (L) { return L <= inner - 10; })[0] || R(inner - 10), bw = R(ow - s.runGap), bx = ox + (ow - bw) / 2;
