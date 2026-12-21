@@ -199,7 +199,7 @@ Later: keep each member's edits to AI-suggested specs (with their consent) and u
 4. **Checks** (section 4b) + **Construction tab** in the shared Settings panel.
 5. **Spec editor + front-view drawing** (new member tool page), sending parts straight into the Cut Sheet (one cut list per material).
 6. **AI: words → spec.** Then **sketch photo → spec.**
-7. TV units, vanities, office desks as presets of the same units. Beds (mostly solid timber) only after this, as their own thing.
+7. TV units, vanities, office desks as presets of the same units. Beds (mostly solid timber) only after this, as their own thing. **Superseded 2026-12-21:** these all become starters in the Cabinets and Furniture section (section 9), built from general blocks; the first test job is a laminate bed with drawers.
 
 Each step ships on its own and is useful without the next one.
 
@@ -239,3 +239,63 @@ Owner: "move to a tab system instead of a long scroll. First tab Setup, which ge
 **Island walkway (2026-12-17).** Owner set the minimum at 900 mm. Measured from the island top (topW across, centred on the cabinets; ohStart/ohEnd along) to the nearest base-level unit of another run on each side, or the wall where none. Amina's kitchen: 897 mm to H, 887 mm to A, so it warns there.
 
 **Review fixes (2026-12-19).** The island walkway check measured to a back, left and right wall in every layout; it now uses only the walls the layout has (`usedWalls`: straight = back only, L = back + one side, galley = the two side walls), so a straight kitchen's island is no longer warned about side walls that are not there. In `genRuns` the island block declared its own `room` variable, which JavaScript hoists, so the "not in a laundry" test always passed; renamed to `roomD`. The drawer picker's local `mode` renamed to `dm` (it hid the page's mode). Checked: wardrobe parity 9/9, Amina kitchen 479 pieces and laundry 38, no clashes; custom drawer fronts come out as typed.
+
+## 9. Cabinets and Furniture (planned 2026-12-21, nothing built)
+
+Owner: "a Cabinets and Furniture section of the Smart Generator so people can generally build from scratch in there", with his curved-corner bed as the test case. Decided with the owner: **build it from general blocks put together, not a list of furniture types**; boxes, grids, decks and panels first, curves last.
+
+### 9a. Blocks
+
+| Block | What it is | Engine today |
+|---|---|---|
+| **Box** | Carcass: w / h / d, base (built-in grid with sides to the floor, separate plinth, legs, none), back (none, inset, nail-on, applied backer), interior zones (dividers, shelves, drawers) | Yes (wardrobe sections, kitchen units) |
+| **Grid** | Frame: long rails + cross rails at a spacing, given rail height; under a box, as a filler, or as a core | Partly (wardrobe subframe, island frame) |
+| **Deck** | One board over a grid or box (tops, the middle of a bed) | Yes, as tops |
+| **Panel** | Board fixed to a face: optional doubling strip (e.g. top 10 cm doubled), optional rounded corners (router template), optional cut-outs | Partly (end panels, kitchen side panels) |
+| **Cut-outs** | Openings routed in a panel after fixing, taken from the bays of the box behind it (flush-trim bit) | No |
+| **Inset fronts** | Drawer fronts / doors set into a cut-out, flush with the panel; the box behind keeps its full depth | Drawers yes, inset no |
+| **Curved shell** | One or two kerfed layers wrapping a grid with plan radii | No |
+| **Contents rule** | What must fit inside: size, clearance, corner radius (mattress, TV, appliance, files) | Same idea as the kitchen appliance spaces |
+
+### 9b. Rules for the engine
+
+1. **A short list of joins**, each a rule that sets sizes: *sits on*, *between* (e.g. bottom between the sides), *fixed to the face of*, *butts against*. No free placement without a join rule.
+2. **Positions first**, as for wardrobes and kitchens: every block placed in 3D, the cut list read off the parts, the clash check run. The clash check is what catches bad corners (radius vs the box beside it, inside curve vs the contents).
+3. **Own file** `js/smart/furniture.js`, using the engine's box builder without changing it. Wardrobe parity (9/9), Amina's kitchen (479 pieces) and laundry must stay identical.
+4. **Hidden parts get no banding** (grids, backers, supports, the middle deck), by a flag like the kitchen's `p.kit`.
+5. **Curved parts go to the machine shop as rectangles** (like the L-corner blanks). The Cut Sheet carries a note; the workshop detail (radius, kerf zones and spacing, trim lines) goes in the assembly pack.
+6. Same notice and "I will check every size" tick as the rest of the Smart Generator.
+
+### 9c. Build order (one step per session), with the bed as the test at each step
+
+1. **Boxes, grids, decks, panels** placed by numbers. Test `scripts/test-bed.mjs`: the bed without curves matches the owner's own cut list part for part (9d).
+2. **Cut-outs and inset drawers.** Test: openings 214 × 908, inset 18 mm fronts flush with the 18 mm side, 22" (550) runners fit in the 600 box.
+3. **Contents rule.** Enter the mattress (72 × 75 in) and clearance; the inside size comes out (1855 × 1930); warn when under.
+4. **Rounded corners and curved shells:** plan radius, layers, arc lengths, kerf spacing, and two checks: (a) the outside radius is no more than the depth of the part the curve sits in (else the box corner behind clashes), (b) the inside curve clears the contents' corner (largest outside radius ≈ 80 mm + the mattress corner radius at this bed's clearances). Test: the footboard in 9d.
+5. **Starters and the assembly pack:** bed with drawers, TV unit, dresser, open shelving as starters to edit (nobody starts from an empty screen); plan and front views with sizes, click a block to edit (the Runs-tab pattern); assembly steps follow the order the blocks go together.
+
+Owner's call still open: whether curves are in the first release (advice: no; steps 1 to 3 cover most of what members make, and a wrong curve wastes a whole skin).
+
+### 9d. Test job: laminate bed with drawers and curved corners (owner, 2026-12-21)
+
+Client's reference picture was an AI render (a big outside radius in a thin wall, so its inside corner could never hold a real mattress). Built to a Ghana queen mattress, **72 × 75 in (1829 × 1905)**, corner radius about 30. Bed outside 1927 wide × about 2002 long; 26 play across, 25 along. Headboard not extended past the sides. Two drawers on each side. All 18 mm board, sizes in mm.
+
+**Platforms (×2), 1870 long × 600 deep × 350 high** (owner's own list):
+
+| Part | Size | Qty |
+|---|---|---|
+| Top | 600 × 1870 | 2 |
+| Bottom (between the sides, 100 up) | 600 × 1834 | 2 |
+| Vertical divider | 214 × 600 | 2 |
+| Sides (to the floor) | 332 × 600 | 4 |
+| Base long rail | 100 × 1834 | 4 |
+| Base cross rail | 100 × 564 | 10 (5 each, one under the divider) |
+| Bed side | 450 × 1870 | 2 |
+| Bed side doubling (top 100) | 100 × 1870 | 2 |
+| Headboard (two layers, banded all round) | 1927 × 1200 | 2 |
+
+Bed side: single below 350, doubled above; the doubling's bottom edge sits on the platform top and carries the panel; the drawer openings (214 × 908 per bay) are routed through after fixing.
+
+**Middle, 655 wide** (owner's method): backer 350 × 1870 on each platform's inner face (2; also the platforms' back), a support 232 × 1870 screwed to each backer (2), a 100 grid sitting on the supports (long rails 100 × 1870 ×2, cross rails 100 × 619 ×7 at about 300 centres), top 655 × 1870 ×1 flush at 350. 232 + 100 + 18 = 350.
+
+**Footboard, 96 deep, curved ends, outside radius 96** (radius = footboard depth, so the bed sides stay straight and meet the curve where it ends; inside radius 60 clears the mattress corner by about 5 to 6): core plates 60 × 1855 ×2 (bottom on the floor, top = deck at 350; both foot-side corners rounded R60), studs 60 × 314 ×7 (one where each curve starts, about 290 centres), quarter-circle formers R60 ×4; inner skin 450 × ~1980 (cut 2010), outer skin 450 × ~2037 (cut 2070), both trimmed on the job at the platform end line. Kerfs on the inside of each layer, 2 mm skin: largest spacing = radius × blade ÷ depth (about 20 outer, 16 inner with a 3.2 blade 15.5 deep); cut at 10 and 8 so the face stays smooth. Melamine stretches about 1% at R96: test bend first. Fill the top of the kerfs before banding the 36 mm top edge. The footboard travels as its own unit and is screwed through the platform ends from inside the end drawer bays.
