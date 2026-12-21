@@ -28,15 +28,12 @@ const EXPECT = [
   ['Grid Long Rail', 100, 1870, 2],
   ['Grid Cross Rail', 100, 619, 7],
   ['Deck', 655, 1870, 1],
-  // step 2: one drawer in each of the 4 bays, inset 18 mm fronts in the bed sides' openings (2 mm clear all round).
-  // Boxes for ADD concealed undermount runners, 18 mm side version (owner 2026-12-21): inside = opening 908 - 49 = 859,
-  // outside 895; 550 (22") runners in the 600 deep platform, inside length 540 (runner - 10), box 576 long;
-  // sides 214 - 17 below - 7 above = 190 high; bottom and back raised 11
+  // step 2: one drawer in each of the 4 bays, inset 18 mm fronts in the bed sides' openings (2 mm clear all round),
+  // side-mount boxes (the standard, owner 2026-12-21) = opening 908 - 27, sides 214 - 24 high, on 550 (22") runners
   ['Drawer Front', 210, 904, 4],
-  ['Drawer Box Front', 190, 895, 4],
-  ['Drawer Box Back', 179, 895, 4],
-  ['Drawer Box Side', 190, 540, 8],
-  ['Drawer Bottom, raised', 540, 859, 4],
+  ['Drawer Base', 550, 881, 4],
+  ['Drawer Box Front/Back', 190, 881, 8],
+  ['Drawer Box Side', 190, 514, 8],
 ];
 
 const st = F.STARTERS.bed();
@@ -80,16 +77,16 @@ for (const side of ['Left', 'Right']) {
   const flush = fronts.every(f => f.w === 18 && f.x === panel[0].x);
   if (!flush || fronts.length !== 2) { failed++; console.log('FAIL ' + side + ' fronts not flush with the bed side'); } else console.log(side + ' fronts: 18 mm, flush with the bed side face');
 }
-const runners = new Set(r.parts.filter(p => p.name.startsWith('Drawer Box Front')).map(p => (p.note.match(/(\d+) mm undermount runners/) || [])[1]));
-if (runners.size !== 1 || !runners.has('550')) { failed++; console.log('FAIL runners ' + [...runners]); } else console.log('runners 550 (22") undermount in the 600 deep platforms');
-// ADD sheet: at least 27.5 from the cabinet floor (the platform bottom's top face) to the underside of the drawer bottom
-const plat = r.boxes.find(b => b.name === 'Bottom (Left platform)'), dbot = r.boxes.filter(b => b.name === 'Drawer Bottom, raised (Left platform)');
+const runners = new Set(r.parts.filter(p => p.name.startsWith('Drawer Base')).map(p => (p.note.match(/(\d+) mm runners/) || [])[1]));
+if (runners.size !== 1 || !runners.has('550')) { failed++; console.log('FAIL runners ' + [...runners]); } else console.log('runners 550 (22") side mount in the 600 deep platforms');
+// the premium option: ADD concealed undermount, 18 mm side version: inside = 908 - 49 = 859, outside 895, 550 runners,
+// inside length 540, sides 214 - 17 - 7 = 190, bottom and back raised 11, at least 27.5 floor to drawer bottom
+const ru = F.build({ type: 'furniture', shop: { thick: 18, runner: 'under' }, blocks: st.blocks });
+const has = (n, a, b, q) => ru.parts.filter(p => p.name.startsWith(n) && Math.min(p.a, p.b) === a && Math.max(p.a, p.b) === b).reduce((t, p) => t + p.qty, 0) === q;
+const umOk = has('Drawer Box Front', 190, 895, 4) && has('Drawer Box Back', 179, 895, 4) && has('Drawer Box Side', 190, 540, 8) && has('Drawer Bottom, raised', 540, 859, 4) && !ru.clashes.length;
+const plat = ru.boxes.find(b => b.name === 'Bottom (Left platform)'), dbot = ru.boxes.filter(b => b.name === 'Drawer Bottom, raised (Left platform)');
 const clear = Math.min(...dbot.map(b => b.y)) - (plat.y + plat.h);
-if (clear < 27.5) { failed++; console.log('FAIL floor to drawer bottom ' + clear); } else console.log('floor to drawer bottom ' + clear + ' (ADD: min 27.5)');
-// side-mount still works when chosen
-const rs = F.build({ type: 'furniture', shop: { thick: 18, runner: 'side' }, blocks: st.blocks });
-const base = rs.parts.find(p => p.name.startsWith('Drawer Base'));
-if (!base || Math.max(base.a, base.b) !== 881 || rs.clashes.length) { failed++; console.log('FAIL side-mount option'); } else console.log('side-mount option: boxes 881 wide, no clashes');
+if (!umOk || clear < 27.5) { failed++; console.log('FAIL undermount option (floor clearance ' + clear + ')'); } else console.log('undermount option: boxes 895 / 859 inside, 550 runners, ' + clear + ' floor to drawer bottom, no clashes');
 
 console.log(failed ? '\n' + failed + ' FAILED' : '\nALL PASS');
 process.exit(failed ? 1 : 0);

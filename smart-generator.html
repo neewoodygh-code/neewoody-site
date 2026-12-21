@@ -470,7 +470,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
             <div class="row3" style="margin-top:.7rem">
               <div class="f"><label for="k-cboard">Board for the carcasses (inside)</label><input id="k-cboard" type="text" maxlength="30"></div>
               <div class="f"><label for="k-fboard">Board for doors, faces and panels</label><input id="k-fboard" type="text" maxlength="30"></div>
-              <div class="f"><label for="k-runner">Drawer runners</label><select id="k-runner"><option value="side">Side mount</option><option value="under">Undermount, concealed (ADD, 18 mm sides)</option></select></div>
+              <div class="f"><label for="k-runner">Drawer runners</label><select id="k-runner"><option value="side">Side mount (standard)</option><option value="under">Undermount, concealed (premium; ADD, 18 mm sides)</option></select></div>
               <div class="f"><label for="k-umside">Undermount: drawer sides</label><input id="k-umside" type="number"></div>
               <div class="f"><label for="k-umded">Undermount: opening less</label><input id="k-umded" type="number"></div>
             </div>
@@ -500,8 +500,8 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
             <div class="f"><label for="f-gap">Drawer front gap (mm)</label><input id="f-gap" type="number" inputmode="decimal" step="0.5" value="2"></div>
             <div class="f"><label for="f-rungap">Side-mount runner gap (mm)</label><input id="f-rungap" type="number" inputmode="numeric" value="27"></div>
           </div>
-          <div class="f" style="margin-top:.7rem"><label for="f-runner">Drawer runners</label><select id="f-runner"><option value="under">Undermount, concealed (ADD, 18 mm sides)</option><option value="side">Side mount</option></select></div>
-          <p class="hint">Saved with the furniture design, so it opens the same on any device. Every part size follows the board thickness. Front gap = clearance round each drawer front and between fronts. Side-mount runner gap = opening less the drawer box width (both sides together). Undermount boxes follow the ADD sheet for 18 mm sides: inside width = opening less 49, bottom and back raised 11, runner = the longest that fits the depth (250 to 550). Order runners made for 18 mm sides: those for 16 mm sides will not fit.</p>
+          <div class="f" style="margin-top:.7rem"><label for="f-runner">Drawer runners</label><select id="f-runner"><option value="side">Side mount (standard)</option><option value="under">Undermount, concealed (premium; ADD, 18 mm sides)</option></select></div>
+          <p class="hint">Saved with the furniture design, so it opens the same on any device. Every part size follows the board thickness. Front gap = clearance round each drawer front and between fronts. Side mount is the standard; undermount is the premium choice. Side-mount runner gap = opening less the drawer box width (both sides together). Undermount boxes follow the ADD sheet for 18 mm sides: inside width = opening less 49, bottom and back raised 11, runner = the longest that fits the depth (250 to 550). Order runners made for 18 mm sides: those for 16 mm sides will not fit.</p>
         </div>
         </div>
         <div id="wardSet" data-mode="wardrobe">
@@ -589,8 +589,8 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 })();
 document.getElementById('footer-year').textContent = new Date().getFullYear();
 </script>
-<script src="js/smart/engine.js?v=20261221"></script>
-<script src="js/smart/furniture.js?v=20261221c"></script>
+<script src="js/smart/engine.js?v=20261221b"></script>
+<script src="js/smart/furniture.js?v=20261221d"></script>
 <script src="js/smart/price.js?v=20261221"></script>
 <script src="js/pricing-handoff.js?v=20261123"></script>
 <script src="js/cutlist-3d.js?v=20261129"></script>
@@ -841,7 +841,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     } else if (last.fur) {
       // boards, backs and edge band only: furniture has no hardware list yet (screws, runners and handles are added by hand)
       lines = PricingHandoff.fromMaterials(WardrobePrice.materials(rows, { drawerHandle: 0 }));
-      if (sp.shop.runner !== 'side') {
+      if (sp.shop.runner === 'under') {
         // undermount: price.js only knows side-mount runner prices, so the ADD runners go over unpriced, one line per length
         lines = lines.filter(function (l) { return !/^Drawer runners/.test(l.name); });
         var um = {};
@@ -1825,7 +1825,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   var FGROUPS = { carcass: 'Boxes', shelf: 'Shelves', drawer: 'Drawers', frame: 'Grids and base rails', deck: 'Decks', panel: 'Panels', back: 'Backs' };
   var FKIND = { box: 'Box', grid: 'Grid', deck: 'Deck', panel: 'Panel' };
   var FFACE = [['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']];
-  function fCons() { return { thick: num('f-thick', 18), backThick: num('f-bthick', 3), gap: num('f-gap', 2), runGap: num('f-rungap', 27), runner: $('f-runner').value === 'side' ? 'side' : 'under' }; }
+  function fCons() { return { thick: num('f-thick', 18), backThick: num('f-bthick', 3), gap: num('f-gap', 2), runGap: num('f-rungap', 27), runner: $('f-runner').value === 'under' ? 'under' : 'side' }; }
   function fStarter(k) {
     if (k === 'empty') return { name: 'New furniture', blocks: [], cons: fCons() };
     var st = SmartFurniture.STARTERS[k](); return { name: st.name, blocks: st.blocks, cons: fCons() };
@@ -1835,7 +1835,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var c = FS.cons || {};
     $('f-thick').value = c.thick != null ? c.thick : 18; $('f-bthick').value = c.backThick != null ? c.backThick : 3;
     $('f-gap').value = c.gap != null ? c.gap : 2; $('f-rungap').value = c.runGap != null ? c.runGap : 27;
-    $('f-runner').value = c.runner === 'side' ? 'side' : 'under';
+    $('f-runner').value = c.runner === 'under' ? 'under' : 'side';
     FS.cons = fCons();
   }
   function fLoad() {

@@ -27,10 +27,11 @@
 
   // gap: clearance round each drawer front (edges and between fronts); runGap: side-mount runners, box = opening - runGap
   // (the wardrobe engine's 27); drawer box sides = slot - 24 high on an 18 base, the slot's leftover split top and bottom
-  // runner: 'under' = ADD concealed undermount, 18 mm side version (owner 2026-12-21, the standard drawer system; same
+  // runner: 'side' = side mount, THE standard (owner 2026-12-21: "in Ghana undermounts are a premium option");
+  // 'under' = ADD concealed undermount, 18 mm side version, the premium choice (same
   // rules as the kitchen engine's KSHOP: inside width = opening - 49, bottom raised 11, sides 17 up so the bottom's
-  // underside clears the floor by 27.5, inside length = runner - 10, depth at least runner + 10); 'side' = side mount
-  var FSHOP = { thick: 18, backThick: 3, board: [2440, 1220], gap: 2, runGap: 27, runner: 'under',
+  // underside clears the floor by 27.5, inside length = runner - 10, depth at least runner + 10)
+  var FSHOP = { thick: 18, backThick: 3, board: [2440, 1220], gap: 2, runGap: 27, runner: 'side',
     umDeduct: 49, umRecess: 11, umShort: 10, umBelow: 17, umAbove: 7 };
   var RUNNERS = [600, 550, 500, 450, 400, 350, 300, 250];   // side-mount runner lengths stocked (same as the engine)
   var UNDER = [550, 500, 450, 400, 350, 300, 250];          // ADD 18 mm undermount lengths
@@ -101,7 +102,7 @@
         var g = s.gap, slotH = innerH / nd, fr = b.fronts === 'overlay' ? 'overlay' : 'inset', inP = coverT > 0;
         var zF = inP ? -coverT : fr === 'inset' ? 0 : -t, zB = inP || fr === 'overlay' ? 0 : t;   // front face, drawer box start
         if (inP && coverT > t) warn.push(nm + ': the panel in front is ' + coverT + ' mm thick and the drawer fronts ' + t + ' mm. Fill behind the fronts or the box sits back from them.');
-        var room = D - zB, UM = s.runner !== 'side';
+        var room = D - zB, UM = s.runner === 'under';
         var runner = UM ? UNDER.filter(function (r) { return r + 10 <= room && r - s.umShort + 2 * t <= room; })[0] : RUNNERS.filter(function (r) { return r <= room - 10; })[0];
         if (!runner) { warn.push(nm + ': ' + R(room) + ' mm is too shallow for drawer runners (shortest 250).'); runner = UM ? 250 : R(room - 10); }
         var bw = R(open - s.runGap), sideH = R(slotH - 24), FB = { t: 1, r: 1, b: 1, l: 1 };

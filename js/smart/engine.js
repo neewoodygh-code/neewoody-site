@@ -342,13 +342,14 @@
     // notched 30 wide x 12-13 high for the tracks, hook holes 5-6 mm, 11 up and 7 in from each side's inner face;
     // bottom raised 12-13 between the sides. Rails 5 back from the cabinet front (overlay fronts).
     // ADD Hardware sheet (owner 2026-12-21: "the runners for Amina's kitchen turned out to be for 16 mm ply"; the new
-    // supplier sends ADD full-extension concealed slides in the 18 mm side version, now THE standard drawer system):
+    // supplier sends ADD full-extension concealed slides in the 18 mm side version: THE undermount system; owner the same
+    // day: "in Ghana undermounts are a premium option, side mounts are the standard", so 'side' stays the default):
     // inside width = cabinet inside width - 49 (+0/-1), so the box outside = opening - 13 (6.5 each side); sides 19 max;
     // bottom raised at most 11 in the sides; at least 27.5 from the cabinet floor to the underside of the drawer bottom
     // (sides 16.5 up, rounded to 17); inside length = runner - 10; cabinet depth at least runner + 10 (+ an inset front);
     // lengths 250 to 550 in 50s; first screw 37 from the cabinet front (+ an inset front); countersunk or Euro screws,
     // never pan-head; back hook holes 6 mm, 10 deep, 7 in from the sides; 34 kg; height adjusts 0-3 mm.
-    runner: 'under', umSide: 18,   // owner: 18 mm sides only, Ghana has no 16 mm laminate board
+    runner: 'side', umSide: 18,   // owner: 18 mm sides only, Ghana has no 16 mm laminate board
     umDeduct: 49, umRecess: 11, umShort: 10, umBelow: 17, umAbove: 7 };
   var UNDER = [550, 500, 450, 400, 350, 300, 250];   // ADD 18 mm undermount lengths stocked   // undermount nominal lengths   // blind corners (owner 2026-11-23): the run that meets a blind unit starts with an 80 mm filler
   var BOARDS = { '4x8': [2440, 1220], '4x9': [2745, 1220], '6x9': [2745, 1830] };
