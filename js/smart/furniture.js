@@ -358,8 +358,8 @@
       // the curved footboard is a workshop job (plan 9d): its two 18 mm skins stand here so the mattress is held and
       // measured; its 60 mm core under the deck carries the mattress's foot end
       { kind: 'panel', name: 'Footboard (workshop)', facing: 'front', x: 0, y: 0, z: 0, w: W, h: 450, layers: 2, dbl: 0, band: 'none', skip: true, note: 'curved footboard made in the workshop: outside R96, inside R60, kerfed skins (see the plan)' },
-      // Ghana queen 72 x 75 in, about 8 in thick, R30 corners, on the deck, centred inside the rims and the footboard
-      { kind: 'contents', name: 'Mattress', unit: 'in', x: 49, y: 350, z: 48, w: 72, d: 75, h: 8, radius: 30, clear: 20, open: 'none', cornerR: 60, corners: 'front', note: 'Ghana queen' }
+      // Ghana queen 72 x 75 in, 8 or 10 in thick (owner 2026-12-22), R30 corners, on the deck, centred inside the rims and the footboard
+      { kind: 'contents', name: 'Mattress', unit: 'in', x: 49, y: 350, z: 48, w: 72, d: 75, h: 8, radius: 30, clear: 20, open: 'none', cornerR: 60, corners: 'front', note: 'Ghana queen, 8 or 10 in thick' }
     ] };
   }
   function boxOnly() {
