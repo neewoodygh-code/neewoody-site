@@ -336,7 +336,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
                 <div class="f"><label for="su-wb">Wall cabinets start at</label><input id="su-wb" type="number" inputmode="numeric"></div>
                 <div class="f"><label for="su-wh">Wall cabinet height</label><input id="su-wh" type="number" inputmode="numeric"></div>
               </div>
-              <p class="hint">Each wall can have wall cabinets all along it, on part of it, or none. Measure from the corner, as above.</p>
+              <p class="hint">Each wall can have wall cabinets all along it, on part of it, or none. At a window they stop each side, or carry on above it with shorter cabinets. Measure from the corner, as above.</p>
               <div id="su-ups"></div>
             </div>
             <div class="card">
@@ -2054,6 +2054,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         var o = { name: r.name || ('Run ' + (ri + 1)), wall: r.wall, kind: r.kind, at: r.at, off: r.off, depth: r.depth, units: r.units.map(function (u, ui) {
           var e = { type: u.type, name: u.name || ('R' + (ri + 1) + '-' + (ui + 1)), w: u.type === 'panel' ? 0 : u.w };
           if (u.note) e.note = u.note;
+          if (r.kind === 'wall' && u.rise > 0 && /wall|blind|filler|panel/.test(u.type)) e.rise = u.rise;
           if (u.type === 'tall') {
             e.zones = parseZones(u.zones); e.doors = u.doors; e.lift = u.lift;
             if (u.d1 === 'fold' || u.d2 === 'fold') e.fold = true; else e.boxDoors = [u.d1, u.d2];
@@ -2068,7 +2069,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
             if (u.front === 'drawers') e.drawers = parseList(u.drawers); else { e.doors = u.doors; e.shelves = u.shelves; if (u.doorType !== 'hinged') e.doorType = u.doorType; }
             if (u.hobD > 0) e.hob = { d: u.hobD };
           } else if (u.type === 'sink') { e.doors = u.doors; if (u.sinkW > 0 && u.sinkD > 0) e.sinkCut = { w: u.sinkW, d: u.sinkD }; }
-          else if (u.type === 'wall') { e.doors = u.doors; e.shelves = u.shelves; e.fixed = Math.min(u.fixed, u.shelves); if (u.rise > 0) e.rise = u.rise; if (u.doorType !== 'hinged') e.doorType = u.doorType; }
+          else if (u.type === 'wall') { e.doors = u.doors; e.shelves = u.shelves; e.fixed = Math.min(u.fixed, u.shelves); if (u.doorType !== 'hinged') e.doorType = u.doorType; }
           else if (u.type === 'blind') {
             e.side = u.side; e.doors = u.doors; e.shelves = u.shelves; if (u.otherD > 0) e.otherD = u.otherD;
             if (u.doorType !== 'hinged') e.doorType = u.doorType; if (r.kind === 'base' && u.fitting) e.fitting = u.fitting;
@@ -2197,7 +2198,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       if (base) d += sf(ri, ui, 'carousel', 'Inside', [[0, 'Shelves'], [1, 'Carousel']], u.carousel ? 1 : 0);
       if (!base || !u.carousel) d += nf(ri, ui, 'shelves', 'Shelves', u.shelves);
     }
-    if (r.kind === 'wall' && u.type === 'wall') d += nf(ri, ui, 'rise', 'Raised by (over a hood)', u.rise || 0);
+    if (r.kind === 'wall' && (u.type === 'wall' || (u.rise > 0 && /blind|filler|panel/.test(u.type)))) d += nf(ri, ui, 'rise', 'Raised by (over a hood or window)', u.rise || 0);
     if (/base|sink|wall|cornerL|tall/.test(u.type)) d += tf(ri, ui, 'note', 'Note (shown in the checks)', u.note, 'full');
     return h + (d ? '<div class="ku-det">' + d + '</div>' : '') + (r.kind === 'wall' && /wall|blind|cornerL/.test(u.type) ? '<button type="button" class="mini" style="margin-top:.6rem" data-gap="' + ri + ':' + ui + '">Turn into a gap</button>' : '') + '</div>';
   }
@@ -2649,13 +2650,23 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       svc: { sink: { on: false, wall: 'back', at: '', size: 800 }, dw: { on: false, wall: 'back', at: '' }, wm: { on: false, wall: 'back', at: '' }, hob: { on: false, wall: 'back', at: '', size: 600 }, dr: { on: false, wall: 'back', at: '' } } };
   }
   /* Wall cabinets of their own, windows and the extractor (owner 2026-12-23). su.up = per wall { m: all | part | none, from, to };
-   * su.windows = [{ wall, at, w, sill, top }], at = its near edge from the corner; su.hood = { type: chimney | built | none, fuel, clr, h }.
+   * su.windows = [{ wall, at, w, sill, top, over }], at = its near edge from the corner, over = cabinets carry on above it; su.hood = { type: chimney | built | none, fuel, clr, h }.
    * hood.old marks a kitchen from before this: nothing is changed or warned about until an extractor is chosen. */
   var WINGAP = 50, HOODCLR = { electric: 650, gas: 750 };
   function defUp() { return { back: { m: 'all', from: '', to: '' }, left: { m: 'all', from: '', to: '' }, right: { m: 'all', from: '', to: '' } }; }
   function defHood(type) { return { type: type, fuel: 'gas', clr: HOODCLR.gas, h: 150 }; }
   function winList(su) { var used = usedWalls(su); return (su.windows || []).filter(function (o) { return used.indexOf(o.wall) >= 0 && +o.w > 0 && o.at !== ''; }); }
   function winBlocks(su, o) { return +o.top > su.wallBottom && +o.sill < su.wallBottom + su.wallHeight; }
+  // cabinets over a window (owner 2026-12-23): shorter ones, WINGAP above it, with the same top line as the rest
+  function overRise(su, o) { return +o.top + WINGAP - su.wallBottom; }
+  function overFits(su, o) { return su.wallHeight - overRise(su, o) >= 200; }
+  function overHint(su, o) {
+    if (!o.over || !su.wallCabs || !(+o.top > 0)) return '';
+    if (!winBlocks(su, o)) return 'This window does not reach the wall cabinets, so they carry on as normal.';
+    var top = su.wallBottom + su.wallHeight;
+    return overFits(su, o) ? 'Cabinets above this window: ' + (su.wallHeight - overRise(su, o)) + ' mm high, from ' + (+o.top + WINGAP) + ' to ' + top + ' off the floor.'
+      : 'No room above this window: the wall cabinets stop at ' + top + ' mm. Make them at least ' + (overRise(su, o) + 200) + ' mm high to fit a 200 mm cabinet over it. Until then the space is left open.';
+  }
   function hoodOf(su) { var h = su.hood; return room === 'kitchen' && su.svc.hob.on && h && !h.old && h.type !== 'none' ? h : null; }
   function plainUppers(su) {   // nothing special asked for: the uppers follow the base runs, as they always have
     return usedWalls(su).every(function (w) { return su.up[w].m === 'all'; }) && !hoodOf(su) && !winList(su).some(function (o) { return winBlocks(su, o); });
@@ -2679,7 +2690,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       if (used.indexOf(o.wall) < 0) return; var id = 'su-win-' + i;
       h += '<div class="svc win"><div class="winhd"><b>Window ' + (i + 1) + '</b><button type="button" class="mini" data-delwin="' + i + '" aria-label="Remove window ' + (i + 1) + '">&times;</button></div>' +
         '<div class="row3">' + s(id + '-wall', 'On the', used.map(function (w) { return [w, cap(WNAME[w])]; }), o.wall) + n(id + '-at', 'Starts at (mm)', o.at) + n(id + '-w', 'Width', o.w) + '</div>' +
-        '<div class="row3" style="margin-top:.6rem">' + n(id + '-sill', 'Bottom, off the floor', o.sill) + n(id + '-top', 'Top, off the floor', o.top) + '<span></span></div>' + er(id) + '</div>';
+        '<div class="row3" style="margin-top:.6rem">' + n(id + '-sill', 'Bottom, off the floor', o.sill) + n(id + '-top', 'Top, off the floor', o.top) + (su.wallCabs ? s(id + '-over', 'Wall cabinets', [['', 'Stop each side'], ['1', 'Carry on above']], o.over ? '1' : '') : '<span></span>') + '</div>' + er(id) + '<p class="hint" id="' + id + '-hint" hidden></p></div>';
     });
     return h + '<button type="button" class="mini" id="addWin" style="margin-top:.6rem">Add a window</button>';
   }
@@ -2700,7 +2711,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function readUp(su) {
     var v = function (id) { var el = $(id); return !el ? null : el.value === '' ? '' : parseFloat(el.value); }, g = function (o, k, id) { var x = v(id); if (x !== null) o[k] = x; };
     ['back', 'left', 'right'].forEach(function (w) { var el = $('su-up-' + w); if (!el) return; su.up[w].m = el.value; g(su.up[w], 'from', 'su-up-' + w + '-from'); g(su.up[w], 'to', 'su-up-' + w + '-to'); });
-    (su.windows || []).forEach(function (o, i) { var id = 'su-win-' + i; if (!$(id + '-wall')) return; o.wall = $(id + '-wall').value; g(o, 'at', id + '-at'); g(o, 'w', id + '-w'); g(o, 'sill', id + '-sill'); g(o, 'top', id + '-top'); });
+    (su.windows || []).forEach(function (o, i) { var id = 'su-win-' + i; if (!$(id + '-wall')) return; o.wall = $(id + '-wall').value; g(o, 'at', id + '-at'); g(o, 'w', id + '-w'); g(o, 'sill', id + '-sill'); g(o, 'top', id + '-top'); if ($(id + '-over')) o.over = $(id + '-over').value ? 1 : 0; });
     if ($('su-hd')) {
       var h = su.hood, f = $('su-hdf').value, t = $('su-hd').value;
       if (t !== h.type || f !== h.fuel) delete h.old;
@@ -2713,6 +2724,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (drawUp.key !== key || !$('su-ups').firstChild) {
       var foc = act && act.id; drawUp.key = key; $('su-ups').innerHTML = upHtml(su, used, errs); if (foc && $(foc) && /^su-(up|win|hd)/.test(foc)) $(foc).focus();
     }
+    (su.windows || []).forEach(function (o, i) { var p = $('su-win-' + i + '-hint'), t = p && !errs['su-win-' + i] ? overHint(su, o) : ''; if (p) { p.hidden = !t; p.textContent = t; } });
     document.querySelectorAll('#su-ups .err').forEach(function (p) {
       var id = p.id.replace(/-err$/, ''), box = Array.prototype.filter.call($('su-ups').querySelectorAll('input'), function (i) { return i.id.indexOf(id) === 0; });
       var show = !!errs[id] && (box.indexOf(document.activeElement) < 0 || (left && box.every(function (i) { return i.value !== ''; })));   // not while typing in it
@@ -2741,7 +2753,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       var a = +o.at, b = a + +o.w, W = 'the window on the ' + WNAME[o.wall];
       rows.forEach(function (q) {
         if (q.r.wall !== o.wall || q.u.type === 'gap' || q.u.type === 'panel' || !hit(q, a, b)) return;
-        if (q.r.kind === 'wall' ? +o.top > q.r.bottom + (+q.u.rise || 0) && +o.sill < q.r.bottom + q.r.height : q.u.type === 'tall' && +o.top > KS.worktop) { bad(q.ri, q.ui, q.u); out.fix.push(cap(nm(q)) + ' covers ' + W + ': move it, or turn it into a gap.'); }
+        if (q.r.kind === 'wall' ? +o.top > q.r.bottom + (+q.u.rise || 0) && +o.sill < q.r.bottom + q.r.height : q.u.type === 'tall' && +o.top > KS.worktop) { bad(q.ri, q.ui, q.u); out.fix.push(cap(nm(q)) + ' covers ' + W + ': move it, ' + (q.r.kind === 'wall' && q.u.type === 'wall' && q.r.bottom + q.r.height - +o.top - WINGAP >= 200 ? 'raise it by ' + (+o.top + WINGAP - q.r.bottom) + ' mm to sit above, ' : '') + 'or turn it into a gap.'); }
       });
       if (+o.sill < KS.worktop && rows.some(function (q) { return q.r.wall === o.wall && q.r.kind === 'base' && hit(q, a, b); })) out.fix.push(cap(W) + ' starts ' + (KS.worktop - o.sill) + ' mm below the worktop: the worktop and base units will cross it.');
     });
@@ -2842,7 +2854,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     // Each wall is whole, part or none; a window that reaches into them and a chimney hood break the run (a gap with end
     // panels); a built-in hood gets a shorter cabinet over it. An upper corner is only made where the uppers of two walls meet.
     function ownUppers() {
-      var D = su.wallD, A = D + bt + DOORT, Zc = A + CFILL, T = knum('k-thick'), MIN = 250, free = {}, hoodAt = null, hood = hoodOf(su);
+      var D = su.wallD, A = D + bt + DOORT, Zc = A + CFILL, T = knum('k-thick'), MIN = 250, nOver = 0, free = {}, hoodAt = null, hood = hoodOf(su);
       used.forEach(function (w) {
         var u = su.up[w], L = su.walls[w]; if (u.m === 'none') { free[w] = []; return; }
         free[w] = [u.m === 'part' ? { lo: +u.from, hi: +u.to, ol: +u.from > 0, or: +u.to < L } : { lo: 0, hi: L }];
@@ -2856,11 +2868,31 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         });
         free[w] = out;
       }
-      winList(su).forEach(function (o) { if (winBlocks(su, o)) cutOut(o.wall, +o.at - WINGAP, +o.at + +o.w + WINGAP, true); });
+      var wins = winList(su).filter(function (o) { return winBlocks(su, o); }), overs = wins.filter(function (o) { return o.over && overFits(su, o); });
+      wins.forEach(function (o) {
+        if (overs.indexOf(o) >= 0) return;
+        if (o.over) notes.push('There is no room for cabinets above the window on the ' + WNAME[o.wall] + ', so that space is left open. Make the wall cabinets at least ' + (overRise(su, o) + 200) + ' mm high to fit them.');
+        cutOut(o.wall, +o.at - WINGAP, +o.at + +o.w + WINGAP, true);
+      });
+      // over a window the stretch stays, raised; the full-height cabinets beside it get an end panel. A strip beside the
+      // window too narrow for a cabinet joins the stretch above it.
+      overs.forEach(function (o) {
+        var a = +o.at - WINGAP, b = +o.at + +o.w + WINGAP, rise = overRise(su, o), out = [];
+        free[o.wall].forEach(function (s) {
+          if (b <= s.lo || a >= s.hi) { out.push(s); return; }
+          if (s.rise) { s.rise = Math.max(s.rise, rise); out.push(s); return; }
+          var lo = a - s.lo < MIN + T + (s.ol ? T : 0) ? s.lo : a, hi = s.hi - b < MIN + T + (s.or ? T : 0) ? s.hi : b;
+          if (lo > s.lo) out.push(Object.assign({}, s, { hi: lo, or: true }));
+          out.push({ lo: lo, hi: hi, rise: rise, ol: lo === s.lo && s.ol, or: hi === s.hi && s.or });
+          if (hi < s.hi) out.push(Object.assign({}, s, { lo: hi, ol: true }));
+        });
+        free[o.wall] = out;
+      });
+      used.forEach(function (w) { free[w].forEach(function (s, i) { var q = free[w][i + 1]; if (q && s.rise && q.rise && s.hi === q.lo && s.rise !== q.rise) { if (s.rise < q.rise) s.or = true; else q.ol = true; } }); });
       var hb = su.svc.hob, br = hood && baseOf[hb.wall], hx = br ? br.at || 0 : 0, hu = null;
       if (br) br.units.some(function (u) { if (u.hob) { hu = u; return true; } hx += u.w; });
       if (hu && free[hb.wall].some(function (s) { return hx < s.hi && hx + hu.w > s.lo; })) {
-        var rise = Math.max(0, KS.worktop + hood.clr + hood.h - su.wallBottom), inside = free[hb.wall].some(function (s) { return hx >= s.lo && hx + hu.w <= s.hi; });
+        var rise = free[hb.wall].reduce(function (m, s) { return s.rise && hx < s.hi && hx + hu.w > s.lo ? Math.max(m, s.rise) : m; }, Math.max(0, KS.worktop + hood.clr + hood.h - su.wallBottom)), inside = free[hb.wall].some(function (s) { return hx >= s.lo && hx + hu.w <= s.hi; });
         if (hood.type === 'built' && inside && su.wallHeight - rise >= 200) { hoodAt = { wall: hb.wall, lo: hx, hi: hx + hu.w, rise: rise }; cutOut(hb.wall, hx, hx + hu.w, false); }
         else {
           if (hood.type === 'built') notes.push('There is no room for a cabinet over the hood, so the space over the hob is left open.');
@@ -2873,8 +2905,9 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         if (!has(s) || !free[s].length || !free.back.length) return;
         var lf = s === 'left', sd = free[s][0], bk = free.back[lf ? 0 : free.back.length - 1], L = su.walls.back, dist = lf ? bk.lo : L - bk.hi;
         if (sd.lo >= Zc || dist >= Zc) return;
-        if (dist === 0 && bk.hi - bk.lo - (bk.used || 0) - (bk.ol || bk.or ? T : 0) >= CORNER && sd.hi - Zc - (sd.or ? T : 0) >= MIN) {
-          bk[lf ? 'bl' : 'br'] = true; bk.used = (bk.used || 0) + CORNER; sd.ol = false;
+        var bare = (bk.rise || 0) > (sd.rise || 0);   // the back run is over a window: the side run's end shows below it
+        if (dist === 0 && bk.hi - bk.lo - (bk.used || 0) - (bk.ol || bk.or ? T : 0) >= CORNER && sd.hi - Zc - (sd.or ? T : 0) - (bare ? T : 0) >= MIN) {
+          bk[lf ? 'bl' : 'br'] = true; bk.used = (bk.used || 0) + CORNER; sd.ol = bare;
           if (sd.lo <= A) { sd.lo = A; sd.fill = 'l'; } else sd.lo = Zc;
         } else if (lf) { bk.ol = false; if (bk.lo <= A) { bk.lo = A; bk.fill = 'l'; } else bk.lo = Zc; }
         else { bk.or = false; if (dist <= A) { bk.hi = L - A; bk.fillR = true; } else bk.hi = L - Zc; }
@@ -2916,12 +2949,16 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
           if (s.br) hi -= CORNER;
           if (hi - lo < MIN && s.or) { cur = lo + T; hi = lo; }              // too little left for a cabinet beside an opening: stop at the corner unit
           else if (hi - lo < MIN && s.ol && s.br && hi > lo) { units.push({ type: 'gap', name: 'open', w: hi - lo }); lo = hi; }
-          if (hi > lo) mid = mid.concat(pieces(lo, hi));
+          if (hi > lo && s.rise) {   // over a window: equal cabinets
+            var nq = Math.ceil((hi - lo) / 1000), qw = Math.floor((hi - lo) / nq);
+            for (var qi = 0; qi < nq; qi++) mid.push(hi - lo < MIN ? { type: 'filler', w: hi - lo } : Object.assign(plain('wall', qi < nq - 1 ? qw : hi - lo - qw * (nq - 1)), { name: 'Over window ' + (++nOver) }));
+          } else if (hi > lo) mid = mid.concat(pieces(lo, hi));
           if (s.br) mid.push(Object.assign(named(hi, { type: 'blind', w: CORNER }), { side: 'right', doors: 1, shelves: 2 }));
           if (s.fillR) mid.push({ type: 'filler', name: 'corner filler', w: CFILL });
           mid.forEach(function (u) { if (!u.name) u.name = u.type === 'filler' ? 'upper filler ' + (++nFill) : 'W' + (++nW); });
           if (s.ol) mid.unshift({ type: 'panel', name: mid[0].name + ' left end' });
           if (s.or) mid.push({ type: 'panel', name: mid[mid.length - 1].name + ' right end' });
+          if (s.rise) mid.forEach(function (u) { u.rise = s.rise; if (u.shelves) u.shelves = su.wallHeight - s.rise >= 500 ? 1 : 0; });
           units = units.concat(mid);
         });
         units.forEach(function (u) { if (!u.name) u.name = 'W' + (++nW); });

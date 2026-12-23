@@ -19,6 +19,8 @@ async function page(q = '#kitchen', w = 1440) {
 const shot = (p, n) => out ? p.screenshot({ path: `${out}/${n}.png`, fullPage: true }) : null;
 const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('nwd-smart-kitchen')));
 const pieces = p => p.locator('#sum b').first().textContent().then(Number);
+// waits up to 5 s for the count to settle on n, so a busy computer does not fail it
+const comes = async (p, n) => { for (let i = 0; i < 50; i++) { if (await pieces(p) === n) { await p.waitForTimeout(300); return await pieces(p) === n; } await p.waitForTimeout(100); } console.log('     got ' + await pieces(p) + ', wanted ' + n); return false; };
 const warns = p => p.locator('#p-list .warns').first().textContent();
 const W = { back: 4300, left: 3200, right: 3200 };
 async function setup(p, o) {
@@ -26,8 +28,9 @@ async function setup(p, o) {
   for (const w of ['back', 'left', 'right']) if (await p.locator('#su-' + w).isVisible()) await p.fill('#su-' + w, String((o.walls || W)[w]));
   for (const [k, v] of Object.entries(o.svc || {})) { await p.check('#sv-' + k); await p.selectOption(`#sv-${k}-wall`, v[0]); await p.fill(`#sv-${k}-at`, String(v[1])); }
   for (const [w, m] of Object.entries(o.up || {})) { await p.selectOption('#su-up-' + w, Array.isArray(m) ? 'part' : m); if (Array.isArray(m)) { await p.fill(`#su-up-${w}-from`, String(m[0])); await p.fill(`#su-up-${w}-to`, String(m[1])); } }
+  if (o.high) await p.fill('#su-wh', String(o.high));
   if (o.fuel) await p.selectOption('#su-hdf', o.fuel); if (o.hood) await p.selectOption('#su-hd', o.hood);
-  for (const [i, w] of (o.win || []).entries()) { await p.click('#addWin'); await p.selectOption(`#su-win-${i}-wall`, w[0]); for (const [k, v] of [['at', w[1]], ['w', w[2]], ['sill', w[3]], ['top', w[4]]]) await p.fill(`#su-win-${i}-${k}`, String(v)); }
+  for (const [i, w] of (o.win || []).entries()) { await p.click('#addWin'); await p.selectOption(`#su-win-${i}-wall`, w[0]); for (const [k, v] of [['at', w[1]], ['w', w[2]], ['sill', w[3]], ['top', w[4]]]) await p.fill(`#su-win-${i}-${k}`, String(v)); if (w[5]) await p.selectOption(`#su-win-${i}-over`, '1'); }
   await p.waitForTimeout(500);
 }
 const uppers = (s, wall) => { const r = s.runs.find(r => r.kind === 'wall' && r.wall === wall); if (!r) return null; let x = r.at || 0; return r.units.map(u => { const w = u.type === 'panel' ? 18 : u.w, o = { ...u, a: x, b: x + w }; x += w; return o; }); };
@@ -54,17 +57,33 @@ await Promise.all([
   kase('Built-in hood electric', { lay: 'straight', svc: { hob: ['back', 2200] }, fuel: 'electric', hood: 'built' }, s => ok(uppers(s, 'back').filter(u => u.rise === 200).length === 1, 'raised 200 over electric')),
   kase('No extractor', { lay: 'straight', svc: { hob: ['back', 2200] }, hood: 'none' }, (s, p, t) => { ok(solid(uppers(s, 'back')).length === uppers(s, 'back').length, 'uppers run through'); ok(/over the hob and starts 600 mm above the worktop. It needs 750/.test(t), 'warned: 600 is too low over gas'); }),
   kase('Galley', { lay: 'galley', svc: { hob: ['left', 1500] }, up: { right: 'none' }, win: [['left', 2300, 500, 1000, 2000]] }, s => ok(!uppers(s, 'right') && clear(uppers(s, 'left'), 2250, 2850), 'left only, window clear')),
+  // over a window: raised by top + 50 - 1500, same top line, end panels on the full-height neighbours
+  kase('Over the window', { lay: 'U', high: 1200, svc: { sink: base.sink }, win: [['back', 1500, 1000, 1050, 2100, 1]] }, async (s, p, t) => {
+    const u = uppers(s, 'back'), o = u.filter(x => x.rise > 0), i = u.indexOf(o[0]);
+    ok(o.length && o.every(x => x.rise === 650) && o[0].a === 1450 && o.at(-1).b === 2550 && !u.some(x => x.type === 'gap'), `raised 650 from 1450 to 2550, no gap: ${o.map(x => x.w)}`);
+    ok(u[i - 1].type === 'panel' && !u[i - 1].rise && u[i + o.length].type === 'panel', 'full-height end panel each side'); ok(!/covers the window/.test(t), 'no warning');
+    ok(/550 mm high, from 2150 to 2700/.test(await p.locator('#su-win-0-hint').textContent()), 'Setup says how high they are');
+    ok(/Over window 1/.test(await p.locator('#p-list').textContent()), 'in the cut list'); await p.click('[data-tab="3d"]'); await p.waitForTimeout(1500); await shot(p, 'over-3d'); }),
+  kase('Over, no room', { lay: 'straight', svc: { sink: base.sink }, win: [['back', 1500, 1000, 1050, 2100, 1]] }, async (s, p, t) => { ok(uppers(s, 'back').some(u => u.name === 'window' && u.type === 'gap'), 'left open'); ok(/at least 850 mm high/.test(await p.locator('#su-win-0-hint').textContent()), 'says 850 is needed'); }),
+  kase('Over, back corner', { lay: 'Lleft', high: 1200, svc: {}, win: [['back', 100, 1400, 1050, 2100, 1]] }, s => { const u = uppers(s, 'back'), l = uppers(s, 'left'); ok(u[0].type === 'blind' && u[0].rise === 650 && l[0].type === 'panel' && !l[0].rise, 'raised corner cabinet; the side run is finished with an end panel'); }),
+  kase('Over, side corner', { lay: 'U', high: 1200, svc: {}, win: [['left', 100, 1200, 1050, 2100, 1]] }, s => { const l = uppers(s, 'left'); ok(uppers(s, 'back')[0].type === 'blind' && !uppers(s, 'back')[0].rise && l[0].type === 'filler' && l[0].rise === 650, 'full corner cabinet, raised filler and cabinets on the side'); }),
+  kase('Over to the wall', { lay: 'straight', high: 1200, svc: {}, win: [['back', 3200, 900, 1050, 2100, 1]] }, s => { const u = uppers(s, 'back'); ok(u.at(-1).rise === 650 && u.at(-1).b === 4300, 'the narrow strip by the wall joins the raised cabinets'); }),
+  kase('Over two windows', { lay: 'straight', high: 1200, svc: {}, win: [['back', 800, 900, 1050, 2100, 1], ['back', 1900, 900, 1050, 2000, 1]] }, s => { const u = uppers(s, 'back'); ok(!u.some(x => x.type === 'gap') && u.filter(x => x.type === 'wall' && x.a < 2850 && x.b > 750).every(x => x.rise >= 550), 'both kept clear'); }),
+  kase('One over, one open', { lay: 'straight', high: 1200, svc: {}, win: [['back', 600, 700, 1050, 2100, 1], ['back', 2500, 800, 1050, 2100]] }, s => { const u = uppers(s, 'back'); ok(u.some(x => x.rise === 650) && clear(u, 2450, 3350), 'one carries on, one stops'); }),
+  kase('Over with hoods', { lay: 'straight', high: 1200, hood: 'built', svc: { hob: ['back', 1000] }, win: [['back', 1800, 1000, 1050, 2100, 1]] }, s => { const u = uppers(s, 'back'); ok(u.some(x => x.rise === 300) && u.some(x => x.rise === 650), 'hood cabinet and window cabinets on one wall'); }),
+  kase('Hob under the window', { lay: 'straight', high: 1200, hood: 'chimney', svc: { hob: ['back', 2000] }, win: [['back', 1500, 1000, 1050, 2100, 1]] }, s => ok(uppers(s, 'back').some(x => x.name === 'hood space'), 'the chimney still gets its space')),
+  kase('Over at a part end', { lay: 'straight', high: 1200, svc: {}, up: { back: [1000, 3000] }, win: [['back', 800, 900, 1050, 2100, 1]] }, s => { const u = uppers(s, 'back'); ok(u[0].type === 'panel' && u[0].rise === 650 && u[0].a === 1000, 'the open end above the window gets a short end panel'); }),
   (async () => { // Runs switches
     const p = await page(); await setup(p, { lay: 'straight', svc: { sink: base.sink } }); const n = await pieces(p);
     await p.click('[data-tab=runs]'); await p.locator('#runPills button', { hasText: 'wall cabinets' }).click();
     await p.locator('[data-gap]').nth(1).click(); await p.waitForTimeout(400); const g = await pieces(p); await shot(p, 'runs-gap'); ok(g < n, `Turn into a gap: ${n} to ${g}`);
-    await p.click('[data-ungap]'); await p.waitForTimeout(400); ok(await pieces(p) === n, 'Bring the cabinet back');
+    await p.click('[data-ungap]'); await p.waitForTimeout(400); ok(await comes(p, n), 'Bring the cabinet back');
     await p.click('[data-hide]'); await p.waitForTimeout(400); const h = await pieces(p); await shot(p, 'runs-off'); ok(h < g && !/upper/.test(await p.locator('#p-list').textContent()), `run switched off: ${h}, no uppers in the list`);
     await p.reload(); await p.waitForTimeout(500); ok(await pieces(p) === h, 'still off after a reload');
-    await p.click('[data-tab=runs]'); await p.locator('#runPills button', { hasText: 'wall cabinets' }).click(); await p.click('[data-hide]'); await p.waitForTimeout(400); ok(await pieces(p) === n, 'switched back on: same pieces');
+    await p.click('[data-tab=runs]'); await p.locator('#runPills button', { hasText: 'wall cabinets' }).click(); await p.click('[data-hide]'); await p.waitForTimeout(400); ok(await comes(p, n), 'switched back on: same pieces');
     // a hand change onto a window is warned about, not moved
     await p.click('[data-tab=setup]'); await p.click('#addWin'); await p.fill('#su-win-0-at', '1500'); await p.fill('#su-win-0-w', '900'); await p.waitForTimeout(400);
-    ok(/covers the window on the back wall/.test(await p.locator('#planBig').textContent()) && await pieces(p) === n, 'hand-changed kitchen: window warned about, nothing moved');
+    ok(/covers the window on the back wall/.test(await p.locator('#planBig').textContent()) && await comes(p, n), 'hand-changed kitchen: window warned about, nothing moved');
   })(),
   (async () => { // typing: focus stays, bad entries explained
     const p = await page('#kitchen', 375); await setup(p, { lay: 'U', svc: base, up: { back: [1000, 3000] }, hood: 'built', win: [['left', 1500, 900, 1050, 2100]] });
