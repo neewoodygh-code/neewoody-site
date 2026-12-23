@@ -309,6 +309,24 @@ Bed side: single below 350, doubled above; the doubling's bottom edge sits on th
 **Footboard, 96 deep, curved ends, outside radius 96** (radius = footboard depth, so the bed sides stay straight and meet the curve where it ends; inside radius 60 clears the mattress corner by about 5 to 6): core plates 60 × 1855 ×2 (bottom on the floor, top = deck at 350; both foot-side corners rounded R60), studs 60 × 314 ×7 (one where each curve starts, about 290 centres), quarter-circle formers R60 ×4; inner skin 450 × ~1980 (cut 2010), outer skin 450 × ~2037 (cut 2070), both trimmed on the job at the platform end line. Kerfs on the inside of each layer, 2 mm skin: largest spacing = radius × blade ÷ depth (about 20 outer, 16 inner with a 3.2 blade 15.5 deep); cut at 10 and 8 so the face stays smooth. Melamine stretches about 1% at R96: test bend first. Fill the top of the kerfs before banding the 36 mm top edge. The footboard travels as its own unit and is screwed through the platform ends from inside the end drawer bays.
 
 
+### 9e. Bunk bed, curved footboard and the furniture pack (built 2026-12-23)
+
+Owner: "Yes please do, then let's finish up their bed as well. Same order."
+
+**Bunk starter** (`bunk()` in `js/smart/furniture.js`, 120 pieces, 17 boards on the Cut Sheet). From a client's render with no sizes, so **every size is ours until the room is measured**: lower mattress 54 x 75 in, upper 42 x 75 x 6 in; 2938 long, 1800 deep at the stairs (bed 1400), 2000 high.
+- Weight goes down by bearing: beams (two layers, one panel with the guard rail, three 540 x 70 slots) stand on the end panels' inner layers at 1500; the end panels stand on the base right over its uprights; the deck grid lies on a ceiling panel on two ledgers; deck at 1686.
+- Guard 162 above a 6 in mattress (130 is the least in 16 CFR 1213), slots 70, way in 380 wide. A thicker upper mattress makes the guard too low.
+- Stairs 600 wide, 8 treads of 225, 187.3 a step, two boxes. Steel handrail made separately. No drawers under the stairs yet.
+- To ask the client: room length, ceiling height (about 2750 needed), window position (locked or barred beside the top bunk), both mattress sizes. Fix to the wall; not for under-6s.
+
+**New blocks:** `stairs` {w, h = deck height, steps, going}: treads sit on stepped sides, split into boxes that fit a board; flags steps over 220. `curve` {w, h, d = outside radius, deckH, studs}: two kerfed skins on a core; cut as rectangles (`cut` differs from the drawn size, corners drawn as slices marked `arc`). `panel` takes its own openings: openN, openW, openH, openY, openX.
+
+**Laminate bed finished:** the footboard is now in the cut list (skins 2070 and 2010 x 450, 2 plates 1855 x 60, 7 studs 314 x 60, 4 formers 60 x 60): 83 pieces, 11 boards. Bending stays in the workshop: test-bend an offcut first.
+
+**Assembly pack for furniture** (`buildFurniturePack()`): a block's step is its `step` field, or its own name; a starter's how-to lines and order of work are in `steps`, kept in the saved design. Screw counts show only for steps made of boxes, grids and decks. A bed opened from an older save has no steps: use the starter again.
+
+Tests: `node scripts/test-bed.mjs` (both beds) and `node scripts/test-furniture-page.mjs [folder] [pictures]` (packs, reload, Cut Sheet, phone; writes the design files and PDFs). The client's files are in `_inbox/quotes/bunk-and-bed/`.
+
 ## 10. Wardrobes and walk-ins (built 2026-12-23)
 
 Owner: "remove wardrobe cutlist altogether and focus on smart generator... ability to build more than a single standing wardrobe. Like with kitchens, ability to select orientation at the start. Built in, standalone, L, U, L with Island (Showcase Island) as well as ability to add dresser integrations."

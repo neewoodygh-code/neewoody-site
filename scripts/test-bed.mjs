@@ -1,7 +1,7 @@
 // Cabinets and Furniture, steps 1 to 3 (plan section 9c): the owner's laminate bed with drawers (2026-12-21) built from
 // blocks by js/smart/furniture.js must give HIS cut list part for part (his green sheet, cm turned into mm) plus the
 // middle he described (backers, supports, grid, top), with no parts running into each other.
-// The curved footboard is a workshop job and is not in the generator.
+// The curved footboard is cut as rectangles and bent in the workshop (2026-12-23).
 // Run: node scripts/test-bed.mjs
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -34,6 +34,8 @@ const EXPECT = [
   ['Drawer Base', 550, 881, 4],
   ['Drawer Box Front/Back', 190, 881, 8],
   ['Drawer Box Side', 190, 514, 8],
+  // the curved footboard, 96 deep, as rectangles (plan 9d)
+  ['Core Plate', 60, 1855, 2], ['Core Stud', 60, 314, 7], ['Corner Former', 60, 60, 4], ['Inner Skin', 450, 2010, 1], ['Outer Skin', 450, 2070, 1],
 ];
 
 const st = F.STARTERS.bed();
@@ -94,13 +96,31 @@ if (!umOk || clear < 27.5) { failed++; console.log('FAIL undermount option (floo
 const m = r.contents.find(c => c.name === 'Mattress');
 const mOk = m && m.inside[0] === 1855 && m.inside[1] === 1930 && m.play[0] === 26 && m.play[1] === 25 && m.rmax === 72 && m.fits;
 if (!mOk) { failed++; console.log('FAIL mattress ' + JSON.stringify(m)); } else console.log('mattress 1829 x 1905: inside 1855 x 1930, play 26 / 25, R60 corners clear (max R72)');
-if (r.parts.some(p => /Footboard/.test(p.name))) { failed++; console.log('FAIL the workshop footboard is in the cut list'); } else console.log('workshop footboard drawn and checked, not in the cut list');
+const skins = r.boxes.filter(q => /Skin/.test(q.name)), reach = [Math.min(...skins.map(q => q.x)), Math.max(...skins.map(q => q.x + q.w)), Math.min(...skins.map(q => q.z)), Math.max(...skins.map(q => q.z + q.d))].map(Math.round).join();
+if (reach !== '0,1927,0,96') { failed++; console.log('FAIL footboard outline ' + reach); } else console.log('footboard 1927 x 96, meets the bed sides at 96');
 const thick = F.STARTERS.bed(); thick.blocks.find(b => b.kind === 'contents').h = 10;
 const rt = F.build({ type: 'furniture', shop: { thick: 18 }, blocks: thick.blocks }), mt = rt.contents[0];
 if (!mt.fits || mt.play[0] !== 26 || mt.play[1] !== 25 || rt.warnings.length !== r.warnings.length) { failed++; console.log('FAIL 10 in mattress ' + JSON.stringify(mt)); } else console.log('10 in thick mattress fits the same (play 26 / 25)');
 const tooLong = F.STARTERS.bed(); tooLong.blocks.find(b => b.kind === 'contents').d = 78;
 const rl = F.build({ type: 'furniture', shop: { thick: 18 }, blocks: tooLong.blocks });
 if (!rl.warnings.some(w => /runs into Headboard/.test(w)) || !rl.warnings.some(w => /-51 mm of play front to back/.test(w))) { failed++; console.log('FAIL a 78 in mattress is not flagged'); } else console.log('a 72 x 78 mattress is flagged: runs into the headboard, -51 mm play');
+
+// the bunk (2026-12-23): fits, bears, and is safe to the guard sizes
+const bs = F.STARTERS.bunk(), bk = F.build({ type: 'furniture', shop: {}, blocks: bs.blocks }), bb = n => bs.blocks.find(b => b.name === n);
+const yes = (c, m) => { if (!c) { failed++; console.log('FAIL bunk: ' + m); } else console.log('bunk: ' + m); };
+yes(!bk.clashes.length && !bk.warnings.length, 'no clashes or warnings, ' + bk.parts.reduce((a, p) => a + p.qty, 0) + ' pieces ' + bk.clashes.slice(0, 3) + bk.warnings.slice(0, 3));
+yes(bk.contents.every(c => c.fits && c.play.every(v => v == null || v >= 20)), 'both mattresses fit with 25 play');
+const fg = bb('Front beam and guard'), hi = bb('Head end inner layer'), um = bb('Upper mattress');
+yes(hi.y + hi.h === fg.y && bb('Foot end inner layer').y + 1150 === fg.y, 'the beams stand on the end panels');
+yes(fg.y + fg.h - (um.y + um.h * 25.4) >= 130, 'guard rail ' + Math.round(fg.y + fg.h - um.y - um.h * 25.4) + ' over the mattress (130 at least)');
+yes(fg.openH <= 75 && bb('Head end').openW <= 380, 'slots 70 high, way in 380 wide');
+const under = bk.boxes.filter(q => /^Side \(Drawer base\)/.test(q.name)).map(q => q.x);
+yes(under.includes(bb('Head end').x) && under.includes(bb('Foot end').x), 'end panels stand over the base uprights');
+const tr = bk.boxes.filter(q => /^Tread \(/.test(q.name)), sd = bk.boxes.filter(q => /^Stair Side/.test(q.name));
+yes(tr.length === 8 && tr.every(q => sd.filter(s => s.z === q.z && Math.abs(s.y + s.h - q.y) < .01).length === 2), 'every tread sits on both sides, ' + (1686 / 9).toFixed(1) + ' a step');
+yes(Math.abs(tr.at(-1).z + tr.at(-1).d - 1800) < 1, 'the last tread ends at the wall, beside the way in');
+const names = new Set(bs.blocks.filter(b => b.kind !== 'contents').map(b => b.step));
+yes([...names].every(n => bs.steps[n]) && F.STARTERS.bed().blocks.every(b => b.kind === 'contents' || F.STARTERS.bed().steps[b.step]), 'every build step has its instructions (both beds)');
 
 console.log(failed ? '\n' + failed + ' FAILED' : '\nALL PASS');
 process.exit(failed ? 1 : 0);

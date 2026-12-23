@@ -1,0 +1,52 @@
+// Furniture on the page: the bunk and the bed with drawers (packs, reload, Cut Sheet), and editing stairs, curved ends and openings.
+// Run: node scripts/test-furniture-page.mjs [folder for the files] [picture folder]   (AXE=path to axe.min.js adds the accessibility check)
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+import { createServer } from 'node:http';
+import { readFile, writeFile } from 'node:fs/promises';
+const PORT = 8769, out = process.argv[2], pics = process.argv[3], AXE = process.env.AXE, U = `http://localhost:${PORT}/smart-generator.html`;
+const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2' };
+const server = createServer((q, a) => { const f = decodeURIComponent(q.url.split('?')[0]); readFile(new URL('..' + f, import.meta.url)).then(d => { a.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }); a.end(d); }, () => { a.writeHead(404); a.end(); }); }).listen(PORT);
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL ' + m); } else console.log('ok   ' + m); };
+const b = await chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] }), errors = [];
+process.on('uncaughtException', e => { console.log('STOPPED', e.message.slice(0, 400), [...new Set(errors)].join(' | ')); process.exit(1); });
+async function page(q = '#kitchen', w = 1440) {
+  const c = await b.newContext({ viewport: { width: w, height: 900 } }), p = await c.newPage(); p.setDefaultTimeout(15000);
+  p.on('pageerror', e => errors.push((e.stack || e.message).slice(0, 300))); p.on('dialog', d => d.accept(d.defaultValue()));
+  await p.route(/googletagmanager/, r => r.abort()); await p.goto(U + q); await p.waitForTimeout(500); return p;
+}
+const pieces = p => p.locator('#sum b').first().textContent().then(Number);
+const shot = (p, n) => pics ? p.screenshot({ path: `${pics}/${n}.png` }) : null;
+const axe = async (p, n) => { if (!AXE) return; await p.evaluate(await readFile(AXE, 'utf8')); const v = await p.evaluate(() => axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'] }).then(r => r.violations.map(v => v.id + ' ' + v.nodes[0].html.slice(0, 120)))); ok(!v.length, n + ': accessibility ' + v.join(' | ')); };
+await Promise.all([
+  ...[['bunk', 120, 'Bunk bed'], ['bed', 83, 'Laminate bed']].map(async ([k, want, file]) => {
+    const p = await page('#furniture'); await p.evaluate(() => { window.__packNoPrint = 1; localStorage.setItem('nwd-cutlist-print', '1'); });
+    await p.selectOption('#fStarter', k); await p.click('#fLoad'); await p.waitForTimeout(700); await p.check('#ack', { force: true });
+    const n = await pieces(p); ok(n === want, `${k}: ${n} pieces`);
+    ok(!/Check these|Fix these|run into/.test(await p.locator('#p-list .warns').first().textContent().catch(() => '')), k + ': nothing to fix');
+    await axe(p, k + ' desktop');
+    if (out) await writeFile(`${out}/${file}.nwd.json`, JSON.stringify({ app: 'neewoody-files', v: 1, tool: 'smart', name: file, data: { mode: 'furniture', design: JSON.parse(await p.evaluate(() => localStorage.getItem('nwd-smart-furniture'))) } }));   // the format of Download file (members only)
+    await p.click('[data-tab="3d"]'); await p.waitForTimeout(1500); await shot(p, k + '-3d');
+    await p.evaluate(() => document.getElementById('doPack').click()); await p.waitForFunction(() => document.body.classList.contains('pk'), null, { timeout: 60000 });
+    const c = await p.evaluate(() => window.__pack); ok(c.total === n && c.inSteps === n && c.sorted === n && c.sortedToSteps === n, `${k}: pack adds up ${JSON.stringify(c)}`);
+    const order = await p.evaluate(() => [...document.querySelectorAll('#pack h2')].map(h => h.firstChild.textContent)); ok(order.join() === (k === 'bed' ? 'Sorting sheet,Platforms,Middle,Bed sides and headboard,Footboard' : 'Sorting sheet,Base,End panels,Beams and guard rails,Upper deck,Shelf tower,Stairs'), k + ': steps in building order: ' + order);
+    if (out) await p.pdf({ path: `${out}/${file} - assembly pack.pdf`, preferCSSPageSize: true, printBackground: true });
+    await p.evaluate(() => document.body.classList.remove('pk'));
+    const st = await p.evaluate(() => localStorage.getItem('nwd-smart-furniture')); await p.reload(); await p.waitForTimeout(500); ok(await pieces(p) === n && await p.evaluate(() => localStorage.getItem('nwd-smart-furniture')) === st, k + ': the same after a reload');
+    await Promise.all([p.waitForURL(/cut-sheet/), p.click('#toSheet')]); await p.waitForTimeout(900);
+    const cs = await p.evaluate(() => ({ q: parts.reduce((a, x) => a + (x.qty || 0), 0), s: document.getElementById('bsum') && document.getElementById('bsum').innerText })); ok(cs.q === n, `${k}: Cut Sheet gets ${cs.q} pieces. ${String(cs.s).replace(/\s+/g, ' ').slice(0, 260)}`);
+    if (out) await p.pdf({ path: `${out}/${file} - cut sheet.pdf`, preferCSSPageSize: true, printBackground: true });
+  }),
+  (async () => { // editing the new blocks, on a phone
+    const p = await page('#furniture', 375); await p.selectOption('#fStarter', 'empty'); await p.click('#fLoad');
+    await p.click('[data-fadd=stairs]'); await p.waitForTimeout(300); ok(await pieces(p) > 15, 'a new stairs block builds: ' + await pieces(p));
+    await p.fill('#fb0-steps', '4'); await p.waitForTimeout(300); ok(/steep/.test(await p.locator('.warnbox').first().textContent()), 'steep stairs are flagged');
+    await p.click('[data-fadd=curve]'); await p.waitForTimeout(300); await p.click('[data-fadd=panel]'); await p.fill('#fb2-openN', '2'); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => document.activeElement.id) === 'fb2-openN', 'cursor stays when the opening boxes appear');
+    await p.fill('#fb2-openW', '300'); await p.fill('#fb2-openH', '100'); await p.fill('#fb2-openY', '200'); await p.waitForTimeout(300);
+    ok(/2 openings 300 × 100/.test(await p.locator('#p-list').textContent()), 'openings noted in the cut list');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 375, 'phone: no sideways scroll'); await axe(p, 'phone');
+  })(),
+]);
+ok(!errors.length, 'no script errors ' + [...new Set(errors)].join(' | '));
+await b.close(); server.close(); console.log(bad ? bad + ' FAILED' : 'All furniture page checks passed'); process.exit(bad ? 1 : 0);

@@ -51,6 +51,7 @@
     var t = s.thick, L, D;
     if (b.kind === 'panel') { L = num(b.w, 0); D = t * (Math.max(1, num(b.layers, 1)) + (num(b.dbl, 0) > 0 ? 1 : 0)); }
     else if (b.kind === 'box') { L = num(b.w, 0); D = num(b.d, 0) + (b.back === 'thin' ? s.backThick : b.back === 'board' ? t : 0); }
+    else if (b.kind === 'stairs') { L = num(b.w, 0); D = Math.max(1, Math.round(num(b.steps, 8))) * num(b.going, 225); }
     else if (b.kind === 'contents') { var cs = contentsSize(b); return [cs.w, cs.d]; }
     else { L = num(b.w, 0); D = num(b.d, 0); }
     var f = b.facing || 'front';
@@ -92,7 +93,7 @@
       var innerH = H - bh - 2 * t, shelves = Math.max(0, Math.round(num(b.shelves, 0)));
       if (innerH < 50) { warn.push(nm + ': the base and the top leave no room inside. Make it taller or the base lower.'); return { parts: [], L: L, D: D }; }
       if (open < 80) warn.push(nm + ': the bays come out ' + R(open) + ' mm wide. Use fewer bays.');
-      add('Side', 'carcass', 0, 0, 0, t, H - t, D, ['y', 'z'], eb(H - t, D, 1, 0), 'to the floor; the top sits on it');
+      add('Side', 'carcass', 0, 0, 0, t, H - t, D, ['y', 'z'], eb(H - t, D, 1, 0), (num(b.y, 0) > 0 ? 'full height' : 'to the floor') + '; the top sits on it');
       add('Side', 'carcass', L - t, 0, 0, t, H - t, D, ['y', 'z'], eb(H - t, D, 1, 0));
       add('Top', 'carcass', 0, H - t, 0, L, t, D, ['x', 'z'], eb(L, D, 1, 0), 'over the sides');
       add('Bottom', 'carcass', t, bh, 0, inL, t, D, ['x', 'z'], eb(inL, D, 1, 0), grid ? 'between the sides, on the base grid' : 'between the sides');
@@ -184,6 +185,68 @@
         add('Doubling Strip', 'panel', 0, H - dh, layers * t, L, dh, t, ['x', 'y'], NONE, 'glued behind the top ' + dh + ' mm; band the doubled top edge after gluing');
       }
       Dfoot = layers * t + (dh > 0 ? t : 0);
+      // its own openings (openN of them, openW x openH, openY up from its bottom edge, openX from its left or evenly spaced)
+      var on = Math.max(0, Math.round(num(b.openN, 0))), ow1 = num(b.openW, 0), oh1 = num(b.openH, 0);
+      if (on && ow1 > 0 && oh1 > 0) {
+        var gapX = (L - on * ow1) / (on + 1), ox0 = num(b.openX, gapX);
+        if (gapX < 0 || (on > 1 && gapX < 40)) warn.push(nm + ': ' + on + ' openings ' + R(ow1) + ' wide leave ' + R(gapX) + ' mm between them.');
+        for (var oi = 0; oi < on; oi++) holes.push({ x: ox0 + oi * (ow1 + gapX), y: num(b.openY, 0), z: 0, w: ow1, h: oh1, d: Dfoot });
+      }
+    } else if (b.kind === 'stairs') {
+      /* STAIRS (2026-12-23, bunk bed). w wide, climbing away from the front to a deck h off the floor: n treads, going deep,
+       * n + 1 equal rises (the last one is the step up on to the deck). Made as one or more stepped boxes that fit a board:
+       * the treads SIT ON the stepped sides, risers and tread bearers stand between them; the first riser and the back of each
+       * box go to the floor. The sides are cut as rectangles and the steps sawn out in the workshop. */
+      var n = Math.max(1, Math.round(num(b.steps, 8))), go = num(b.going, 225), rise = H / (n + 1), inS = L - 2 * t, mods = 1;
+      D = n * go; Dfoot = D;
+      if (rise > 220) warn.push(nm + ': each step is ' + R(rise) + ' mm high, which is steep. Add steps to bring it under 220.');
+      if (rise < 100 || go < 180) warn.push(nm + ': check the steps, ' + R(rise) + ' high and ' + R(go) + ' deep.');
+      if (inS > 900) warn.push(nm + ': the treads span ' + R(inS) + ' mm between the sides. Add a middle support.');
+      var B1 = Math.max(s.board[0], s.board[1]), B0 = Math.min(s.board[0], s.board[1]);
+      function fitsBoard(m) { var per = Math.ceil(n / m), a = per * go, c = rise * n - t; return Math.max(a, c) <= B1 && Math.min(a, c) <= B0; }
+      while (mods < n && !fitsBoard(mods)) mods++;
+      for (var m0 = 0, m = 0; m0 < n; m++) {
+        var m1 = Math.min(n, m0 + Math.ceil(n / mods)), tops = rise * m1 - t, ml = (m1 - m0) * go;
+        [0, L - t].forEach(function (sx) {
+          for (var i = m0; i < m1; i++) {
+            add('Stair Side', 'carcass', sx, 0, i * go, t, rise * (i + 1) - t, go, ['z', 'y'], NONE, 'mark and saw out the steps: ' + R(rise * 10) / 10 + ' up, ' + R(go) + ' in; band the cut edges by hand');
+            out[out.length - 1].cut = i === m0 ? [R(ml), R(tops)] : null;
+          }
+        });
+        for (var i = m0; i < m1; i++) {
+          var y0 = i === m0 ? 0 : rise * i - t, yT = rise * (i + 1) - t;
+          add('Tread', 'deck', 0, yT, i * go, L, t, go, ['x', 'z'], eb(L, go, 1, 2), 'sits on both sides');
+          add('Riser', 'panel', t, y0, i * go, inS, yT - y0, t, ['x', 'y'], NONE, i === m0 ? 'to the floor' : 'between the sides, behind the tread below');
+          if (i < m1 - 1) add('Tread Bearer', 'frame', t, yT - Math.min(100, yT), (i + 1) * go - t, inS, Math.min(100, yT), t, ['x', 'y'], NONE, 'between the sides, under the back of the tread');
+        }
+        add('Stair Back', 'panel', t, 0, m1 * go - t, inS, tops, t, ['x', 'y'], NONE, 'to the floor, carries the back of the last tread; keeps the box square');
+        m0 = m1;
+      }
+    } else if (b.kind === 'curve') {
+      /* CURVED END (plan 9d, the bed's footboard). w across, h high, d deep = the outside radius of both front corners: two
+       * kerfed skins round a core (plates top and bottom, studs, corner formers) whose top is deckH off the floor.
+       * Curves stay a workshop job (owner 2026-12-21): every part here is the RECTANGLE it is cut from. In 3D the corners are
+       * drawn in narrow slices (arc: the contents rule judges them by radius, not as boxes). */
+      var core = D - 2 * t, dkh = num(b.deckH, 350), studs = Math.max(2, Math.round(num(b.studs, 7))), mid = L - 2 * D, q = Math.PI / 2;
+      if (core < 20 || mid < 100) { warn.push(nm + ': make it at least ' + (2 * t + 20) + ' deep, and wider than its two corners.'); return { parts: [], holes: [], L: L, D: D }; }
+      if (dkh > H) warn.push(nm + ': its core is taller than its skins.');
+      var circ = function (r, x) { return r > D - x ? D - Math.sqrt(r * r - (D - x) * (D - x)) : D; };   // front of a circle of radius r centred at (D, D)
+      var bend = function (name, tag, y, hh, r1, r0, z0, z1, cut, note2, straight) {   // straight middle z0..z1 + both corners between radii r1 and r0
+        var first = out.length;
+        if (straight) add(name, tag, D, y, z0, mid, hh, z1 - z0, ['x', 'y'], NONE, note2);
+        for (var side = straight ? 0 : straight === null ? 1 : 0; side < (straight === false ? 1 : 2); side++) for (var xa = D - r1; xa < D - .01; xa += t / 2) {
+          var xb = Math.min(D, xa + t / 2), xm = (xa + xb) / 2, a = circ(r1, xm), c = r0 ? circ(r0, xm) : D;
+          if (c - a < .5) continue;
+          add(name, tag, side ? L - xb : xa, y, a, xb - xa, hh, c - a, ['x', 'y'], NONE, note2); out[out.length - 1].arc = true;
+        }
+        for (var o = first; o < out.length; o++) out[o].cut = o === first ? cut : null;
+      };
+      var skin = function (r) { return mid + 2 * q * r; }, long = function (v) { return R((v + 30) / 10) * 10; };
+      bend('Outer Skin', 'panel', 0, H, D, D - t, 0, t, [long(skin(D)), R(H)], 'finished ' + R(skin(D)) + ' round the outside, cut long and trimmed on the job; kerf the inside of each corner 10 mm apart, leaving 2 mm; test-bend an offcut first', true);
+      bend('Inner Skin', 'panel', 0, H, D - t, core, t, 2 * t, [long(skin(D - t)), R(H)], 'finished ' + R(skin(D - t)) + ', cut long and trimmed on the job; kerf the inside of each corner 8 mm apart, leaving 2 mm; fill the top of the kerfs before banding the doubled top edge', true);
+      [0, dkh - t].forEach(function (py) { bend('Core Plate', 'frame', py, t, core, 0, 2 * t, D, [R(L - 4 * t), R(core)], 'round both front corners R' + R(core) + (py ? '; top flush with the deck' : '; on the floor'), true); });
+      for (var st = 0; st < studs; st++) add('Core Stud', 'frame', D + st * (mid - t) / (studs - 1), t, 2 * t, t, dkh - 2 * t, core, ['y', 'z'], NONE, 'between the plates, one where each curve starts');
+      [1, 2].forEach(function (f) { [false, null].forEach(function (sd) { bend('Corner Former', 'frame', t + f * (dkh - 2 * t) / 3 - t / 2, t, core, 0, 0, 0, [R(core), R(core)], 'quarter circle R' + R(core) + ', between the plates', sd); }); });
     }
     return { parts: place(b, out, L, Dfoot), holes: place(b, holes, L, Dfoot), L: L, D: Dfoot };
   }
@@ -247,7 +310,7 @@
     var cx = X + cs.w / 2, cz = Z + cs.d / 2, y0 = Y, y1 = Y + cs.h, clear = num(b.clear, 20), open = b.open || 'none';
     var walls = boxes.filter(function (p) { return p.kind !== 'contents' && Math.min(p.y + p.h, y1) - Math.max(p.y, y0) > .5; });
     var into = walls.filter(function (p) {
-      return Math.min(p.x + p.w, X + cs.w) - Math.max(p.x, X) > .5 && Math.min(p.z + p.d, Z + cs.d) - Math.max(p.z, Z) > .5;
+      return !p.arc && Math.min(p.x + p.w, X + cs.w) - Math.max(p.x, X) > .5 && Math.min(p.z + p.d, Z + cs.d) - Math.max(p.z, Z) > .5;
     });
     into.map(function (p) { return p.block || p.name; }).filter(function (v, i, l) { return l.indexOf(v) === i; })
       .forEach(function (bn) { warn.push(nm + ' runs into ' + bn + ': it does not fit where it is placed.'); });
@@ -308,6 +371,16 @@
     (spec.blocks || []).forEach(function (b) { built[b.name] = makeBlock(b, s, warn, cover[b.name] || 0); });
     (spec.blocks || []).forEach(function (b) {
       var mb = built[b.name], parts = mb.parts;
+      if (b.kind === 'panel' && mb.holes.length) {   // its own openings; whole rectangle in the cut list
+        var cutOnce = [];
+        parts.forEach(function (p) {
+          if (/^Doubling/.test(p.name)) { cutOnce.push(p); return; }
+          var c = cutOut(p, mb.holes, b.facing === 'left' || b.facing === 'right' ? 'x' : 'z');
+          var nt = [p.note, c.n ? (c.n > 1 ? c.n + ' openings ' : 'opening ') + c.size[0] + ', ' + R(num(b.openY, 0)) + ' up from the bottom edge, cut out in the workshop' : ''].filter(Boolean).join('; ');
+          c.pieces.forEach(function (q) { q.note = nt; }); cutOnce = cutOnce.concat(c.pieces);
+        });
+        mb.parts = parts = cutOnce;
+      }
       if (b.kind === 'panel' && b.cutFrom && built[b.cutFrom] && byName[b.cutFrom].kind === 'box') {
         var nA = b.facing === 'left' || b.facing === 'right' ? 'x' : 'z', sizes = null, n = 0;
         parts = [];
@@ -341,35 +414,84 @@
    * footboard is made in the workshop. Platforms face outwards (their bays open to the sides). */
   function bed() {
     var W = 1927, Lz = 1870, Z = 96;
-    var plat = function (name, x, facing) { return { kind: 'box', name: name, facing: facing, x: x, y: 0, z: Z, w: Lz, h: 350, d: 600, base: 'grid', baseH: 100, cross: 5, bays: 2, shelves: 0, drawers: 1, fronts: 'inset', back: 'none', note: '' }; };
-    var pan = function (name, x, h, facing, extra) { var p = { kind: 'panel', name: name, facing: facing, x: x, y: 0, z: Z, w: Lz, h: h, layers: 1, dbl: 0, band: 'none', note: '' }; for (var k in extra) p[k] = extra[k]; return p; };
-    return { name: 'Bed with drawers (Ghana queen, 72 × 75 in)', blocks: [
+    var B1 = 'Platforms', B2 = 'Middle', B3 = 'Bed sides and headboard', B4 = 'Footboard', steps = {};
+    steps[B1] = ['Build both platforms: base grid, sides, bottom, divider, top. Check each is square.', 'Stand them side by side, bays facing out, with 691 mm between them. Screw a backer to the back of each.'];
+    steps[B2] = ['Screw the supports to the backers, stood on the floor, so they carry the grid.', 'Drop the grid on to the supports and screw the middle top down. It must finish flush with the platform tops, at 350.'];
+    steps[B3] = ['Glue the doubling strips behind the top of each bed side. They sit on the platform tops.', 'Screw each bed side on from inside the bays, then rout the drawer openings through with a flush-trim bit following the bay.', 'Glue the two headboard layers, round the top corners and screw it to the platform ends.', 'Fit the runners, drawer boxes and fronts, 2 mm clear all round.'];
+    steps[B4] = ['Round the front corners of both plates and cut the formers, all R60. Build the core: plates, studs, formers.', 'Kerf a test piece and bend it before touching the real skins. Bend the inner skin first, glue and clamp it, then the outer.', 'Trim both skins where the bed sides start, fill the top of the kerfs and band the doubled top edge.', 'Screw the footboard on from inside the end drawer bays, so it can come off for moving.'];
+    var plat = function (name, x, facing) { return { kind: 'box', step: B1, name: name, facing: facing, x: x, y: 0, z: Z, w: Lz, h: 350, d: 600, base: 'grid', baseH: 100, cross: 5, bays: 2, shelves: 0, drawers: 1, fronts: 'inset', back: 'none', note: '' }; };
+    var pan = function (name, x, h, facing, extra) { var p = { kind: 'panel', step: /backer/.test(name) ? B1 : /support/.test(name) ? B2 : B3, name: name, facing: facing, x: x, y: 0, z: Z, w: Lz, h: h, layers: 1, dbl: 0, band: 'none', note: '' }; for (var k in extra) p[k] = extra[k]; return p; };
+    return { name: 'Bed with drawers (Ghana queen, 72 × 75 in)', steps: steps, blocks: [
       pan('Left bed side', 0, 450, 'left', { dbl: 100, band: 'all', cutFrom: 'Left platform' }),
       plat('Left platform', 18, 'left'),
       pan('Left backer', 618, 350, 'right'),
       pan('Left support', 636, 232, 'right'),
-      { kind: 'grid', name: 'Middle grid', facing: 'left', x: 636, y: 232, z: Z, w: Lz, h: 100, d: 655, cross: 7, ends: true, note: '' },
-      { kind: 'deck', name: 'Middle top', facing: 'front', x: 636, y: 332, z: Z, w: 655, d: Lz, band: 'none', note: 'flush with the platform tops' },
+      { kind: 'grid', step: B2, name: 'Middle grid', facing: 'left', x: 636, y: 232, z: Z, w: Lz, h: 100, d: 655, cross: 7, ends: true, note: '' },
+      { kind: 'deck', step: B2, name: 'Middle top', facing: 'front', x: 636, y: 332, z: Z, w: 655, d: Lz, band: 'none', note: 'flush with the platform tops' },
       pan('Right support', 1273, 232, 'left'),
       pan('Right backer', 1291, 350, 'left'),
       plat('Right platform', 1309, 'right'),
       pan('Right bed side', W - 36, 450, 'right', { dbl: 100, band: 'all', cutFrom: 'Right platform' }),
-      { kind: 'panel', name: 'Headboard', facing: 'front', x: 0, y: 0, z: Z + Lz, w: W, h: 1200, layers: 2, dbl: 0, band: 'all', note: 'round the top corners in the workshop' },
-      // the curved footboard is a workshop job (plan 9d): its two 18 mm skins stand here so the mattress is held and
-      // measured; its 60 mm core under the deck carries the mattress's foot end
-      { kind: 'panel', name: 'Footboard (workshop)', facing: 'front', x: 0, y: 0, z: 0, w: W, h: 450, layers: 2, dbl: 0, band: 'none', skip: true, note: 'curved footboard made in the workshop: outside R96, inside R60, kerfed skins (see the plan)' },
+      { kind: 'panel', step: B3, name: 'Headboard', facing: 'front', x: 0, y: 0, z: Z + Lz, w: W, h: 1200, layers: 2, dbl: 0, band: 'all', note: 'round the top corners in the workshop' },
+      // the curved footboard (plan 9d): outside R96, inside R60, its core flush with the deck; cut as rectangles, bent in the workshop
+      { kind: 'curve', step: B4, name: 'Footboard', facing: 'front', x: 0, y: 0, z: 0, w: W, h: 450, d: Z, deckH: 350, studs: 7, note: '' },
       // Ghana queen 72 x 75 in, 8 or 10 in thick (owner 2026-12-22), R30 corners, on the deck, centred inside the rims and the footboard
       { kind: 'contents', name: 'Mattress', unit: 'in', x: 49, y: 350, z: 48, w: 72, d: 75, h: 8, radius: 30, clear: 20, open: 'none', cornerR: 60, corners: 'front', note: 'Ghana queen, 8 or 10 in thick' }
+    ] };
+  }
+  /* BUNK (owner 2026-12-23, from a client's render with no sizes; ours until the room is measured). Lower mattress 54 x 75 in,
+   * upper 42 x 75 x 6 in. x: stairs 0-600, bed 600-2602, shelf tower to 2938. z: front of the stairs 0, the wall 1800.
+   * Weight goes down by bearing, screws only hold: the beams stand on the end panels' inner layers, the end panels on the base
+   * straight over its uprights, the deck grid on a panel that lies on ledgers. The beam and its guard rail are one panel with
+   * slots. Guard 162 over a 6 in mattress; slots 70 high; way in from the stairs 380 wide. */
+  function bunk() {
+    var P = function (step, name, facing, x, y, z, w, h, o) { var p = { kind: 'panel', step: step, name: name, facing: facing, x: x, y: y, z: z, w: w, h: h, layers: 1, dbl: 0, band: 'all', note: '' }; for (var k in o) p[k] = o[k]; return p; };
+    var S1 = 'Base', S2 = 'End panels', S3 = 'Beams and guard rails', S4 = 'Upper deck', S5 = 'Shelf tower', S6 = 'Stairs';
+    var X = 600, W = 2002, T = 336, ZF = 400, ZU = 636, DU = 1164, wall = 1800;
+    var slots = { layers: 2, openN: 3, openW: 540, openH: 70, openY: 350 };
+    var steps = {};
+    steps[S1] = ['Build the drawer box and the small tower box, stand them in line, level them and bolt them together.', 'Stand the back grids behind them, level with the boxes less one board, and screw the tops down. Everything must finish at 350.', 'Fit the drawers last, when the bed is standing.'];
+    steps[S2] = ['Glue and screw the inner layer to each outer panel, flush at the bottom and the sides. The inner layer stops at 1500 off the floor: the beams sit on that step.', 'Saw the way in from the stairs out of the head end panel and round its corners.', 'Stand both ends on the base, right over the side of the box below, and bolt them down. The back rail between them keeps the bed from swaying.'];
+    steps[S3] = ['Glue the two layers of each beam, then rout the three slots through both and round every edge a child can reach.', 'Lift the beams on to the step in the end panels. The board carries the weight; two bolts at each end only stop them moving.', 'Fix the back beam to the wall as well, at both ends.'];
+    steps[S4] = ['Glue and screw a ledger inside each beam, flush with its bottom edge.', 'Lay the ceiling panel on the ledgers, stand the grid on it, and screw the deck to the grid.', 'Screw the packing upright at the foot end so the mattress has no gap a child can fall into.'];
+    steps[S5] = ['Build the tower on the floor, stand it on its base beside the foot end panel and bolt the two together.', 'Fix it to the wall if it can be reached.'];
+    steps[S6] = ['Mark the steps on each side panel, saw them out and band the cut edges.', 'Build the two boxes: risers, bearers and back between the sides, then the treads on top. The treads rest on the sides, so the screws only hold them down.', 'Stand the boxes against the head end, bolt them to it and to each other, then fit the steel handrail (Hammerite black) on the open side.'];
+    return { name: 'Bunk bed with stairs and shelves', steps: steps, blocks: [
+      { kind: 'box', step: S1, name: 'Drawer base', facing: 'front', x: X, y: 0, z: ZF, w: W, h: 350, d: 600, base: 'grid', baseH: 100, cross: 5, bays: 3, shelves: 0, drawers: 1, fronts: 'inset', back: 'none', note: '' },
+      { kind: 'box', step: S1, name: 'Tower base', facing: 'front', x: X + W, y: 0, z: ZF, w: T, h: 350, d: 600, base: 'grid', baseH: 100, cross: 1, bays: 1, shelves: 0, drawers: 1, fronts: 'inset', back: 'none', note: '' },
+      { kind: 'grid', step: S1, name: 'Back base grid', facing: 'front', x: X, y: 0, z: ZF + 600, w: W, h: 332, d: 800, cross: 7, ends: true, note: '' },
+      { kind: 'deck', step: S1, name: 'Back base top', facing: 'front', x: X, y: 332, z: ZF + 600, w: W, d: 800, band: 'none', note: 'flush with the drawer base' },
+      { kind: 'grid', step: S1, name: 'Tower back grid', facing: 'front', x: X + W, y: 0, z: ZF + 600, w: T, h: 332, d: 800, cross: 2, ends: true, note: '' },
+      { kind: 'deck', step: S1, name: 'Tower back top', facing: 'front', x: X + W, y: 332, z: ZF + 600, w: T, d: 800, band: 'none', note: '' },
+      P(S2, 'Head end', 'left', X, 350, ZU, DU, 1650, { openN: 1, openW: 380, openH: 314, openY: 1336, openX: 56, note: 'the opening is the way in from the stairs' }),
+      P(S2, 'Head end inner layer', 'left', X + 18, 350, ZU, DU, 1150, { note: 'the beams sit on its top edge' }),
+      P(S2, 'Foot end inner layer', 'right', X + W - 36, 350, ZU, DU, 1150, { note: 'the beams sit on its top edge' }),
+      P(S2, 'Foot end', 'right', X + W - 18, 350, ZU, DU, 1650),
+      P(S2, 'Lower back rail', 'front', X + 36, 350, wall - 18, W - 72, 300, { note: 'between the ends, screwed to both and to the back base; stops the bed swaying' }),
+      P(S3, 'Front beam and guard', 'front', X + 18, 1500, ZU, W - 36, 500, slots),
+      P(S3, 'Back beam and guard', 'back', X + 18, 1500, wall - 36, W - 36, 500, slots),
+      P(S4, 'Front ledger', 'front', X + 18, 1500, ZU + 36, W - 36, 50, { band: 'top' }),
+      P(S4, 'Back ledger', 'back', X + 18, 1500, wall - 54, W - 36, 50, { band: 'top' }),
+      { kind: 'deck', step: S4, name: 'Ceiling panel', facing: 'front', x: X + 18, y: 1550, z: ZU + 36, w: W - 36, d: 1092, band: 'none', note: 'lies on the ledgers, good face down' },
+      { kind: 'grid', step: S4, name: 'Deck grid', facing: 'front', x: X + 18, y: 1568, z: ZU + 36, w: W - 36, h: 100, d: 1092, cross: 7, ends: true, note: '' },
+      { kind: 'deck', step: S4, name: 'Upper deck', facing: 'front', x: X + 18, y: 1668, z: ZU + 36, w: W - 36, d: 1092, band: 'none', note: 'drill a few 25 mm holes so the mattress can breathe' },
+      P(S4, 'Foot packing', 'right', X + W - 54, 1686, ZU + 36, 1092, 164, { layers: 2 }),
+      { kind: 'box', step: S5, name: 'Shelf tower', facing: 'front', x: X + W, y: 350, z: ZU, w: T, h: 1650, d: 350, base: 'none', baseH: 0, cross: 0, bays: 1, shelves: 4, drawers: 0, fronts: 'inset', back: 'board', note: '' },
+      { kind: 'stairs', step: S6, name: 'Stairs', facing: 'front', x: 0, y: 0, z: 0, w: 600, h: 1686, steps: 8, going: 225, note: '' },
+      { kind: 'contents', name: 'Lower mattress', unit: 'in', x: X + 49, y: 350, z: 405, w: 75, d: 54, h: 8, radius: 30, clear: 20, open: 'front', cornerR: 0, corners: 'front', note: '54 × 75 in' },
+      { kind: 'contents', name: 'Upper mattress', unit: 'in', x: X + 30, y: 1686, z: ZU + 48, w: 75, d: 42, h: 6, radius: 30, clear: 20, open: 'none', cornerR: 0, corners: 'front', note: '42 × 75 in, 6 in thick at most: a thicker one makes the guard rail too low' }
     ] };
   }
   function boxOnly() {
     return { name: 'One box', blocks: [{ kind: 'box', name: 'Box 1', facing: 'front', x: 0, y: 0, z: 0, w: 1200, h: 720, d: 450, base: 'grid', baseH: 100, cross: 3, bays: 2, shelves: 1, drawers: 0, fronts: 'inset', back: 'thin', note: '' }] };
   }
-  var STARTERS = { bed: bed, box: boxOnly };
+  var STARTERS = { bed: bed, bunk: bunk, box: boxOnly };
 
   function blank(kind, i) {
-    var n = { box: 'Box', grid: 'Grid', deck: 'Deck', panel: 'Panel', contents: 'Contents' }[kind] + ' ' + i;
+    var n = { box: 'Box', grid: 'Grid', deck: 'Deck', panel: 'Panel', contents: 'Contents', stairs: 'Stairs', curve: 'Curved end' }[kind] + ' ' + i;
     if (kind === 'contents') return { kind: 'contents', name: n, unit: 'mm', x: 0, y: 0, z: 0, w: 600, d: 400, h: 400, radius: 0, clear: 20, open: 'front', cornerR: 0, corners: 'front', note: '' };
+    if (kind === 'stairs') return { kind: 'stairs', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 600, h: 1500, steps: 7, going: 225, note: '' };
+    if (kind === 'curve') return { kind: 'curve', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 1200, h: 450, d: 96, deckH: 350, studs: 5, note: '' };
     if (kind === 'box') return { kind: 'box', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 900, h: 720, d: 450, base: 'grid', baseH: 100, cross: 3, bays: 1, shelves: 1, drawers: 0, fronts: 'inset', back: 'thin', note: '' };
     if (kind === 'grid') return { kind: 'grid', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 1200, h: 100, d: 450, cross: 4, ends: true, note: '' };
     if (kind === 'deck') return { kind: 'deck', name: n, facing: 'front', x: 0, y: 100, z: 0, w: 1200, d: 450, band: 'none', note: '' };

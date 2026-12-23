@@ -19,12 +19,15 @@ Tick an item off here when it is settled, with the date. Prices go in `js/smart/
 
 - [ ] Kitchens and laundries: all hardware goes to Job Pricing with no price, even hinges, side-mount runners and bar handles, whose prices the owner has already given. There is no live materials price on the kitchen tabs.
 - [ ] Kitchen screws are not counted.
+- [ ] Furniture: screws for panels, stairs and curved ends are not counted or priced, nor are bolts and the bunk's steel handrail
 - [ ] Furniture has no hardware list beyond screws and runners (handles and hinges are added by hand).
 
 ## 3. First guesses the owner has not confirmed
 
 - [ ] Wardrobes: chest of drawers 850 high × 500 deep; dressing table 760 high; island 900 high; smallest corner door opening 500; corner filler 80; wall filler 30 (cut 20 wider); ceiling gap 50. (Owner 2026-12-23: "looks good" about the release as a whole; not taken as a yes to each size.)
 - [ ] Furniture: 2 mm gap round inset fronts
+- [ ] Bunk bed: every size (from a render): both mattresses, room length, ceiling height, window position
+- [ ] Curved footboard: kerf spacing 10 / 8 mm with a 2 mm skin, until a test piece is bent
 - [ ] Kitchen: appliance spaces 600 (slimline dishwasher 450); sink pipes at least 50 mm inside the unit
 - [ ] Amina: island walkways 897 and 887, under the 900 minimum (left as is)
 
