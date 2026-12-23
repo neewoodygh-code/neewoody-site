@@ -322,3 +322,17 @@ Owner: "remove wardrobe cutlist altogether and focus on smart generator... abili
 **Price.** `price.js` counts screws for the new rails, blind panels, counters, mirror backing and fillers. Glass tops and mirrors are listed to buy with no price.
 
 **Tests.** `scripts/test-walkin.mjs` (941 checks: every layout, front, corner, dresser and island option, no clashes), `scripts/test-walkin-page.mjs` (the page in a browser, about 20 s), `scripts/test-smart-engine.mjs` (still matches the archived cutlist part for part).
+
+## 11. Kitchen wall cabinets with their own layout (built 2026-12-23)
+
+Owner: "Some runs are separated by windows, some by extractors, some runs don't follow the same placement as the base. Base can be U while uppers are in L."
+
+- **Setup card 4** (wall cabinets, windows and extractor). `KS.setup.up[wall] = { m: all | part | none, from, to }`, `KS.setup.windows = [{ wall, at, w, sill, top }]` (at = near edge from the corner, sill and top off the floor), `KS.setup.hood = { type: chimney | built | none, fuel, clr, h }`.
+- **`genRuns` → `ownUppers()`** makes them; when nothing special is asked for (`plainUppers`) the older code still runs, so those kitchens come out exactly as before. Free stretches per wall, less windows that reach into the cabinets (50 mm each side, `WINGAP`) and the hob opening. End panels on every open end (none where a cabinet finishes against a wall). On the back wall the joints line up with the base units where they can.
+- **Corners:** a blind corner on the back wall only where both runs reach the corner and there is room; if there is no room the side run goes into the corner and the back run starts clear of it with an 80 filler; if one wall has none, the other runs straight into the corner.
+- **Extractor:** chimney = an opening as wide as the hob unit; built-in = one cabinet over the hob raised by clear space + hood height (`u.rise`, same top line as the rest); none = cabinets carry on, with a warning if they are too low over the hob. Clear space 750 gas / 650 electric. No room above the hood (under 200 mm of cabinet) leaves the space open and says so.
+- **Engine:** the only change is `u.rise` on wall units: the run is split into stretches of one height, each built as its own run under the same name.
+- **Runs:** "Turn into a gap" keeps the cabinet in `u.was` for "Bring the cabinet back"; `r.hide` switches a wall run off (skipped in `kSpec`, so no parts, hardware or 3D; its cabinets are kept).
+- **Plan:** windows drawn in the walls, the hood over the hob. `upIssues()` warns when hand-changed cabinets cover a window or the hood space, sit too low over the hob, a window starts below the worktop, or a corner cabinet has nothing to meet.
+- **Older kitchens** (and Amina's) get `hood.old`: no change and no hood warnings until an extractor is chosen. Still 479 and 38 pieces.
+- Test: `node scripts/test-uppers-page.mjs [picture folder]` (about 10 s).

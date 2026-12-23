@@ -381,6 +381,17 @@
     // islands become one sub-run per unit (back-to-back pairs give two), each facing its own side
     var runs = [], islands = [];
     spec.runs.forEach(function (run) {
+      if (run.kind === 'wall' && run.units.some(function (u) { return u.rise > 0; })) {
+        // u.rise: a wall cabinet that starts higher than its run (over a built-in hood), with the same top (2026-12-23).
+        // Each stretch at one height is built as a run of its own; the parts keep the run's name.
+        var rx = run.at || 0, seg = null;
+        run.units.forEach(function (u) {
+          var ri = u.rise > 0 ? u.rise : 0;
+          if (!seg || seg.rise !== ri) { seg = merge(run, { at: rx, bottom: run.bottom + ri, height: run.height - ri, units: [] }); seg.rise = ri; runs.push(seg); }
+          seg.units.push(u); rx += u.type === 'panel' ? t : u.w;
+        });
+        return;
+      }
       if (run.kind !== 'island') { runs.push(run); return; }
       // run.frame (the owner's island, 2026-11-24): carcasses on a 100 grid frame with a 100 frame on top (the quartz sits
       // on it, gloss covers round it); the island starts 20 in from run.x/z so the gloss panels and faces finish there

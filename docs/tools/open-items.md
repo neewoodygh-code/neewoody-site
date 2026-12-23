@@ -30,7 +30,8 @@ Tick an item off here when it is settled, with the date. Prices go in `js/smart/
 
 ## 4. Still to do
 
-- [ ] Upper cabinets with their own layout: per wall on/off, windows, extractor (asked 2026-12-23)
+- [x] Upper cabinets with their own layout: per wall on/off, windows, extractor (built 2026-12-23)
+- [ ] Confirm the starting sizes: 50 mm between a window and the nearest cabinet, hood opening as wide as the hob cabinet, 750 mm clear over gas and 650 over electric, built-in hood 150 high
 - [ ] The construction rule book (section 4 of `smart-cutlist-plan.md`): owner put it off on 2026-12-16
 - [ ] Decide when the "under construction" banner and the "I will check every size" tick come off
 - [ ] TV unit generator (still shown as "coming soon" in the member tools)
