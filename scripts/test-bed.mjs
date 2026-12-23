@@ -119,6 +119,16 @@ yes(under.includes(bb('Head end').x) && under.includes(bb('Foot end').x), 'end p
 const tr = bk.boxes.filter(q => /^Tread \(/.test(q.name)), sd = bk.boxes.filter(q => /^Stair Side/.test(q.name));
 yes(tr.length === 8 && tr.every(q => sd.filter(s => s.z === q.z && Math.abs(s.y + s.h - q.y) < .01).length === 2), 'every tread sits on both sides, ' + (1686 / 9).toFixed(1) + ' a step');
 yes(Math.abs(tr.at(-1).z + tr.at(-1).d - 1800) < 1, 'the last tread ends at the wall, beside the way in');
+// drawers under the first three steps (owner 2026-12-23)
+const sb = bk.boxes.filter(q => q.block === 'Stairs'), dbase = sb.filter(q => /^Drawer Base/.test(q.name)), dfr = sb.filter(q => /^Drawer Front/.test(q.name));
+yes(dbase.map(q => q.d).join() === '550,550,400' && dbase.every(q => q.w === 537) && dfr.length === 3, 'three stair drawers on 550, 550 and 400 side-mount runners, boxes 537 (564 - 27)');
+yes(dfr.every((q, i) => q.z === i * 225 && q.w === 560), 'each front stands where the riser was, 2 clear all round');
+yes(tr.slice(0, 3).every(q => sb.some(l => /^Tread Lower/.test(l.name) && l.z === q.z && Math.abs(l.y + l.h - q.y) < .01)), 'the three treads over drawers are doubled');
+// pulled out in turn, no drawer meets another part
+const pulled = [0, 1, 2].every(i => { const mv = sb.filter(q => q.tag === 'drawer' && q.y > 187.3 * i - 1 && q.y < 187.3 * (i + 1) - 1); return mv.length === 6 && mv.every(m => sb.every(o => mv.includes(o) || !(Math.min(m.x + m.w, o.x + o.w) - Math.max(m.x, o.x) > .5 && Math.min(m.y + m.h, o.y + o.h) - Math.max(m.y, o.y) > .5 && Math.min(m.z + m.d, o.z + o.d) - (Math.max(m.z - 600, o.z)) > .5 && o.z < m.z + m.d))); });
+yes(pulled, 'every drawer slides out clear');
+const many = F.build({ shop: { runner: 'under' }, blocks: [{ ...bb('Stairs'), drawers: 6 }] });
+yes(many.warnings.some(w => /only the first 3/.test(w)) && !many.clashes.length, 'six asked for: three drawn and it says so; still side mount with undermount in Settings');
 const names = new Set(bs.blocks.filter(b => b.kind !== 'contents').map(b => b.step));
 yes([...names].every(n => bs.steps[n]) && F.STARTERS.bed().blocks.every(b => b.kind === 'contents' || F.STARTERS.bed().steps[b.step]), 'every build step has its instructions (both beds)');
 

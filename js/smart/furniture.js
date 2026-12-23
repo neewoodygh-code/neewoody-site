@@ -196,7 +196,10 @@
       /* STAIRS (2026-12-23, bunk bed). w wide, climbing away from the front to a deck h off the floor: n treads, going deep,
        * n + 1 equal rises (the last one is the step up on to the deck). Made as one or more stepped boxes that fit a board:
        * the treads SIT ON the stepped sides, risers and tread bearers stand between them; the first riser and the back of each
-       * box go to the floor. The sides are cut as rectangles and the steps sawn out in the workshop. */
+       * box go to the floor. The sides are cut as rectangles and the steps sawn out in the workshop.
+       * DRAWERS (owner 2026-12-23: "the first 3 from the bottom, side mounted"): the front of a drawer takes the place of that
+       * step's riser and the box runs back under the steps behind it, inside the first stair box. With no riser or bearer to
+       * carry it, that tread is doubled between the sides. Always side mount, whatever the runner setting. */
       var n = Math.max(1, Math.round(num(b.steps, 8))), go = num(b.going, 225), rise = H / (n + 1), inS = L - 2 * t, mods = 1;
       D = n * go; Dfoot = D;
       if (rise > 220) warn.push(nm + ': each step is ' + R(rise) + ' mm high, which is steep. Add steps to bring it under 220.');
@@ -205,6 +208,11 @@
       var B1 = Math.max(s.board[0], s.board[1]), B0 = Math.min(s.board[0], s.board[1]);
       function fitsBoard(m) { var per = Math.ceil(n / m), a = per * go, c = rise * n - t; return Math.max(a, c) <= B1 && Math.min(a, c) <= B0; }
       while (mods < n && !fitsBoard(mods)) mods++;
+      var per1 = Math.min(n, Math.ceil(n / mods)), want = Math.max(0, Math.round(num(b.drawers, 0))), dn = want;
+      var runnerAt = function (i) { var rm = (per1 - i) * go - 2 * t; return RUNNERS.filter(function (r) { return r <= 550 && r <= rm - 10; })[0]; };   // 550 at most: the size the other drawers use
+      while (dn > 0 && (dn > per1 || !runnerAt(dn - 1))) dn--;
+      if (dn < want) warn.push(nm + ': only the first ' + dn + ' steps are deep enough behind for a drawer, so ' + dn + ' are drawn, not ' + want + '.');
+      if (dn && rise - 2 * t - 24 < 60) { warn.push(nm + ': the steps are too low for drawers.'); dn = 0; }
       for (var m0 = 0, m = 0; m0 < n; m++) {
         var m1 = Math.min(n, m0 + Math.ceil(n / mods)), tops = rise * m1 - t, ml = (m1 - m0) * go;
         [0, L - t].forEach(function (sx) {
@@ -216,10 +224,20 @@
         for (var i = m0; i < m1; i++) {
           var y0 = i === m0 ? 0 : rise * i - t, yT = rise * (i + 1) - t;
           add('Tread', 'deck', 0, yT, i * go, L, t, go, ['x', 'z'], eb(L, go, 1, 2), 'sits on both sides');
+          if (i < dn) {
+            add('Tread Lower Layer', 'deck', t, yT - t, i * go, inS, t, go, ['x', 'z'], eb(inS, go, 1, 0), 'glued and screwed under the tread, between the sides');
+            var sg = s.gap, lo = i ? rise * i : t, slot = yT - t - lo, rn = runnerAt(i), dw = R(inS - s.runGap), dh = R(slot - 24), dz = i * go + t, dx = (L - dw) / 2, dy = lo + (slot - dh - t) / 2;
+            add('Drawer Front', 'drawer', t + sg, lo + sg, i * go, inS - 2 * sg, slot - 2 * sg, t, ['x', 'y'], { t: 1, r: 1, b: 1, l: 1 }, 'in place of the riser, ' + sg + ' mm clear all round; flush pull or finger slot only, nothing a foot can catch', 'front');
+            add('Drawer Base', 'drawer', dx, dy, dz, dw, t, rn, ['x', 'z'], NONE, 'box outside size; ' + rn + ' mm runners (side mount, pair)');
+            [0, rn - t].forEach(function (oz) { add('Drawer Box Front/Back', 'drawer', dx, dy + t, dz + oz, dw, dh, t, ['x', 'y'], eb(dw, dh, 1, 2), 'full box width'); });
+            [0, dw - t].forEach(function (ox2) { add('Drawer Box Side', 'drawer', dx + ox2, dy + t, dz + t, t, dh, rn - 2 * t, ['z', 'y'], eb(rn - 2 * t, dh, 1, 0), 'between the box front and back'); });
+            continue;
+          }
           add('Riser', 'panel', t, y0, i * go, inS, yT - y0, t, ['x', 'y'], NONE, i === m0 ? 'to the floor' : 'between the sides, behind the tread below');
           if (i < m1 - 1) add('Tread Bearer', 'frame', t, yT - Math.min(100, yT), (i + 1) * go - t, inS, Math.min(100, yT), t, ['x', 'y'], NONE, 'between the sides, under the back of the tread');
         }
         add('Stair Back', 'panel', t, 0, m1 * go - t, inS, tops, t, ['x', 'y'], NONE, 'to the floor, carries the back of the last tread; keeps the box square');
+        if (dn && m0 === 0) add('Stair Floor', 'carcass', t, 0, 0, inS, t, ml - t, ['x', 'z'], eb(inS, ml - t, 1, 0), 'on the floor between the sides, in front of the back; holds the bottom square under the drawers');
         m0 = m1;
       }
     } else if (b.kind === 'curve') {
@@ -455,7 +473,7 @@
     steps[S3] = ['Glue the two layers of each beam, then rout the three slots through both and round every edge a child can reach.', 'Lift the beams on to the step in the end panels. The board carries the weight; two bolts at each end only stop them moving.', 'Fix the back beam to the wall as well, at both ends.'];
     steps[S4] = ['Glue and screw a ledger inside each beam, flush with its bottom edge.', 'Lay the ceiling panel on the ledgers, stand the grid on it, and screw the deck to the grid.', 'Screw the packing upright at the foot end so the mattress has no gap a child can fall into.'];
     steps[S5] = ['Build the tower on the floor, stand it on its base beside the foot end panel and bolt the two together.', 'Fix it to the wall if it can be reached.'];
-    steps[S6] = ['Mark the steps on each side panel, saw them out and band the cut edges.', 'Build the two boxes: risers, bearers and back between the sides, then the treads on top. The treads rest on the sides, so the screws only hold them down.', 'Stand the boxes against the head end, bolt them to it and to each other, then fit the steel handrail (Hammerite black) on the open side.'];
+    steps[S6] = ['Mark the steps on each side panel, saw them out and band the cut edges.', 'Build the two boxes: floor, risers, bearers and back between the sides, then the treads on top. The treads rest on the sides, so the screws only hold them down. Glue the lower layer under each of the first three treads: there is no riser below them.', 'Fix the side-mount runners to the stair sides, slide in the three drawers (the lowest is the deepest), then screw on the fronts with an even gap. Use flush pulls: a handle on a stair trips people.', 'Stand the boxes against the head end, bolt them to it and to each other, then fit the steel handrail (Hammerite black) on the open side.'];
     return { name: 'Bunk bed with stairs and shelves', steps: steps, blocks: [
       { kind: 'box', step: S1, name: 'Drawer base', facing: 'front', x: X, y: 0, z: ZF, w: W, h: 350, d: 600, base: 'grid', baseH: 100, cross: 5, bays: 3, shelves: 0, drawers: 1, fronts: 'inset', back: 'none', note: '' },
       { kind: 'box', step: S1, name: 'Tower base', facing: 'front', x: X + W, y: 0, z: ZF, w: T, h: 350, d: 600, base: 'grid', baseH: 100, cross: 1, bays: 1, shelves: 0, drawers: 1, fronts: 'inset', back: 'none', note: '' },
@@ -477,7 +495,7 @@
       { kind: 'deck', step: S4, name: 'Upper deck', facing: 'front', x: X + 18, y: 1668, z: ZU + 36, w: W - 36, d: 1092, band: 'none', note: 'drill a few 25 mm holes so the mattress can breathe' },
       P(S4, 'Foot packing', 'right', X + W - 54, 1686, ZU + 36, 1092, 164, { layers: 2 }),
       { kind: 'box', step: S5, name: 'Shelf tower', facing: 'front', x: X + W, y: 350, z: ZU, w: T, h: 1650, d: 350, base: 'none', baseH: 0, cross: 0, bays: 1, shelves: 4, drawers: 0, fronts: 'inset', back: 'board', note: '' },
-      { kind: 'stairs', step: S6, name: 'Stairs', facing: 'front', x: 0, y: 0, z: 0, w: 600, h: 1686, steps: 8, going: 225, note: '' },
+      { kind: 'stairs', step: S6, name: 'Stairs', facing: 'front', x: 0, y: 0, z: 0, w: 600, h: 1686, steps: 8, going: 225, drawers: 3, note: '' },
       { kind: 'contents', name: 'Lower mattress', unit: 'in', x: X + 49, y: 350, z: 405, w: 75, d: 54, h: 8, radius: 30, clear: 20, open: 'front', cornerR: 0, corners: 'front', note: '54 × 75 in' },
       { kind: 'contents', name: 'Upper mattress', unit: 'in', x: X + 30, y: 1686, z: ZU + 48, w: 75, d: 42, h: 6, radius: 30, clear: 20, open: 'none', cornerR: 0, corners: 'front', note: '42 × 75 in, 6 in thick at most: a thicker one makes the guard rail too low' }
     ] };
@@ -490,7 +508,7 @@
   function blank(kind, i) {
     var n = { box: 'Box', grid: 'Grid', deck: 'Deck', panel: 'Panel', contents: 'Contents', stairs: 'Stairs', curve: 'Curved end' }[kind] + ' ' + i;
     if (kind === 'contents') return { kind: 'contents', name: n, unit: 'mm', x: 0, y: 0, z: 0, w: 600, d: 400, h: 400, radius: 0, clear: 20, open: 'front', cornerR: 0, corners: 'front', note: '' };
-    if (kind === 'stairs') return { kind: 'stairs', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 600, h: 1500, steps: 7, going: 225, note: '' };
+    if (kind === 'stairs') return { kind: 'stairs', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 600, h: 1500, steps: 7, going: 225, drawers: 0, note: '' };
     if (kind === 'curve') return { kind: 'curve', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 1200, h: 450, d: 96, deckH: 350, studs: 5, note: '' };
     if (kind === 'box') return { kind: 'box', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 900, h: 720, d: 450, base: 'grid', baseH: 100, cross: 3, bays: 1, shelves: 1, drawers: 0, fronts: 'inset', back: 'thin', note: '' };
     if (kind === 'grid') return { kind: 'grid', name: n, facing: 'front', x: 0, y: 0, z: 0, w: 1200, h: 100, d: 450, cross: 4, ends: true, note: '' };

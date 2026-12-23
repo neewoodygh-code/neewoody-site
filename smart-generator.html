@@ -716,7 +716,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 </script>
 <script src="js/smart/engine.js?v=20261224"></script>
 <script src="js/smart/walkin.js?v=20261223"></script>
-<script src="js/smart/furniture.js?v=20261224"></script>
+<script src="js/smart/furniture.js?v=20261224b"></script>
 <script src="js/smart/price.js?v=20261223b"></script>
 <script src="js/pricing-handoff.js?v=20261123"></script>
 <script src="js/cutlist-3d.js?v=20261223b"></script>
@@ -2447,7 +2447,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       '<p class="hint" data-fsz="' + i + '" style="margin:.4rem 0 0">' + esc(fSize(b)) + '</p>' +
       '<div class="acts" style="margin-top:.4rem"><button type="button" class="mini" data-fcopy="' + i + '">Copy</button></div></div>';
     h += fF(i, 'facing', 'Front faces', b.facing || 'front', FFACE) +
-      (b.kind === 'stairs' ? fF(i, 'w', 'Width (mm)', b.w) + fF(i, 'h', 'Climbs to (deck height)', b.h) + fF(i, 'steps', 'Treads', b.steps) + fF(i, 'going', 'Tread depth (mm)', b.going) :
+      (b.kind === 'stairs' ? fF(i, 'w', 'Width (mm)', b.w) + fF(i, 'h', 'Climbs to (deck height)', b.h) + fF(i, 'steps', 'Treads', b.steps) + fF(i, 'going', 'Tread depth (mm)', b.going) + fF(i, 'drawers', 'Drawers, from the bottom step up', b.drawers || 0) :
        b.kind === 'deck' ? fF(i, 'w', 'Across (mm)', b.w) + fF(i, 'd', 'Front to back (mm)', b.d)
         : fF(i, 'w', 'Length (mm)', b.w) + fF(i, 'h', b.kind === 'grid' ? 'Rail height (mm)' : 'Height (mm)', b.h) + (b.kind === 'panel' ? '' : fF(i, 'd', b.kind === 'grid' ? 'Width (mm)' : b.kind === 'curve' ? 'Depth = corner radius' : 'Depth (mm)', b.d))) +
       fF(i, 'x', 'From the left', b.x) + fF(i, 'y', 'From the floor', b.y) + fF(i, 'z', 'From the front', b.z);
@@ -2515,7 +2515,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (k === 'base') { if (v === 'grid' && !(b.baseH > 0)) b.baseH = 100; if (v === 'grid' && !(b.cross >= 0)) b.cross = 3; FS.blocks[i] = b; fDraw(); }
     if (k === 'openN' && !$('fb' + i + '-openW') === (b.openN > 0)) { fSave(); fDraw(); run(); var oe = $('fb' + i + '-openN'); if (oe) oe.focus(); return; }
     // the Drawer fronts field appears and goes with the drawers: redraw only then, and keep the cursor in the box
-    if (k === 'drawers' && !$('fb' + i + '-fronts') === (b.drawers > 0)) { fSave(); fDraw(); run(); var el = $('fb' + i + '-drawers'); if (el) el.focus(); return; }
+    if (k === 'drawers' && b.kind === 'box' && !$('fb' + i + '-fronts') === (b.drawers > 0)) { fSave(); fDraw(); run(); var el = $('fb' + i + '-drawers'); if (el) el.focus(); return; }
     if (k === 'name') {
       // keep panels that take cut-outs from this box pointing at it
       var old = t.dataset.was;

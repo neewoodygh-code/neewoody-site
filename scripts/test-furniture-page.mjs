@@ -19,7 +19,7 @@ const pieces = p => p.locator('#sum b').first().textContent().then(Number);
 const shot = (p, n) => pics ? p.screenshot({ path: `${pics}/${n}.png` }) : null;
 const axe = async (p, n) => { if (!AXE) return; await p.evaluate(await readFile(AXE, 'utf8')); const v = await p.evaluate(() => axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'] }).then(r => r.violations.map(v => v.id + ' ' + v.nodes[0].html.slice(0, 120)))); ok(!v.length, n + ': accessibility ' + v.join(' | ')); };
 await Promise.all([
-  ...[['bunk', 120, 'Bunk bed'], ['bed', 83, 'Laminate bed']].map(async ([k, want, file]) => {
+  ...[['bunk', 136, 'Bunk bed'], ['bed', 83, 'Laminate bed']].map(async ([k, want, file]) => {
     const p = await page('#furniture'); await p.evaluate(() => { window.__packNoPrint = 1; localStorage.setItem('nwd-cutlist-print', '1'); });
     await p.selectOption('#fStarter', k); await p.click('#fLoad'); await p.waitForTimeout(700); await p.check('#ack', { force: true });
     const n = await pieces(p); ok(n === want, `${k}: ${n} pieces`);
@@ -40,7 +40,7 @@ await Promise.all([
   (async () => { // editing the new blocks, on a phone
     const p = await page('#furniture', 375); await p.selectOption('#fStarter', 'empty'); await p.click('#fLoad');
     await p.click('[data-fadd=stairs]'); await p.waitForTimeout(300); ok(await pieces(p) > 15, 'a new stairs block builds: ' + await pieces(p));
-    await p.fill('#fb0-steps', '4'); await p.waitForTimeout(300); ok(/steep/.test(await p.locator('.warnbox').first().textContent()), 'steep stairs are flagged');
+    await p.fill('#fb0-drawers', '2'); await p.waitForTimeout(300); ok(/Tread Lower Layer/.test(await p.locator('#p-list').textContent()), 'stairs take drawers'); await p.fill('#fb0-steps', '4'); await p.waitForTimeout(300); ok(/steep/.test(await p.locator('.warnbox').first().textContent()), 'steep stairs are flagged');
     await p.click('[data-fadd=curve]'); await p.waitForTimeout(300); await p.click('[data-fadd=panel]'); await p.fill('#fb2-openN', '2'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => document.activeElement.id) === 'fb2-openN', 'cursor stays when the opening boxes appear');
     await p.fill('#fb2-openW', '300'); await p.fill('#fb2-openH', '100'); await p.fill('#fb2-openY', '200'); await p.waitForTimeout(300);
