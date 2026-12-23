@@ -457,12 +457,12 @@
       var v = num(su.walls[w], 0), min = LY.room ? (w === 'back' ? 1500 : 1000) : 400;
       if (!v) e.push('Enter the ' + (su.layout === 'sides' && w === 'back' ? 'width between the side walls' : nm[w]) + '.');
       else if (v < min) e.push('The ' + nm[w] + ' should be at least ' + min + ' mm for this layout.');
-      else if (v > 12000) e.push('The ' + nm[w] + ' looks too long. Sizes are in millimetres.');
+      else if (v > 12000) e.push('The ' + nm[w] + ' is too long: 12000 mm at most.');
     });
     var h = num(su.h, 0), d = num(su.d, 0);
     if (!(h >= 1000 && h <= 3400)) e.push('The height should be between 1000 and 3400 mm.');
     if (!(d >= 300 && d <= 900)) e.push('The depth should be between 300 and 900 mm.');
-    if (su.layout === 'U' && num(su.walls.back, 0) && num(su.walls.back, 0) < 2 * d + 36 + STD.walk) e.push('A U needs a back wall of at least ' + (2 * d + 36 + STD.walk) + ' mm at this depth, to leave ' + STD.walk + ' to walk in.');
+    if (su.layout === 'U' && num(su.walls.back, 0) && num(su.walls.back, 0) < 2 * d + 36 + STD.walk) e.push('A U needs a back wall of at least ' + (2 * d + 36 + STD.walk) + ' mm at this depth, to leave ' + STD.walk + ' mm to walk in.');
     return e;
   }
 

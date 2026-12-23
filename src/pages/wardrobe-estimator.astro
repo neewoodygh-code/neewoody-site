@@ -22,6 +22,7 @@ import Footer from '../components/Footer.astro';
     {/* DIMENSIONS */}
     <div class="est-group">
       <span class="est-group-label">Dimensions</span>
+      <div id="est-units" style="margin-bottom:1.1rem"></div>
       <div class="est-grid">
         <div class="est-field">
           <label for="est-width">Width (mm)</label>
@@ -36,7 +37,7 @@ import Footer from '../components/Footer.astro';
         <div class="est-field">
           <label for="est-depth">Depth (mm)</label>
           <input type="number" id="est-depth" placeholder="e.g. 600" min="300" max="900" value="600" />
-          <small>Standard 600 mm</small>
+          <small data-units>Standard 600 mm</small>
         </div>
       </div>
     </div>
@@ -130,6 +131,7 @@ import Footer from '../components/Footer.astro';
     </section>
   </main>
   <Footer quoteLink />
+  <script is:inline src="/js/smart/size-units.js?v=20261223"></script>
   <script is:inline src="/js/smart/price.js?v=20261223b"></script>
   <script is:inline>
 
@@ -142,6 +144,11 @@ import Footer from '../components/Footer.astro';
 
     /* Pricing lives in /js/smart/price.js (WardrobePrice.estimate), shared with the wardrobe planner. */
     const estimate = function (inputs) { return window.WardrobePrice.estimate(inputs); };
+
+    // sizes are read in mm whichever unit is on screen
+    SizeUnits.init({ root: document.getElementById('est-width').closest('.est-group'), size: function (el) { return /^est-(width|height|depth)$/.test(el.id); },
+      change: function () { if (document.getElementById('est-result').classList.contains('visible')) document.getElementById('est-calculate-btn').click(); } });
+    SizeUnits.control(document.getElementById('est-units'));
 
     function fmt(n) { return 'GH₵ ' + n.toLocaleString('en-GH'); }
     function lbl(el) { return el.options[el.selectedIndex].text; }
@@ -157,11 +164,11 @@ import Footer from '../components/Footer.astro';
       const loc  = document.getElementById('est-location').value;
 
       if (!wMm || wMm < 600 || wMm > 6000) {
-        alert('Please enter a valid width between 600 mm and 6000 mm.');
+        alert(SizeUnits.t('Please enter a valid width between 600 mm and 6000 mm.'));
         document.getElementById('est-width').focus(); return;
       }
       if (!hMm || hMm < 1200 || hMm > 3200) {
-        alert('Please enter a valid height between 1200 mm and 3200 mm.');
+        alert(SizeUnits.t('Please enter a valid height between 1200 mm and 3200 mm.'));
         document.getElementById('est-height').focus(); return;
       }
 
@@ -182,7 +189,7 @@ import Footer from '../components/Footer.astro';
       rangeEl.textContent = fmt(res.low) + ' – ' + fmt(res.high);
       summaryEl.innerHTML =
         '<strong style="font-family:\'Jost\',sans-serif;font-size:0.6rem;letter-spacing:0.18em;text-transform:uppercase;color:rgba(240,232,208,0.5)">Your inputs</strong><br><br>' +
-        wMm + ' mm W × ' + hMm + ' mm H × ' + dMm + ' mm D<br>' +
+        SizeUnits.t(wMm + ' mm W × ' + hMm + ' mm H × ' + dMm + ' mm D') + '<br>' +
         lbl(document.getElementById('est-type')) + ' · ' + doors + ' doors<br>' +
         lbl(document.getElementById('est-interior')) + '<br>' +
         lbl(document.getElementById('est-finish')) + '<br>' +
@@ -190,7 +197,7 @@ import Footer from '../components/Footer.astro';
 
       const waText = encodeURIComponent(
         'Hi Neewoody, I used your wardrobe estimator and got this result:\n\n' +
-        'Size: ' + wMm + 'mm W × ' + hMm + 'mm H × ' + dMm + 'mm D\n' +
+        'Size: ' + SizeUnits.t(wMm + 'mm W × ' + hMm + 'mm H × ' + dMm + 'mm D') + '\n' +
         'Type: ' + lbl(document.getElementById('est-type')) + '\n' +
         'Doors: ' + doors + '\n' +
         'Interior: ' + lbl(document.getElementById('est-interior')) + '\n' +

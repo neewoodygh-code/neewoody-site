@@ -818,7 +818,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 var LS_KEY = 'nwd-cutsheet-v1';        // current working sheet (autosave)
 var PROJ_KEY = 'nwd-cutsheet-projects'; // saved projects → cut lists
 var PROJ_BAK = 'nwd-cutsheet-projects-bak'; // rolling backup (loss insurance)
-var U = { code:'', thick:18, bl:2440, bw:1220, kerf:4, waste:12, grain:1, unit:'mm', proj:'', listName:'', projShow:false,
+var U = { code:'', thick:18, bl:2440, bw:1220, kerf:4, waste:12, grain:1, unit:sharedUnit(), proj:'', listName:'', projShow:false,
           brandSource:'', brandName:'', brandPhone:'', customLogo:'', brandTouched:false, entryMode:'list', qgSheets:1,
           boardPrice:500, backPrice:200, rollPrice:200, applyPrice:500, rollLen:100 };
 var parts = [];       // {id,name,L,W,qty,code}
@@ -831,6 +831,7 @@ var session = { loggedIn:false, logoUrl:'', photoUrl:'', name:'', phone:'', area
 
 function uid(){ return 'p'+(seq++); }
 function num(v,def){ v=parseFloat(v); return isNaN(v)?(def||0):v; }
+function sharedUnit(){ try{ return localStorage.getItem('nwd-units')==='cm'?'cm':'mm'; }catch(e){ return 'mm'; } }
 function toMM(v){ return U.unit==='cm' ? v*10 : v; }
 function fromMM(v){ return U.unit==='cm' ? (Math.round(v/10*10)/10) : Math.round(v); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -851,6 +852,7 @@ function load(){
     var raw=localStorage.getItem(LS_KEY); if(!raw) return false;
     var d=JSON.parse(raw);
     if(d.U) U=Object.assign(U,d.U);
+    if(localStorage.getItem('nwd-units')) U.unit=sharedUnit();   // rows are stored in mm, so only the display follows
     if(Array.isArray(d.parts)) parts=d.parts;
     if(d.ebState) ebState=d.ebState;
     if(d.seq) seq=d.seq;
@@ -863,7 +865,7 @@ function load(){
 // ── SETTINGS ──
 function setUnit(u){
   if(U.unit===u) return;
-  U.unit=u;
+  U.unit=u; try{ localStorage.setItem('nwd-units',u); }catch(e){}   // the choice every tool shares (js/smart/size-units.js)
   document.getElementById('upmm').classList.toggle('active',u==='mm');
   document.getElementById('upcm').classList.toggle('active',u==='cm');
   // re-render rows so dim fields show the new unit; board fields stay mm
@@ -1137,7 +1139,7 @@ function maybeRecoverProjects(){
 }
 function findProj(arr,id){ for(var i=0;i<arr.length;i++) if(arr[i].id===id) return arr[i]; return null; }
 function findList(proj,id){ if(!proj) return null; for(var i=0;i<proj.lists.length;i++) if(proj.lists[i].id===id) return proj.lists[i]; return null; }
-function defaultU(){ return { code:'', thick:18, bl:2440, bw:1220, kerf:4, waste:12, grain:1, unit:'mm', proj:'', listName:'', projShow:false, brandSource:'', brandName:'', brandPhone:'', customLogo:'', brandTouched:false, entryMode:'list', qgSheets:1, boardPrice:500, backPrice:200, rollPrice:200, applyPrice:500, rollLen:100 }; }
+function defaultU(){ return { code:'', thick:18, bl:2440, bw:1220, kerf:4, waste:12, grain:1, unit:sharedUnit(), proj:'', listName:'', projShow:false, brandSource:'', brandName:'', brandPhone:'', customLogo:'', brandTouched:false, entryMode:'list', qgSheets:1, boardPrice:500, backPrice:200, rollPrice:200, applyPrice:500, rollLen:100 }; }
 // GHS edge cost per metre = (roll price + application per roll) / metres per roll.
 // Thin back panels are a cheaper sheet than the 18 mm board (owner 2026-12-16: GH₵200 a sheet). Any board name with
 // "back" in it (the Smart Generator sends "3 mm back panel") is priced at the back panel price.

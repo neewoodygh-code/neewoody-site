@@ -27,10 +27,11 @@ import { WA } from '../data.js';
         <div class="wp-form">
           <div class="est-group">
             <span class="est-group-label">Size</span>
+            <div id="wp-units" style="margin-bottom:1.1rem"></div>
             <div class="est-grid">
               <div class="est-field"><label for="wp-w">Width (mm)</label><input type="number" id="wp-w" inputmode="numeric" value="2400" min="600" max="6000" /><small>The wall it fills</small></div>
               <div class="est-field"><label for="wp-h">Height (mm)</label><input type="number" id="wp-h" inputmode="numeric" value="2400" min="1200" max="3200" /><small>Floor to top</small></div>
-              <div class="est-field"><label for="wp-d">Depth (mm)</label><input type="number" id="wp-d" inputmode="numeric" value="600" min="350" max="900" /><small>Usually 600</small></div>
+              <div class="est-field"><label for="wp-d">Depth (mm)</label><input type="number" id="wp-d" inputmode="numeric" value="600" min="350" max="900" /><small data-units>Usually 600 mm</small></div>
             </div>
           </div>
           <div class="est-group">
@@ -114,6 +115,7 @@ import { WA } from '../data.js';
     }
   </style>
 
+  <script is:inline src="/js/smart/size-units.js?v=20261223"></script>
   <script is:inline src="/js/smart/engine.js?v=20261224"></script>
   <script is:inline src="/js/smart/price.js?v=20261223b"></script>
   <script is:inline src="/js/cutlist-3d.js?v=20261223b"></script>
@@ -172,7 +174,7 @@ import { WA } from '../data.js';
       if (!(h >= 1200 && h <= 3200)) bad.push('Height should be between 1200 and 3200 mm.');
       if (!(d >= 350 && d <= 900)) bad.push('Depth should be between 350 and 900 mm.');
       if (!bad.length && w / n < 300) bad.push('Each section would be under 300 mm wide. Choose fewer sections or a wider wardrobe.');
-      $('wp-msg').textContent = bad.join(' ');
+      $('wp-msg').textContent = SizeUnits.t(bad.join(' '));
       if (bad.length) { lastSpec = null; return; }
       var units = n <= 3 ? 1 : n % 3 === 0 ? n / 3 : n % 2 === 0 ? n / 2 : 1, ih = h - 100 - 36;
       var spec = lastSpec = { w: w, h: h, d: d, units: units, sections: secs.map(function (s) {
@@ -184,7 +186,7 @@ import { WA } from '../data.js';
       if (window.Cutlist3D) Cutlist3D.mount($('wp-3d'), SmartEngine.forViewer(r.boxes), { client: true, height: 'clamp(320px, 60vw, 520px)' });
       var doorTxt = type === 'open' ? 'open, no doors' : type === 'sliding' ? 'sliding doors' : 'hinged doors';
       var lines = secs.map(function (s, i) { return secName(i, n) + ': ' + LAYOUTS[s.lay][0].toLowerCase() + (type === 'hinged' ? ', ' + (s.doors === 2 ? 'two doors' : 'one door') : ''); });
-      $('wp-sum').textContent = w + ' wide × ' + h + ' high × ' + d + ' mm deep, ' + n + ' section' + (n > 1 ? 's' : '') + ', ' + doorTxt + '.';
+      $('wp-sum').textContent = SizeUnits.t(w + ' × ' + h + ' × ' + d + ' mm') + ' (wide × high × deep), ' + n + ' section' + (n > 1 ? 's' : '') + ', ' + doorTxt + '.';
       // the price builds up from every part: materials to build it yourself, and our made-and-installed range
       var fmt = function (v) { return 'GH₵ ' + Math.round(v).toLocaleString('en-GH'); };
       var hd = +$('wp-hd').value, fin = $('wp-fin').value;
@@ -196,12 +198,14 @@ import { WA } from '../data.js';
       $('wp-unp').textContent = m.unpriced.length ? 'Also needed, priced at the shop: ' + m.unpriced.map(function (u) { return u.item.toLowerCase() + ' (' + u.qty + ')'; }).join(', ') + '.' : '';
       $('wp-diy-note').textContent = 'Boards, edge banding, back board, hinges, runners, rails, screws and handles at Accra prices.' +
         (fin === 'laminate' ? '' : ' Priced in laminate: ' + $('wp-fin').options[$('wp-fin').selectedIndex].text.toLowerCase() + ' boards cost more.');
-      var msg = 'Hi Neewoody, I planned a wardrobe on your website.\n\nSize: ' + w + ' wide x ' + h + ' high x ' + d + ' mm deep\nDoors: ' + doorTxt + '\n' + lines.join('\n') +
+      var msg = 'Hi Neewoody, I planned a wardrobe on your website.\n\nSize: ' + SizeUnits.t(w + ' x ' + h + ' x ' + d + ' mm') + ' (wide x high x deep)\nDoors: ' + doorTxt + '\n' + lines.join('\n') +
         '\nFinish: ' + $('wp-fin').options[$('wp-fin').selectedIndex].text + (hd ? ', ' + hd + ' cm door handles' : ', no handles') +
         '\nMaterials estimate: ' + fmt(m.total) +
         '\n\nI would like: [a quote from Neewoody / someone to assemble it / just the materials]\nMy area: ';
       $('wp-wa').href = WA + '?text=' + encodeURIComponent(msg);
     }
+    SizeUnits.init({ root: $('wp-w').closest('.est-group'), size: function (el) { return /^wp-[whd]$/.test(el.id); }, change: go });
+    SizeUnits.control($('wp-units'));
     drawSecs(); go();
   })();
   </script>

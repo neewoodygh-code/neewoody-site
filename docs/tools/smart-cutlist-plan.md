@@ -356,3 +356,14 @@ Owner: "Some runs are separated by windows, some by extractors, some runs don't 
 - **Older kitchens** (and Amina's) get `hood.old`: no change and no hood warnings until an extractor is chosen. Still 479 and 38 pieces.
 - **Above a window (2026-12-23, owner: "they will either break the wall run or continue above the window with smaller cabinets"):** each window has `over` (0 = stop each side, the default and what older kitchens keep; 1 = carry on above). Over it: equal cabinets named "Over window n", raised to the window top + 50 (`u.rise`), same top line, one shelf only from 500 high; a full-height end panel on each neighbour; a strip beside the window too narrow for a cabinet joins the raised stretch. Needs 200 mm of cabinet, otherwise the space is left open and Setup and the notes give the wall cabinet height needed (standard 720 cabinets from 1500 stop at 2220, so a 2100 window needs 850). Corners: a raised blind corner with an end panel on the full-height side run, or a raised filler on the side run. A chimney hood under it still gets its space; a built-in hood takes the higher of the two. `rise` now also works on blind units, fillers and end panels. No engine change.
 - Test: `node scripts/test-uppers-page.mjs [picture folder]` (about 25 s).
+
+## 12. Millimetres or centimetres (built 2026-12-23)
+
+Owner: "In any tool, we should be able to switch from mm to cm like you've done in wardrobes and walk-ins", and the showcase island boxes stayed in mm when cm was chosen.
+
+- `js/smart/size-units.js` (`SizeUnits`) replaces the wardrobe-only "Enter these sizes in" choice. It wraps `.value` on each size box: the screen shows cm, every script still gets mm. Boxes drawn later are picked up by themselves. A design saved with the old wardrobe choice of cm switches the device to cm once.
+- Which boxes are sizes: `isSizeBox` in `smart-generator.html` (counts are listed in `NOSIZE`). Shelf-height lists and tall-unit insides convert only the sizes, never the counts ("drawer 300 x2, cubby 300 2x3" becomes "drawer 30 x2, cubby 30 2x3"). A mattress set to inches stays in inches.
+- Plans, fit lines, drawer fronts and errors beside the boxes follow the unit (`SU.n`, `SU.t`). Clearances under 50 mm stay in mm in sentences.
+- Always mm: the Settings tab, the checks box (it says so in cm), cut list, prints, packs, 3D part sizes.
+- Wardrobe planner and price estimator: same switch; their WhatsApp message uses the chosen unit. Cut Sheet: its own switch reads and sets the same choice. Job Pricing and Invoices take no sizes.
+- Test: `npm run build && node scripts/test-units-page.mjs [picture folder]` (about 25 s): the same design typed in mm and in cm gives the same stored design and cut list.

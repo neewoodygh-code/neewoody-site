@@ -115,6 +115,7 @@ button.pill:disabled { opacity: .6; cursor: default; }
 .est-field small { font-size: var(--t-small); color: var(--stone); }
 .est-result { display: none; background: var(--espresso); color: var(--on-dark); border-radius: 6px; padding: clamp(2rem, 5vw, 3rem); margin-top: 2.5rem; }
 .est-result.visible { display: block; }
+.est-result .pill { white-space: normal; max-width: 100%; }
 .est-result-label { display: block; font-size: var(--t-small); color: var(--on-dark-2); margin-bottom: .6rem; }
 .est-result-range { font-family: var(--serif); font-size: var(--t-h2); line-height: 1.05; color: var(--brass); }
 .est-result-note { color: var(--on-dark-2); font-size: var(--t-small); max-width: 52ch; margin: 1rem 0 1.6rem; }

@@ -152,6 +152,8 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 .ui-btn.ghost { background: #fff; color: var(--espresso); border: 1px solid var(--hair); }
 .ui-btn.ghost:hover { background: var(--bone); }
 .mode { display: inline-flex; margin-top: 1.1rem; border: 1px solid var(--hair); border-radius: 8px; overflow: hidden; background: #fff; }
+.unitrow { margin-top: .9rem; }
+body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after { content: ' (sizes here are in mm)'; font-weight: 400; }
 .mode button { font: 500 var(--t-small) var(--sans); padding: .55rem 1.2rem; border: 0; background: none; color: var(--espresso); cursor: pointer; }
 .mode button + button { border-left: 1px solid var(--hair); }
 @media (max-width: 560px) { .mode { display: grid; grid-template-columns: repeat(3, auto); } .mode button { padding: .55rem .5rem; } .mode button:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--hair); } .mode button:nth-child(2) { border-left: 0; } }
@@ -291,6 +293,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
     <button type="button" data-mode="laundry" aria-pressed="false">Laundry</button>
     <button type="button" data-mode="furniture" aria-pressed="false">Furniture</button>
   </div>
+  <div class="unitrow no-print"><div id="unitSw"></div></div>
 
   <div class="print-only">
     <div class="pnote"><b>EXPERIMENTAL: check every size before cutting.</b> Made with the Carpentry Concierge Smart Generator, which is under construction. Neewoody Custom Woodwork and Carpentry Concierge accept no responsibility for material cut or work done from these figures.</div>
@@ -350,7 +353,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
             <div class="f"><label for="k-board">Board size</label><select id="k-board"><option value="4x8">4 × 8 ft (2440 × 1220)</option><option value="4x9">4 × 9 ft (2745 × 1220)</option><option value="6x9">6 × 9 ft (2745 × 1830)</option></select></div>
             <span></span>
           </div>
-          <p class="hint">Base units stand on legs. The worktop's doubled 4 cm edge sits flush with the carcass top, so base sides are the worktop height less 40 less the legs. A tall unit stays one box while it fits the board (2300 on legs for a 4 × 8); taller ones are made as two stacked boxes. 4 × 9 and 6 × 9 boards rarely come in laminate, usually chipboard only.</p>
+          <p class="hint" data-units>Base units stand on legs. The worktop's doubled 4 cm edge sits flush with the carcass top, so base sides are the worktop height less 40 mm less the legs. A tall unit stays one box while it fits the board (2300 mm on legs for a 4 × 8); taller ones are made as two stacked boxes. 4 × 9 and 6 × 9 boards rarely come in laminate, usually chipboard only.</p>
           
               <div class="row2" style="margin-top:.7rem">
                 <div class="f"><label for="su-bd">Base unit depth</label><input id="su-bd" type="number" inputmode="numeric"></div>
@@ -382,7 +385,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
               <div class="runpills" role="group" aria-label="Choose a run" id="runPills"></div>
               <div id="kRuns"></div>
               <div class="acts" style="margin-top:.8rem"><button type="button" class="mini" id="kAddRun">Add a run</button></div>
-              <details class="how"><summary>How runs work</summary><p class="hint">A run is one line of units along a wall, base or wall cabinets. Units go left to right as you face the wall. On a side wall, "starts at" is measured from the back wall. Drawers: pick how many and their sizes (all the same, shallow on top and deeper below, or set each front yourself, with the bottom drawer taking the rest); the fronts that will be cut are shown underneath. Each unit's width shows under it on the plan. A hob cut-out depth of 0 means no hob; a return depth of 0 means the same depth as the run. A gap leaves space for an appliance. A tall unit's insides are listed bottom to top, separated by commas, with | where the upper box starts: drawer 300 (or drawer 300 x2 side by side), oven 600, micro 450, cubby 300 2x3, shelves 4 (takes the height that is left). Corners: a blind corner is the standard (1000 or 1200 wide; the blind part is the other run's depth plus its door plus an 80 mm filler, closed with a blind panel), and the run that meets it starts with an 80 mm corner filler. The L corner is a special option. Door types: hinged on cup hinges is the usual; lift-ups (on hinges with a gas or mechanical stay, or a hingeless fitting) give one door per shelf space, so the shelves behind them become the door joints; a bi-fold lift folds two panels up; drop-downs (TV units) open down on bottom hinges, with a soft-down stay or without; sliding doors set the carcass back for the Accra tracks. Add "at" to place shelves exactly (shelves 4 at 300 600 900 1200, mm above the bottom of the space); otherwise only the count matters and the installer sets them on site. Shelf heights on other units work the same way. An island is placed by the corner of its cabinets nearest the left and back walls; its sliding-door units are two units back to back; the quartz sits on one panel the size of the top less its 80 mm doubled edge.</p></details>
+              <details class="how"><summary>How runs work</summary><p class="hint">A run is one line of units along a wall, base or wall cabinets. Units go left to right as you face the wall. On a side wall, "starts at" is measured from the back wall. Drawers: pick how many and their sizes (all the same, shallow on top and deeper below, or set each front yourself, with the bottom drawer taking the rest); the fronts that will be cut are shown underneath. Each unit's width shows under it on the plan. A hob cut-out depth of 0 means no hob; a return depth of 0 means the same depth as the run. A gap leaves space for an appliance. A tall unit's insides are listed bottom to top, separated by commas, with | where the upper box starts: drawer 300 (or drawer 300 x2 side by side), oven 600, micro 450, cubby 300 2x3, shelves 4 (takes the height that is left). Corners: a blind corner is the standard (1000 or 1200 wide; the blind part is the other run's depth plus its door plus an 80 mm filler, closed with a blind panel), and the run that meets it starts with an 80 mm corner filler. The L corner is a special option. Door types: hinged on cup hinges is the usual; lift-ups (on hinges with a gas or mechanical stay, or a hingeless fitting) give one door per shelf space, so the shelves behind them become the door joints; a bi-fold lift folds two panels up; drop-downs (TV units) open down on bottom hinges, with a soft-down stay or without; sliding doors set the carcass back for the Accra tracks. Add "at" to place shelves exactly (shelves 4 at 300 600 900 1200, mm above the bottom of the space); otherwise only the count matters and the installer sets them on site. Shelf heights on other units work the same way. The sizes in these examples are in mm; type yours in the unit you chose at the top. An island is placed by the corner of its cabinets nearest the left and back walls; its sliding-door units are two units back to back; the quartz sits on one panel the size of the top less its 80 mm doubled edge.</p></details>
             </div>
           </div>
           <div class="work-side">
@@ -406,7 +409,6 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
             </div>
             <div class="card">
               <h2>2. Sizes</h2>
-              <div class="f" style="max-width:11rem"><label for="ws-unit">Enter these sizes in</label><select id="ws-unit"><option value="mm">Millimetres</option><option value="cm">Centimetres</option></select></div>
               <div class="row3" style="margin-top:.7rem">
                 <div class="f"><label for="ws-back">Back wall (mm)</label><input id="ws-back" type="number" inputmode="decimal"></div>
                 <div class="f" hidden><label for="ws-left">Left wall (mm)</label><input id="ws-left" type="number" inputmode="decimal"></div>
@@ -519,7 +521,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
       <section class="pane" id="p-list" role="tabpanel" aria-labelledby="t-list" hidden>
         <div class="warnbox" id="warns"></div>
         <div class="card">
-          <h2>Cut list</h2>
+          <h2>Cut list <span class="hint">(mm)</span></h2>
           <div class="sum" id="sum"></div>
           <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Cut list table"><table class="cl" id="cl"></table></div>
           <div id="hw"></div>
@@ -529,6 +531,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 
       <!-- Settings -->
       <section class="pane" id="p-settings" role="tabpanel" aria-labelledby="t-settings" hidden>
+        <p class="hint" style="margin:0 0 .8rem">The settings on this tab, the checks and the cut list are always in millimetres.</p>
         <div id="kitSet" data-mode="kitchen">
         <div class="card">
           <details class="cons" open>
@@ -714,8 +717,9 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 })();
 document.getElementById('footer-year').textContent = new Date().getFullYear();
 </script>
+<script src="js/smart/size-units.js?v=20261223"></script>
 <script src="js/smart/engine.js?v=20261224"></script>
-<script src="js/smart/walkin.js?v=20261223"></script>
+<script src="js/smart/walkin.js?v=20261223b"></script>
 <script src="js/smart/furniture.js?v=20261224b"></script>
 <script src="js/smart/price.js?v=20261223b"></script>
 <script src="js/pricing-handoff.js?v=20261123"></script>
@@ -735,6 +739,16 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  // mm or cm (js/smart/size-units.js): the boxes show the chosen unit, every script here still reads and writes mm
+  var SU = window.SizeUnits, NOSIZE = /^(units|nsec|cols|n|nb|shelves|fixed|doors|cross|bays|drawers|layers|steps|openN|studs)$/;
+  function isSizeBox(el) {
+    var id = el.id, d = el.dataset, k = d.k || d.isl || d.fk;
+    if (/^(k|c|f)-/.test(id) && id !== 'k-wt' && id !== 'k-tall') return false;   // Settings stay in mm
+    if (el.type === 'text') return d.r == null ? false : k === 'shelfAt' ? 'list' : k === 'zones' ? 'zones' : false;
+    if (d.fk) { if (NOSIZE.test(k)) return false; var un = $('fb' + d.fi + '-unit'); return !(un && un.value === 'in' && /^[wdh]$/.test(k)); }
+    if (k) return !NOSIZE.test(k);
+    return !!el.closest('#p-setup, #p-wsetup');
+  }
   function num(id, def) { var v = parseFloat($(id).value); return isFinite(v) ? v : def; }
   // a part's edge banding: furniture parts carry their own (p.band); wardrobe and kitchen parts follow the engine's rules
   function EB(p, shop) { return p.band || SmartEngine.edges(p, shop); }
@@ -818,7 +832,6 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   var WALLN = { back: 'Back wall', left: 'Left wall', right: 'Right wall' };
 
   // ---- Setup tab ----
-  function wu() { return WS.setup.unit === 'cm' ? 10 : 1; }
   function wDrawSetup() {
     var su = WS.setup, LY = WK.LAYOUTS[su.layout], rm = wRoom(), isl = rm && su.island.on, L = su.layout === 'Lleft' || su.layout === 'Lright';
     document.querySelectorAll('[data-wlay]').forEach(function (b) {
@@ -828,17 +841,17 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     ['back', 'left', 'right'].forEach(function (w) {
       var show = !LY || w === 'back' ? w === 'back' : LY.walls.indexOf(w) >= 0; $('ws-' + w).parentNode.hidden = !show;
     });
-    var u = su.unit === 'cm' ? 'cm' : 'mm';
+    var u = SU.unit();
     $('ws-back').previousElementSibling.textContent = (!rm ? (su.layout === 'builtin' ? 'Width of the opening' : 'Width overall') : su.layout === 'sides' ? 'Between the side walls' : 'Back wall') + ' (' + u + ')';
     $('ws-left').previousElementSibling.textContent = 'Left wall (' + u + ')'; $('ws-right').previousElementSibling.textContent = 'Right wall (' + u + ')';
     $('ws-h').previousElementSibling.textContent = (su.ceil ? 'Ceiling height' : 'Height') + ' (' + u + ')'; $('ws-d').previousElementSibling.textContent = 'Depth (' + u + ')';
-    [['ws-back', su.walls.back], ['ws-left', su.walls.left], ['ws-right', su.walls.right], ['ws-h', su.h], ['ws-d', su.d]].forEach(function (q) { if (document.activeElement !== $(q[0])) $(q[0]).value = q[1] === '' || q[1] == null ? '' : +(q[1] / wu()).toFixed(1); });
-    $('ws-unit').value = u; $('ws-ceil').value = su.ceil ? '1' : '0'; $('ws-fronts').value = su.fronts; $('ws-corner').value = su.corner;
+    [['ws-back', su.walls.back], ['ws-left', su.walls.left], ['ws-right', su.walls.right], ['ws-h', su.h], ['ws-d', su.d]].forEach(function (q) { if (document.activeElement !== $(q[0])) $(q[0]).value = q[1] === '' || q[1] == null ? '' : +(q[1]).toFixed(1); });
+    $('ws-ceil').value = su.ceil ? '1' : '0'; $('ws-fronts').value = su.fronts; $('ws-corner').value = su.corner;
     $('ws-cornerRow').hidden = !(rm && su.layout !== 'sides');
     $('ws-endsRow').hidden = su.layout !== 'alone'; $('ws-ends').checked = su.ends !== false;
-    $('ws-wallnote').textContent = !LY ? '' : su.layout === 'builtin' ? 'Measure the opening at the floor, the middle and the top, and use the smallest. A 30 mm filler each side is scribed to the walls.'
+    $('ws-wallnote').textContent = SU.t(!LY ? '' : su.layout === 'builtin' ? 'Measure the opening at the floor, the middle and the top, and use the smallest. A 30 mm filler each side is scribed to the walls.'
       : su.layout === 'alone' ? 'The overall width, end panels included.' : su.layout === 'sides' ? 'Side walls: how far the wardrobes may run from the back of the room.'
-      : 'Side walls: from the back corner to where the wardrobe should stop, clear of the door. A walk-in needs 900 mm of floor to walk in' + (isl ? ', all round the island too.' : '.');
+      : 'Side walls: from the back corner to where the wardrobe should stop, clear of the door. A walk-in needs 900 mm of floor to walk in' + (isl ? ', all round the island too.' : '.'));
     var dr = su.dresser; $('ws-dr').checked = dr.on; $('ws-drBox').hidden = !dr.on;
     $('ws-drwall').innerHTML = (LY ? LY.walls : ['back']).map(function (w) { return '<option value="' + w + '"' + (w === dr.wall ? ' selected' : '') + '>' + WALLN[w] + '</option>'; }).join('');
     $('ws-drwall').parentNode.hidden = !rm;
@@ -851,14 +864,14 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function wStatus() {
     var n = 0, su = WS.setup, bad = WK.setupErrors(su), st = $('ws-status');
     WS.runs.forEach(function (r) { r.blocks.forEach(function (b) { if (b.kind !== 'filler' && b.kind !== 'gap') n++; }); });
-    st.textContent = bad.length ? bad[0] : 'Ready. ' + n + ' unit' + (n === 1 ? '' : 's') + ' planned.';
+    st.textContent = bad.length ? SU.t(bad[0]) : 'Ready. ' + n + ' unit' + (n === 1 ? '' : 's') + ' planned.';
     st.classList.toggle('bad', !!bad.length && !!su.layout);
     $('ws-next').disabled = !!bad.length;
   }
   function wIslandHtml(p) {
     var i = WS.setup.island, f = function (k, l, v, ph) { return '<div class="f"><label for="' + p + 'i-' + k + '">' + l + '</label><input id="' + p + 'i-' + k + '" type="number" inputmode="numeric" data-isl="' + k + '" value="' + (v == null ? '' : v) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></div>'; };
     var s = function (k, l, o) { return '<div class="f"><label for="' + p + 'i-' + k + '">' + l + '</label><select id="' + p + 'i-' + k + '" data-isl="' + k + '">' + o.map(function (q) { return '<option value="' + q[0] + '"' + (String(i[k]) === String(q[0]) ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select></div>'; };
-    var h = '<div class="row3">' + f('w', 'Length', i.w) + f('d', 'Depth', i.d) + f('h', 'Height', i.h) + '</div><div class="row2">' + s('top', 'Top', [['glass', 'Glass, to show the top drawers'], ['board', 'Laminate board']]) +
+    var h = '<div class="row3">' + f('w', SU.lab('Length (mm)'), i.w) + f('d', SU.lab('Depth (mm)'), i.d) + f('h', SU.lab('Height (mm)'), i.h) + '</div><div class="row2">' + s('top', 'Top', [['glass', 'Glass, to show the top drawers'], ['board', 'Laminate board']]) +
       s('back', 'Other side', [['shelves', 'Open shelves (bags, shoes)'], ['drawers', 'Drawers too'], ['none', 'Finished back']]) + '</div>';
     if (p === 'd') h += '<div class="row3">' + f('cols', 'Columns', i.cols) + f('n', 'Drawers in each', i.n) + (i.back === 'shelves' ? f('nb', 'Shelves behind', i.nb) : '<span></span>') + '</div><div class="row3">' + s('turn', 'Its length runs', [['false', 'Across the room'], ['true', 'Into the room']]) + f('x', 'From the left wall', i.x, 'centred') + f('z', 'From the back wall', i.z, 'automatic') + '</div>';
     return h;
@@ -884,9 +897,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     }, true)) { WS.setup = JSON.parse(old); wDrawSetup(); }
   }; });
   function wOn(id, ev, fn, redo) { $(id).addEventListener(ev, function () { var t = this, old = JSON.stringify(WS.setup); if (wSet(function (s) { fn(s, t); }, redo) === false) { WS.setup = JSON.parse(old); wDrawSetup(); } }); }
-  ['back', 'left', 'right'].forEach(function (w) { wOn('ws-' + w, 'input', function (s, t) { s.walls[w] = t.value === '' ? '' : Math.round(parseFloat(t.value) * wu()) || ''; }); });
-  ['h', 'd'].forEach(function (k) { wOn('ws-' + k, 'input', function (s, t) { s[k] = t.value === '' ? '' : Math.round(parseFloat(t.value) * wu()) || ''; if (k === 'd' && WS.edited) WS.runs.forEach(function (r) { r.d = +s.d || r.d; }); }); });
-  wOn('ws-unit', 'change', function (s, t) { s.unit = t.value; });
+  ['back', 'left', 'right'].forEach(function (w) { wOn('ws-' + w, 'input', function (s, t) { s.walls[w] = t.value === '' ? '' : Math.round(parseFloat(t.value)) || ''; }); });
+  ['h', 'd'].forEach(function (k) { wOn('ws-' + k, 'input', function (s, t) { s[k] = t.value === '' ? '' : Math.round(parseFloat(t.value)) || ''; if (k === 'd' && WS.edited) WS.runs.forEach(function (r) { r.d = +s.d || r.d; }); }); });
   wOn('ws-side', 'change', function (s, t) { var a = s.walls.left, b = s.walls.right; s.layout = t.value; s.walls.left = b === '' ? a : b; s.walls.right = a === '' ? b : a; }, true);
   wOn('ws-ceil', 'change', function (s, t) { s.ceil = t.value === '1'; });
   wOn('ws-fronts', 'change', function (s, t) { s.fronts = t.value; }, true);
@@ -917,7 +929,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       o(corner ? [['none', 'Open'], ['h1', '1 door on the open part'], ['h2', '2 doors on the open part']] : [['none', 'Open, no door'], ['h1', '1 hinged door'], ['h2', '2 hinged doors'], ['h3', '3 hinged doors'], ['h4', '4 hinged doors'], ['sl', 'Sliding doors']], s.door) + '</select></div>' +
       '<div class="f"><label for="wp-' + id + '">Fill it with</label><select id="wp-' + id + '" data-k="preset"><option value="">Choose…</option>' + Object.keys(WK.PRESETS).filter(function (k) { return !corner || !/draw/.test(k); }).map(function (k) { return '<option value="' + k + '">' + WK.PRESETS[k][0] + '</option>'; }).join('') + '</select></div></div>' +
       (s.door !== 'none' ? '<label class="tick"><input type="checkbox" data-k="low"' + (s.low ? ' checked' : '') + '> Door stops above the toe kick</label>' : '') +
-      '<div class="zh" style="margin-top:.7rem"><span>Space, top to bottom</span><span>Height (mm)</span><span>How many</span><span></span></div>';
+      '<div class="zh" style="margin-top:.7rem"><span>Space, top to bottom</span><span>Height (' + SU.unit() + ')</span><span>How many</span><span></span></div>';
     s.zones.forEach(function (z, zi) {
       var l = lab + ', space ' + (zi + 1);
       h += '<div class="z"><select data-z="' + zi + '" data-k="type" aria-label="' + l + ' type">' + o(corner ? [['shelves', 'Shelves'], ['hanging', 'Hanging']] : [['shelves', 'Shelves'], ['hanging', 'Hanging'], ['drawers', 'Drawers']], z.type) + '</select>' +
@@ -932,7 +944,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var nm = wName(ri, bi), open = wOpen === bi, id = ri + '-' + bi, kinds = { ward: 'Wardrobe', corner: 'Corner', dresser: b.style === 'vanity' ? 'Dressing table' : 'Dresser', filler: 'Filler', gap: 'Gap' };
     var f = function (k, l, v) { return '<div class="f"><label for="wb-' + k + id + '">' + l + '</label><input id="wb-' + k + id + '" type="number" inputmode="numeric" data-k="' + k + '" value="' + v + '"></div>'; };
     var sel = function (k, l, o, c) { return '<div class="f' + (k === 'cols' ? '' : ' wide') + '"><label for="wb-' + k + id + '">' + l + '</label><select id="wb-' + k + id + '" data-k="' + k + '">' + o.map(function (q) { return '<option value="' + q[0] + '"' + (String(c) === String(q[0]) ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select></div>'; };
-    var h = '<div class="ku" data-bi="' + bi + '"><div class="ku-bar"><button type="button" class="ku-open" data-act="open" aria-expanded="' + open + '"><b>' + (b.kind === 'ward' || b.kind === 'corner' ? kinds[b.kind] + ' ' + esc(nm) : esc(b.kind === 'dresser' && b.style !== 'vanity' ? nm : kinds[b.kind])) + '</b> <span data-wlab="' + bi + '">' + Math.round(b.w) + ' mm</span></button><span class="ku-btns">' +
+    var h = '<div class="ku" data-bi="' + bi + '"><div class="ku-bar"><button type="button" class="ku-open" data-act="open" aria-expanded="' + open + '"><b>' + (b.kind === 'ward' || b.kind === 'corner' ? kinds[b.kind] + ' ' + esc(nm) : esc(b.kind === 'dresser' && b.style !== 'vanity' ? nm : kinds[b.kind])) + '</b> <span data-wlab="' + bi + '">' + SU.t(Math.round(b.w) + ' mm') + '</span></button><span class="ku-btns">' +
       '<button type="button" class="mini" data-act="up" aria-label="Move ' + esc(nm) + ' earlier"' + (bi ? '' : ' disabled') + '>&uarr;</button><button type="button" class="mini" data-act="down" aria-label="Move ' + esc(nm) + ' later"' + (bi < r.blocks.length - 1 ? '' : ' disabled') + '>&darr;</button><button type="button" class="mini" data-act="del" aria-label="Remove ' + esc(nm) + '">&times;</button></span></div>';
     if (!open) return h + (b.secs ? '<p class="hint" style="margin-top:.3rem">' + b.secs.map(wInside).join(' | ') + '</p>' : '') + '</div>';
     h += '<div class="ku-det">' + f('w', 'Width (mm)', Math.round(b.w));
@@ -966,7 +978,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function wFitLine() {
     var h = $('wFit'), r = WS.runs[wRun]; if (!h || !r) return;
     var sp = wRunSpare(r), ok = Math.abs(sp) <= 1, last = r.blocks.some(function (b) { return b.kind === 'ward' || b.kind === 'dresser'; });
-    h.innerHTML = '<div class="fitline' + (sp < -1 ? ' off' : '') + '"><span>' + (ok ? 'Fills its wall exactly.' : sp > 0 ? sp + ' mm of the wall is left over.' : -sp + ' mm too long for its wall.') + '</span>' + (!ok && last ? '<button type="button" class="mini" data-act="fit">Fit to the wall</button>' : '') + '</div>';
+    h.innerHTML = '<div class="fitline' + (sp < -1 ? ' off' : '') + '"><span>' + (ok ? 'Fills its wall exactly.' : SU.t(sp > 0 ? sp + ' mm of the wall is left over.' : -sp + ' mm too long for its wall.')) + '</span>' + (!ok && last ? '<button type="button" class="mini" data-act="fit">Fit to the wall</button>' : '') + '</div>';
   }
   function wEdited() { WS.edited = true; WS.bandOver = null; wSave(); wFitLine(); run(); }
   function wEnds(r) {   // end panels stand outside the run, so the first one needs its thickness free at the start
@@ -1018,7 +1030,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     else if (k === 'units') { b.units = Math.max(1, Math.min(8, Math.round(v))); re = true; }
     else if (k === 'mirror' || k === 'bdoors') b[k] = t.checked;
     else if (k === 'style') { b.style = t.value; b.h = t.value === 'vanity' ? 760 : 850; }
-    else { b[k] = Math.max(0, v); if (k === 'w') { var lb = $('wRuns').querySelector('[data-wlab="' + card.dataset.bi + '"]'); if (lb) lb.textContent = Math.round(v) + ' mm'; } }
+    else { b[k] = Math.max(0, v); if (k === 'w') { var lb = $('wRuns').querySelector('[data-wlab="' + card.dataset.bi + '"]'); if (lb) lb.textContent = SU.t(Math.round(v) + ' mm'); } }
     wEdited(); if (re) { var id = t.id; wDraw(); if (id && $(id)) $(id).focus(); }
   }
   $('wRuns').addEventListener('input', wField); $('wRuns').addEventListener('change', wField);
@@ -1034,18 +1046,18 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var pad = Math.max(W, D) * .08, fs = Math.max(W, D) / (big ? 34 : 28), h = '<svg viewBox="' + [-pad, -pad, W + 2 * pad, D + 1.6 * pad].join(' ') + '" role="group" aria-label="Plan of the wardrobe from above"><style>.ww{stroke:#17130f;stroke-width:5px;vector-effect:non-scaling-stroke;fill:none}.wb{fill:#efe9df;stroke:#17130f;stroke-width:1.6px;vector-effect:non-scaling-stroke}.sel .wb{fill:#dfe3ee}.wf{fill:#d9d0c2;stroke:#554d43;stroke-width:1px;vector-effect:non-scaling-stroke}.wg{fill:#fff;stroke:#554d43;stroke-width:1px;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}' +
       '.wt{font:600 ' + fs + 'px Manrope,system-ui,sans-serif;fill:#17130f;text-anchor:middle;dominant-baseline:central}.wd{font:400 ' + fs * .85 + 'px Manrope,system-ui,sans-serif;fill:#554d43;text-anchor:middle;dominant-baseline:central}.wh{fill:#6b4a33;font-weight:600}</style>';
     var txt = function (c, x, y, t, rot) { return '<text class="' + c + '"' + (rot ? ' transform="translate(' + x + ' ' + y + ') rotate(' + rot + ')"' : ' x="' + x + '" y="' + y + '"') + '>' + esc(t) + '</text>'; };
-    h += '<path class="ww" d="M0 0H' + W + '"/>' + (hasL ? '<path class="ww" d="M0 0V' + su.walls.left + '"/>' + txt('wd', -pad * .5, su.walls.left / 2, su.walls.left, -90) : su.layout === 'builtin' ? '<path class="ww" d="M0 0V' + D + '"/>' : '') +
-      (hasR ? '<path class="ww" d="M' + W + ' 0V' + su.walls.right + '"/>' + txt('wd', W + pad * .5, su.walls.right / 2, su.walls.right, 90) : su.layout === 'builtin' ? '<path class="ww" d="M' + W + ' 0V' + D + '"/>' : '') + txt('wd', W / 2, -pad * .5, W);
+    h += '<path class="ww" d="M0 0H' + W + '"/>' + (hasL ? '<path class="ww" d="M0 0V' + su.walls.left + '"/>' + txt('wd', -pad * .5, su.walls.left / 2, SU.n(+su.walls.left), -90) : su.layout === 'builtin' ? '<path class="ww" d="M0 0V' + D + '"/>' : '') +
+      (hasR ? '<path class="ww" d="M' + W + ' 0V' + su.walls.right + '"/>' + txt('wd', W + pad * .5, su.walls.right / 2, SU.n(+su.walls.right), 90) : su.layout === 'builtin' ? '<path class="ww" d="M' + W + ' 0V' + D + '"/>' : '') + txt('wd', W / 2, -pad * .5, SU.n(W));
     order.filter(function (k) { return k !== 'Fillers'; }).forEach(function (k) {
       var f = foot[k], i = info[k] || {}, w = f[2] - f[0], d = f[3] - f[1], on = i.ri === wRun || (i.kind === 'island' && wRun === WS.runs.length), side = sel && i.ri >= 0 && WS.runs[i.ri].wall !== 'back';
       var room = side ? d : w, lab = k.length > 2 && room < fs * k.length * .62 ? k.slice(0, 1) : k;
-      h += '<g class="u' + (on ? ' sel' : '') + '" data-wu="' + (i.ri >= 0 ? i.ri + ':' + i.bi : 'isl') + '" tabindex="0" role="button" aria-label="' + esc(k) + (i.kind === 'island' ? '' : ' ' + Math.round(i.w) + ' mm wide') + '"><rect class="wb" x="' + f[0] + '" y="' + f[1] + '" width="' + w + '" height="' + d + '"/>' + txt('wt', f[0] + w / 2, f[1] + d / 2 - (side ? 0 : fs * .55), lab, side ? -90 : 0) +
-        ' ' + (i.kind === 'island' ? '' : !side && w > fs * 2.6 ? txt('wd wh', f[0] + w / 2, f[1] + d / 2 + fs * .6, Math.round(i.w)) : side && d > fs * 2.6 ? txt('wd wh', f[0] + w / 2 + fs * 1.1, f[1] + d / 2, Math.round(i.w), -90) : '') + '</g>';
+      h += '<g class="u' + (on ? ' sel' : '') + '" data-wu="' + (i.ri >= 0 ? i.ri + ':' + i.bi : 'isl') + '" tabindex="0" role="button" aria-label="' + esc(k) + (i.kind === 'island' ? '' : ' ' + SU.t(Math.round(i.w) + ' mm') + ' wide') + '"><rect class="wb" x="' + f[0] + '" y="' + f[1] + '" width="' + w + '" height="' + d + '"/>' + txt('wt', f[0] + w / 2, f[1] + d / 2 - (side ? 0 : fs * .55), lab, side ? -90 : 0) +
+        ' ' + (i.kind === 'island' ? '' : !side && w > fs * 2.6 ? txt('wd wh', f[0] + w / 2, f[1] + d / 2 + fs * .6, SU.n(i.w)) : side && d > fs * 2.6 ? txt('wd wh', f[0] + w / 2 + fs * 1.1, f[1] + d / 2, SU.n(i.w), -90) : '') + '</g>';
     });
     WS.runs.forEach(function (q) { var a = +q.at || 0; q.blocks.forEach(function (b) { if (b.kind === 'gap') { var d = +q.d, w = +b.w, x = q.wall === 'back' ? a : q.wall === 'left' ? 0 : W - d, y = q.wall === 'back' ? 0 : a; h += '<rect class="wg" x="' + x + '" y="' + y + '" width="' + (q.wall === 'back' ? w : d) + '" height="' + (q.wall === 'back' ? d : w) + '"/>' + txt('wd', x + (q.wall === 'back' ? w : d) / 2, y + (q.wall === 'back' ? d : w) / 2, 'gap'); } a += +b.w; }); });
     var il = info.Island; if (il && il.gaps) il.gaps.forEach(function (g) { var f = il.foot; if (g[1] < fs * 2) return;
-      if (g[0] === 'left') h += txt('wd', f[0] - g[1] / 2, f[1] + f[3] / 2, Math.round(g[1])); if (g[0] === 'right') h += txt('wd', f[0] + f[2] + g[1] / 2, f[1] + f[3] / 2, Math.round(g[1]));
-      if (g[0] === 'back') h += txt('wd', f[0] + f[2] / 2, f[1] - g[1] / 2, Math.round(g[1])); if (g[0] === 'front') h += txt('wd', f[0] + f[2] / 2, f[1] + f[3] + g[1] / 2, Math.round(g[1])); });
+      if (g[0] === 'left') h += txt('wd', f[0] - g[1] / 2, f[1] + f[3] / 2, SU.n(g[1])); if (g[0] === 'right') h += txt('wd', f[0] + f[2] + g[1] / 2, f[1] + f[3] / 2, SU.n(g[1]));
+      if (g[0] === 'back') h += txt('wd', f[0] + f[2] / 2, f[1] - g[1] / 2, SU.n(g[1])); if (g[0] === 'front') h += txt('wd', f[0] + f[2] / 2, f[1] + f[3] + g[1] / 2, SU.n(g[1])); });
     h += '</svg>';
     if (r.fix.length) h += '<div class="planwarn" role="alert"><b>Fix before you cut:</b><ul><li>' + r.fix.map(esc).join('</li><li>') + '</li></ul></div>';
     return h;
@@ -2150,7 +2162,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       fx.forEach(function (v, i) { h += nf(ri, ui, 'dh' + i, 'Drawer ' + (i + 1) + (i === 0 ? ' front (top)' : ' front'), v); });
       h += '<div class="f"><span class="lbl">Drawer ' + n + ' (bottom)</span><span class="fixed">takes the rest</span></div>';
     }
-    h += '<p class="hint full dfr" id="dfr-' + ri + '-' + ui + '">' + (fr.length === n ? 'Fronts, top down: ' + fr.join(' · ') + ' mm.' : '') + '</p>';
+    h += '<p class="hint full dfr" id="dfr-' + ri + '-' + ui + '">' + (fr.length === n ? SU.t('Fronts, top down: ' + fr.join(' · ') + ' mm.') : '') + '</p>';
     return h;
   }
   // the sink / hob size whose cabinet is this width ('' when the width is not one of the standard sizes)
@@ -2164,18 +2176,18 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       '<button type="button" class="mini" data-mv="' + ri + ':' + ui + ':1" aria-label="Move ' + L + ' right">&rarr;</button>' +
       '<button type="button" class="mini" data-delu="' + ri + ':' + ui + '" aria-label="Remove ' + L + '">&times;</button></span></div>' +
       '<div class="ku-det">' + sf(ri, ui, 'type', 'Type', RUN_TYPES[r.kind].map(function (t) { return [t, UTYPES[t]]; }), u.type) + tf(ri, ui, 'name', 'Name', u.name) +
-      (u.type === 'panel' ? '<div class="f"><span class="lbl">Width</span><span class="fixed">the board</span></div>' : u.type === 'blind' ? sf(ri, ui, 'w', 'Width', [[1000, '1000'], [1200, '1200']], u.w) : nf(ri, ui, 'w', u.type === 'cornerL' ? 'Back leg' : 'Width', u.w)) + '</div>';
+      (u.type === 'panel' ? '<div class="f"><span class="lbl">Width</span><span class="fixed">the board</span></div>' : u.type === 'blind' ? sf(ri, ui, 'w', 'Width', [[1000, SU.n(1000)], [1200, SU.n(1200)]], u.w) : nf(ri, ui, 'w', u.type === 'cornerL' ? 'Back leg' : 'Width', u.w)) + '</div>';
     var d = '';
     if (u.type === 'base') {
       d += sf(ri, ui, 'front', 'Front', [['drawers', 'Drawers'], ['doors', 'Doors']], u.front);
       d += u.front === 'drawers' ? drawerHtml(ri, ui, u, uName(ri, ui, u))
         : sf(ri, ui, 'doorType', 'Door type', BASE_DOORS, u.doorType) + sf(ri, ui, 'doors', 'Doors across', [[1, '1'], [2, '2']], u.doors) + nf(ri, ui, 'shelves', 'Shelves', u.shelves) + tf(ri, ui, 'shelfAt', 'Shelf heights (optional)', u.shelfAt);
-      d += sf(ri, ui, 'hobSz', 'Hob in the worktop', [[0, 'No hob']].concat(SVCSIZE.hob, [['other', 'Hob, other size']]), u.hobD > 0 ? (szOf('hob', u.w) || 'other') : 0);
+      d += sf(ri, ui, 'hobSz', 'Hob in the worktop', [[0, 'No hob']].concat(SVCSIZE.hob.map(cabText), [['other', 'Hob, other size']]), u.hobD > 0 ? (szOf('hob', u.w) || 'other') : 0);
       if (u.hobD > 0) d += nf(ri, ui, 'hobD', 'Hob depth', u.hobD);
       if (r.kind === 'island') d += sf(ri, ui, 'face', 'Faces', [['a', 'Side A'], ['b', 'Side B']], u.face);
       if (r.carcTop > 0) d += nf(ri, ui, 'frontTop', 'Fronts stop at', u.frontTop);
     } else if (u.type === 'sink') {
-      d += sf(ri, ui, 'sinkSz', 'Sink', SVCSIZE.sink.concat([['', 'Other size (type the width)']]), szOf('sink', u.w)) +
+      d += sf(ri, ui, 'sinkSz', 'Sink', SVCSIZE.sink.map(cabText).concat([['', 'Other size (type the width)']]), szOf('sink', u.w)) +
         sf(ri, ui, 'doors', 'Doors', [[1, '1'], [2, '2']], u.doors) + nf(ri, ui, 'sinkW', 'Cut-out width', u.sinkW) + nf(ri, ui, 'sinkD', 'Cut-out depth', u.sinkD);
     } else if (u.type === 'wall') {
       d += sf(ri, ui, 'doorType', 'Door type', WALL_DOORS, u.doorType) + (u.doorType === 'hinged' ? sf(ri, ui, 'doors', 'Doors', [[1, '1'], [2, '2']], u.doors) : '') + nf(ri, ui, 'shelves', 'Shelves', u.shelves) + nf(ri, ui, 'fixed', 'Fixed (lowest)', u.fixed) + tf(ri, ui, 'shelfAt', 'Shelf heights (optional)', u.shelfAt, 'full');
@@ -2274,7 +2286,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       if (/^dh/.test(k)) {
         if (!(v > 0)) return;
         u.dFr[+k.slice(2)] = v; var why = dCustom(u, nm);
-        if (why) { if (msg) msg.textContent = why; return; }
+        if (why) { if (msg) msg.textContent = SU.t(why); return; }
         kSave(); run(); return;
       }
       if (e.type !== 'change') return;
@@ -2414,12 +2426,13 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     });
     return bad;
   }
-  function fSize(b) {
+  function fSize(b) { return SU.t(fSizeMm(b)); }
+  function fSizeMm(b) {
     var fp = SmartFurniture.footprint(b, FS.cons), t = FS.cons.thick || 18;
     if (b.kind === 'contents') { var k = b.unit === 'mm' ? 1 : 25.4; return Math.round((+b.w || 0) * k) + ' × ' + Math.round((+b.d || 0) * k) + ' × ' + Math.round((+b.h || 0) * k) + ' mm (across × front to back × thick)'; }
-    if (b.kind === 'stairs' && +b.steps > 0) return Math.round(fp[0]) + ' across × ' + Math.round(fp[1]) + ' front to back; ' + (+b.steps + 1) + ' rises of ' + Math.round((+b.h || 0) / (+b.steps + 1)) + ' mm';
+    if (b.kind === 'stairs' && +b.steps > 0) return Math.round(fp[0]) + ' × ' + Math.round(fp[1]) + ' mm (across × front to back); ' + (+b.steps + 1) + ' rises of ' + Math.round((+b.h || 0) / (+b.steps + 1)) + ' mm';
     var ht = b.kind === 'deck' ? t : b.kind === 'grid' ? +b.h || 0 : +b.h || 0;
-    return 'Takes up ' + Math.round(fp[0]) + ' across × ' + Math.round(fp[1]) + ' front to back × ' + Math.round(ht) + ' high';
+    return 'Takes up ' + Math.round(fp[0]) + ' × ' + Math.round(fp[1]) + ' × ' + Math.round(ht) + ' mm (across × front to back × high)';
   }
   function fF(i, k, label, val, opts, cls, type) {
     var id = 'fb' + i + '-' + k, ctl;
@@ -2430,7 +2443,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   // CONTENTS (step 3): what must fit inside. Not cut; the generator measures the space round it (see furniture.js)
   function fContentsHtml(b, i) {
     var u = b.unit === 'mm' ? 'mm' : 'in';
-    return fF(i, 'unit', 'Sizes in', u, [['in', 'Inches'], ['mm', 'mm']]) + fF(i, 'w', 'Across (' + u + ')', b.w) + fF(i, 'd', 'Front to back (' + u + ')', b.d) +
+    return fF(i, 'unit', 'Sizes in', u, [['in', 'Inches'], ['mm', SU.unit()]]) + fF(i, 'w', 'Across (' + u + ')', b.w) + fF(i, 'd', 'Front to back (' + u + ')', b.d) +
       fF(i, 'h', 'Thickness (' + u + ')', b.h) + fF(i, 'radius', 'Its corners (radius, mm)', b.radius || 0) + fF(i, 'clear', 'Play wanted (mm, both sides)', b.clear == null ? 20 : b.clear) +
       fF(i, 'x', 'From the left', b.x) + fF(i, 'y', 'Sits at (from the floor)', b.y) + fF(i, 'z', 'From the front', b.z) +
       fF(i, 'open', 'Side left open', b.open || 'none', [['none', 'None, closed all round'], ['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']]) +
@@ -2482,10 +2495,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     box.innerHTML = list.length ? '<h2>What must fit</h2>' + list.map(function (c) {
       var t = '<p style="margin:.4rem 0 0"><b>' + esc(c.name) + '</b> ' + c.size[0] + ' × ' + c.size[1] + ' mm';
       if (c.inside[0] != null || c.inside[1] != null) t += '<br>Inside: ' + (c.inside[0] != null ? c.inside[0] : 'open') + ' × ' + (c.inside[1] != null ? c.inside[1] : 'open') + ' mm';
-      if (c.play[0] != null || c.play[1] != null) t += '<br>Play: ' + (c.play[0] != null ? c.play[0] + ' across' : '') + (c.play[0] != null && c.play[1] != null ? ', ' : '') + (c.play[1] != null ? c.play[1] + ' front to back' : '') + ' (wanted ' + c.clear + ')';
+      if (c.play[0] != null || c.play[1] != null) t += '<br>Play: ' + (c.play[0] != null ? c.play[0] + ' mm across' : '') + (c.play[0] != null && c.play[1] != null ? ', ' : '') + (c.play[1] != null ? c.play[1] + ' mm front to back' : '') + ' (wanted ' + c.clear + ' mm)';
       if (c.inside[2] != null) t += '<br>Height over it: ' + c.inside[2] + ' mm';
       if (c.cornerR && c.rmax != null) t += '<br>Rounded corners R' + c.cornerR + (c.cornerR <= c.rmax ? ' clear it (up to R' + c.rmax + ' would)' : ': too round, R' + c.rmax + ' at most');
-      return t + '</p>';
+      return SU.t(t) + '</p>';
     }).join('') : '';
   }
   function fDraw() {
@@ -2634,6 +2647,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     sink: [[600, 'Single bowl (600 cabinet)'], [800, 'Large or 1½ bowl (800 cabinet)'], [900, 'Double bowl (900 cabinet)'], [1000, 'Large double bowl (1000 cabinet)']],
     hob: [[600, '60 cm hob (600 cabinet)'], [800, '70–75 cm hob (800 cabinet)'], [900, '90 cm hob (900 cabinet)']]
   };
+  function cabText(z) { return SU.unit() === 'cm' ? [z[0], z[1].replace(/(\d+) cabinet/, function (m, a) { return SU.n(+a) + ' cm cabinet'; })] : z; }
   var ROOMSVC = { kitchen: ['sink', 'dw', 'wm', 'hob'], laundry: ['sink', 'wm', 'dr'] };
   function svcList() { return SVCS.filter(function (sv) { return ROOMSVC[roomWord()].indexOf(sv[0]) >= 0; }); }
   var CORNER = 1000, CFILL = 80, DOORT = 18;
@@ -2664,7 +2678,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (!o.over || !su.wallCabs || !(+o.top > 0)) return '';
     if (!winBlocks(su, o)) return 'This window does not reach the wall cabinets, so they carry on as normal.';
     var top = su.wallBottom + su.wallHeight;
-    return overFits(su, o) ? 'Cabinets above this window: ' + (su.wallHeight - overRise(su, o)) + ' mm high, from ' + (+o.top + WINGAP) + ' to ' + top + ' off the floor.'
+    return overFits(su, o) ? 'Cabinets above this window: ' + (su.wallHeight - overRise(su, o)) + ' mm high, from ' + (+o.top + WINGAP) + ' to ' + top + ' mm off the floor.'
       : 'No room above this window: the wall cabinets stop at ' + top + ' mm. Make them at least ' + (overRise(su, o) + 200) + ' mm high to fit a 200 mm cabinet over it. Until then the space is left open.';
   }
   function hoodOf(su) { var h = su.hood; return room === 'kitchen' && su.svc.hob.on && h && !h.old && h.type !== 'none' ? h : null; }
@@ -2724,11 +2738,11 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (drawUp.key !== key || !$('su-ups').firstChild) {
       var foc = act && act.id; drawUp.key = key; $('su-ups').innerHTML = upHtml(su, used, errs); if (foc && $(foc) && /^su-(up|win|hd)/.test(foc)) $(foc).focus();
     }
-    (su.windows || []).forEach(function (o, i) { var p = $('su-win-' + i + '-hint'), t = p && !errs['su-win-' + i] ? overHint(su, o) : ''; if (p) { p.hidden = !t; p.textContent = t; } });
+    (su.windows || []).forEach(function (o, i) { var p = $('su-win-' + i + '-hint'), t = p && !errs['su-win-' + i] ? SU.t(overHint(su, o)) : ''; if (p) { p.hidden = !t; p.textContent = t; } });
     document.querySelectorAll('#su-ups .err').forEach(function (p) {
       var id = p.id.replace(/-err$/, ''), box = Array.prototype.filter.call($('su-ups').querySelectorAll('input'), function (i) { return i.id.indexOf(id) === 0; });
       var show = !!errs[id] && (box.indexOf(document.activeElement) < 0 || (left && box.every(function (i) { return i.value !== ''; })));   // not while typing in it
-      p.hidden = !show; p.textContent = show ? errs[id] : '';
+      p.hidden = !show; p.textContent = show ? SU.t(errs[id]) : '';
       box.forEach(function (i) { i.classList.toggle('bad', show); if (show) { i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', p.id); } else { i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); } });
     });
   }
@@ -3080,7 +3094,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var f = fitOf(r);
     if (f == null) { el.hidden = true; return; }
     el.hidden = false; el.className = 'fitline' + (f < 0 ? ' off' : '');
-    el.innerHTML = '<span>' + (f === 0 ? 'Fills the ' + WNAME[r.wall] + ' exactly (' + KS.setup.walls[r.wall] + ' mm).' : f > 0 ? f + ' mm of the ' + WNAME[r.wall] + ' left over.' : (-f) + ' mm too long for the ' + WNAME[r.wall] + ' (' + KS.setup.walls[r.wall] + ' mm).') + '</span>' +
+    el.innerHTML = '<span>' + (f === 0 ? 'Fills the ' + WNAME[r.wall] + ' exactly (' + SU.t(KS.setup.walls[r.wall] + ' mm') + ').' : SU.t(f > 0 ? f + ' mm of the ' + WNAME[r.wall] + ' left over.' : (-f) + ' mm too long for the ' + WNAME[r.wall] + ' (' + KS.setup.walls[r.wall] + ' mm).')) + '</span>' +
       (f ? '<button type="button" class="mini" data-fit="' + curRun + '">Fit to the wall</button>' : '');
   }
   function applySetup() {
@@ -3126,9 +3140,9 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       f.hidden = !show; if (document.activeElement !== $('su-' + w)) $('su-' + w).value = su.walls[w];
       $('su-' + w).classList.toggle('bad', !!errs['su-' + w] && su.walls[w] !== '' && document.activeElement !== $('su-' + w));   // not red before anything is typed, nor while typing
     });
-    document.querySelector('[for="su-back"]').textContent = su.layout === 'galley' ? 'Between the two walls (mm)' : 'Back wall (mm)';
+    document.querySelector('[for="su-back"]').textContent = SU.lab(su.layout === 'galley' ? 'Between the two walls (mm)' : 'Back wall (mm)');
     $('su-wallnote').textContent = su.layout === 'galley' ? 'A galley has a run on each side wall; the space between them is measured wall to wall.' :
-      used.length > 1 ? 'Side walls are measured from the back corner. The back run gets a blind corner unit at each corner and the side runs start after it, behind an 80 mm corner filler.' : '';
+      used.length > 1 ? 'Side walls are measured from the back corner. The back run gets a blind corner unit at each corner and the side runs start after it, behind an ' + SU.t('80 mm') + ' corner filler.' : '';
     var foc = document.activeElement && document.activeElement.id;
     if (document.activeElement !== $('su-bd')) $('su-bd').value = su.baseD;
     if (document.activeElement !== $('su-wd')) $('su-wd').value = su.wallD;
@@ -3146,7 +3160,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         var showA = eA && at !== act;
         wl.classList.toggle('bad', !!eW); at.classList.toggle('bad', !!showA);
         if (showA) { at.setAttribute('aria-invalid', 'true'); at.setAttribute('aria-describedby', id + '-err'); } else { at.removeAttribute('aria-invalid'); at.removeAttribute('aria-describedby'); }
-        var msg = eW || (showA ? eA : ''); pe.textContent = msg; pe.hidden = !msg;
+        var msg = eW || (showA ? eA : ''); pe.textContent = SU.t(msg); pe.hidden = !msg;
       });
     } else {
     drawSetup.svKey = svKey;
@@ -3156,8 +3170,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       return '<div class="svc"><label class="tick"><input type="checkbox" id="' + id + '"' + (o.on ? ' checked' : '') + '> ' + sv[1] + '</label>' +
         (o.on ? '<div class="row2"><div class="f"><label for="' + id + '-wall">On the</label><select id="' + id + '-wall"' + (eW ? ' class="bad" aria-invalid="true"' : '') + '>' + used.map(function (w) { return '<option value="' + w + '"' + (o.wall === w ? ' selected' : '') + '>' + cap(WNAME[w]) + '</option>'; }).join('') + '</select></div>' +
           '<div class="f"><label for="' + id + '-at">' + sv[3] + ' (mm ' + from + ')</label><input type="number" inputmode="numeric" id="' + id + '-at" value="' + esc(o.at) + '"' + (eA ? ' class="bad" aria-invalid="true" aria-describedby="' + id + '-err"' : '') + '></div></div>' +
-          (SVCSIZE[sv[0]] ? '<div class="f svsize"><label for="' + id + '-size">Size</label><select id="' + id + '-size">' + SVCSIZE[sv[0]].map(function (z) { return '<option value="' + z[0] + '"' + (+o.size === z[0] ? ' selected' : '') + '>' + z[1] + '</option>'; }).join('') + '</select></div>' : '') +
-          '<p class="err" id="' + id + '-err"' + (eW || eA ? '' : ' hidden') + '>' + esc(eW || eA || '') + '</p>' :
+          (SVCSIZE[sv[0]] ? '<div class="f svsize"><label for="' + id + '-size">Size</label><select id="' + id + '-size">' + SVCSIZE[sv[0]].map(function (z) { return '<option value="' + z[0] + '"' + (+o.size === z[0] ? ' selected' : '') + '>' + cabText(z)[1] + '</option>'; }).join('') + '</select></div>' : '') +
+          '<p class="err" id="' + id + '-err"' + (eW || eA ? '' : ' hidden') + '>' + esc(SU.t(eW || eA || '')) + '</p>' :
           '<input type="hidden" id="' + id + '-wall" value="' + esc(o.wall) + '"><input type="hidden" id="' + id + '-at" value="' + esc(o.at) + '">' +
           (SVCSIZE[sv[0]] ? '<input type="hidden" id="' + id + '-size" value="' + esc(o.size || '') + '">' : '')) + '</div>';
     }).join('');
@@ -3225,9 +3239,9 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     h += (su.layout === 'galley' ? '<path class="pf" d="M0 0H' + W + '"/>' : '<path class="pw" d="M0 0H' + W + '"/>');
     if (side('left')) h += '<path class="pw" d="M0 0V' + su.walls.left + '"/>';
     if (side('right')) h += '<path class="pw" d="M' + W + ' 0V' + su.walls.right + '"/>';
-    h += '<text class="pd" x="' + W / 2 + '" y="' + (-pad * .5) + '">' + (su.layout === 'galley' ? W + ' between the walls' : 'Back wall ' + W) + '</text>';
-    if (side('left')) h += '<text class="pd" transform="translate(' + (-pad * .5) + ' ' + su.walls.left / 2 + ') rotate(-90)">Left wall ' + su.walls.left + '</text>';
-    if (side('right')) h += '<text class="pd" transform="translate(' + (W + pad * .5) + ' ' + su.walls.right / 2 + ') rotate(90)">Right wall ' + su.walls.right + '</text>';
+    h += '<text class="pd" x="' + W / 2 + '" y="' + (-pad * .5) + '">' + (su.layout === 'galley' ? SU.n(W) + ' between the walls' : 'Back wall ' + SU.n(W)) + '</text>';
+    if (side('left')) h += '<text class="pd" transform="translate(' + (-pad * .5) + ' ' + su.walls.left / 2 + ') rotate(-90)">Left wall ' + SU.n(+su.walls.left) + '</text>';
+    if (side('right')) h += '<text class="pd" transform="translate(' + (W + pad * .5) + ' ' + su.walls.right / 2 + ') rotate(90)">Right wall ' + SU.n(+su.walls.right) + '</text>';
     // base units (and island, tall units), then wall cabinets dashed on top
     var cur = KS.runs[curRun], inCur = {}, PI = planIssues();
     if (cur) cur.units.forEach(function (u) { inCur[u.name] = 1; });
@@ -3257,7 +3271,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         e.x0 = Math.min(e.x0, f.x0); e.x1 = Math.max(e.x1, f.x1); e.z1 = Math.max(e.z1, f.z1);
       });
       order.filter(function (id) { return feet[id].lv === lvSel && info[feet[id].k]; }).forEach(function (id) {
-        var f = feet[id], u = info[f.k], along = u.wall === 'back' ? f.x1 - f.x0 : f.z1 - f.z0, txt = String(Math.round(u.w));
+        var f = feet[id], u = info[f.k], along = u.wall === 'back' ? f.x1 - f.x0 : f.z1 - f.z0, txt = String(SU.n(u.w));
         if (along < dfs * .62 * txt.length + dfs * .4) return;   // too narrow to label (an 80 filler): its width is in the list
         var g = dfs * .85;
         var e = edge[u.ri];
@@ -3283,7 +3297,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         var w = u.type === 'panel' ? knum('k-thick') : +u.w || 0;
         if (u.type === 'gap') {
           var gx = r.wall === 'back' ? x : r.wall === 'left' ? 0 : W - D, gz = r.wall === 'back' ? 0 : x, gw = r.wall === 'back' ? w : D, gd = r.wall === 'back' ? D : w;
-          h += '<g><rect class="pg" x="' + gx + '" y="' + gz + '" width="' + gw + '" height="' + gd + '"/>' + (Math.min(gw, gd) > fs * 1.3 ? '<text class="pd" x="' + (gx + gw / 2) + '" y="' + (gz + gd / 2) + '">' + esc((u.name || 'gap').replace('washing machine', 'washer').replace('dishwasher', 'DW')) + '</text>' : '') + '<title>' + esc(u.name || 'Gap') + ', ' + w + ' wide</title></g>';
+          h += '<g><rect class="pg" x="' + gx + '" y="' + gz + '" width="' + gw + '" height="' + gd + '"/>' + (Math.min(gw, gd) > fs * 1.3 ? '<text class="pd" x="' + (gx + gw / 2) + '" y="' + (gz + gd / 2) + '">' + esc((u.name || 'gap').replace('washing machine', 'washer').replace('dishwasher', 'DW')) + '</text>' : '') + '<title>' + esc(u.name || 'Gap') + ', ' + SU.t(w + ' mm') + ' wide</title></g>';
         }
         x += w;
       });
@@ -3291,7 +3305,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     // windows in their walls, and the extractor over the hob
     winList(su).forEach(function (o) {
       var a = +o.at, w = +o.w, k = fs * .55, q = o.wall === 'back' ? [a, -k, w, k] : o.wall === 'left' ? [-k, a, k, w] : [W, a, k, w];
-      h += '<g><rect class="pwin" x="' + q[0] + '" y="' + q[1] + '" width="' + q[2] + '" height="' + q[3] + '"/><title>Window, ' + w + ' wide, ' + o.sill + ' to ' + o.top + ' off the floor</title></g>';
+      h += '<g><rect class="pwin" x="' + q[0] + '" y="' + q[1] + '" width="' + q[2] + '" height="' + q[3] + '"/><title>Window, ' + SU.t(w + ' mm wide, ' + o.sill + ' to ' + o.top + ' mm') + ' off the floor</title></g>';
     });
     var hd = su.wallCabs && hoodOf(su);
     if (hd) KS.runs.forEach(function (r) {
@@ -3307,7 +3321,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     svcList().forEach(function (sv) {
       var o = su.svc[sv[0]]; if (!o.on || o.at === '' || used.indexOf(o.wall) < 0) return;
       var a = +o.at, x = o.wall === 'back' ? a : o.wall === 'left' ? 0 : W, z = o.wall === 'back' ? 0 : a, r = fs * .75;
-      h += '<g>' + (PI.svc[sv[0]] ? '<circle cx="' + x + '" cy="' + z + '" r="' + r * 1.6 + '" fill="none" stroke="#b3261e" stroke-width="2.5" vector-effect="non-scaling-stroke"/>' : '') + '<circle cx="' + x + '" cy="' + z + '" r="' + r + '" fill="' + COL[sv[0]] + '"/><text class="pt" style="fill:#fff;font-size:' + fs * .9 + 'px" x="' + x + '" y="' + z + '">' + sv[2] + '</text><title>' + cap(sv[4]) + ', ' + a + ' mm</title></g>';
+      h += '<g>' + (PI.svc[sv[0]] ? '<circle cx="' + x + '" cy="' + z + '" r="' + r * 1.6 + '" fill="none" stroke="#b3261e" stroke-width="2.5" vector-effect="non-scaling-stroke"/>' : '') + '<circle cx="' + x + '" cy="' + z + '" r="' + r + '" fill="' + COL[sv[0]] + '"/><text class="pt" style="fill:#fff;font-size:' + fs * .9 + 'px" x="' + x + '" y="' + z + '">' + sv[2] + '</text><title>' + cap(sv[4]) + ', ' + SU.t(a + ' mm') + '</title></g>';
     });
     h += '</svg>';
     var leg = svcList().filter(function (sv) { return su.svc[sv[0]].on; }).map(function (sv) { return '<span><i style="background:' + COL[sv[0]] + '"></i>' + sv[2] + ' ' + sv[4] + '</span>'; });
@@ -3343,7 +3357,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       if (u.dPending && u.front === 'drawers' && fr.length === n && u.dFr) {   // custom heights waiting for the unit's first build
         if (!dCustom(u, nm)) { kSave(); run(); return; }
       }
-      el.textContent = fr.length === n ? 'Fronts, top down: ' + fr.join(' · ') + ' mm.' : '';
+      el.textContent = fr.length === n ? SU.t('Fronts, top down: ' + fr.join(' · ') + ' mm.') : '';
     });
   }
   // pipes against the runs: the sink pipes should be behind a sink unit, the appliance pipes at their space
@@ -3473,8 +3487,15 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   }
   document.querySelectorAll('.mode button').forEach(function (b) { b.onclick = function () { setMode(b.dataset.mode); }; });
 
+  SU.init({ root: document.querySelector('main.sg'), size: isSizeBox, change: function () {
+    if (KS && KS.setup) { drawUp.key = ''; drawSetup.svKey = ''; $('su-ups').innerHTML = ''; $('su-svcs').innerHTML = ''; drawSetup(); drawRuns(); planAll(); }
+    if (FS) { fDraw(); if (mode === 'furniture') run(); }
+    wDraw(); wDrawSetup(); wPlans();
+  } });
+  SU.control($('unitSw'));
   loadCons();
   try { WS = wFix(JSON.parse(get(WKEY) || 'null') || {}); } catch (e) { WS = wBlank(); }
+  if (!get('nwd-units') && WS.setup.unit === 'cm') SU.set('cm');   // chosen in the old wardrobe Setup
   var fromPlanner = wPlanner(), oldId = location.hash.match(/^#cutlist=(\d+)$/);   // links to the old /cutlist arrive as ?m=wardrobe, a saved one with #cutlist=<id>
   wDraw(); wDrawSetup(); lockPrint();
   if (KOK) {
