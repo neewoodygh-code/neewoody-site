@@ -191,21 +191,23 @@
     var radius = Math.sqrt(Math.pow(hi[0] - lo[0], 2) + Math.pow(hi[1] - lo[1], 2) + Math.pow(hi[2] - lo[2], 2)) / 2;
     return { scene: sc, group: group, centre: c, size: size, radius: radius };
   }
-  function place(cam, s, aspect) {
+  // view: where the camera stands, as [across, up, out]; a walk-in is seen from its open side and from higher up
+  function place(cam, s, aspect, view) {
+    var w = view || [-.5, .32, .88];
     cam.aspect = aspect; cam.near = s.size / 100; cam.far = s.size * 20; cam.updateProjectionMatrix();
     // fit the whole model on any screen shape: use the narrower of the two viewing angles
     var v = cam.fov * Math.PI / 180, hz = 2 * Math.atan(Math.tan(v / 2) * aspect);
     var dist = s.radius / Math.sin(Math.min(v, hz) / 2) * 1.02;
-    var n = Math.sqrt(.5 * .5 + .32 * .32 + .88 * .88);
-    cam.position.set(s.centre.x - dist * .5 / n, s.centre.y + dist * .32 / n, s.centre.z + dist * .88 / n);
+    var n = Math.sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
+    cam.position.set(s.centre.x + dist * w[0] / n, s.centre.y + dist * w[1] / n, s.centre.z + dist * w[2] / n);
     cam.lookAt(s.centre);
   }
   function setExplode(s, k) {
     s.group.children.forEach(function (m) {
       var b = m.userData.box, home = m.userData.home;
       var v = home.clone().sub(s.centre).multiplyScalar(k * .45);
-      if (b.kind === 'door' || b.kind === 'front') v.z += k * s.size * .35;
-      if (b.tag === 'drawer' && b.kind !== 'front') v.z += k * s.size * .15;
+      var pull = b.kind === 'door' || b.kind === 'front' ? .35 : b.tag === 'drawer' ? .15 : 0;
+      if (pull) { var o = b.out || [0, 1]; v.x += o[0] * k * s.size * pull; v.z += o[1] * k * s.size * pull; }   // out = which way the unit faces (walk-ins)
       m.position.copy(home).add(v);
     });
   }
@@ -236,7 +238,7 @@
         '<span class="c3d-info" style="flex:1 1 100%;color:#554d43">Drag (one finger) to turn. Pinch, Ctrl + scroll or the + and &minus; buttons to zoom. Tap a part to see its size.</span></div>';
       V = { host: host };
     }
-    V.boxes = boxes;
+    V.boxes = boxes; V.view = opt.view || null;
     return load().then(function () {
       var stage = host.querySelector('.c3d-stage');
       if (!V.renderer) {
@@ -254,7 +256,7 @@
         function zoom(f) { if (!V.s) return; var t = V.ctl.target; V.cam.position.sub(t).multiplyScalar(f).add(t); V.ctl.update(); }
         host.querySelector('.c3d-zi').onclick = function () { zoom(0.8); };
         host.querySelector('.c3d-zo').onclick = function () { zoom(1.25); };
-        host.querySelector('.c3d-rs').onclick = function () { if (V.s) { place(V.cam, V.s, aspect()); V.ctl.target.copy(V.s.centre); V.ctl.update(); } };
+        host.querySelector('.c3d-rs').onclick = function () { if (V.s) { place(V.cam, V.s, aspect(), V.view); V.ctl.target.copy(V.s.centre); V.ctl.update(); } };
         var ray = new THREE.Raycaster(), down = null;
         V.renderer.domElement.addEventListener('pointerdown', function (e) { down = [e.clientX, e.clientY]; });
         V.renderer.domElement.addEventListener('pointerup', function (e) {
@@ -266,7 +268,7 @@
           var info = host.querySelector('.c3d-info');
           if (!hits.length) { info.textContent = 'Tap a part to see its size.'; return; }
           var m = hits[0].object, b = m.userData.box; m.material.emissive.setHex(0x553311);
-          info.textContent = b.p ? b.p.name + ': ' + b.p.w + ' × ' + b.p.d + ' mm' + (opt.client ? '' : ' (' + b.p.qty + ' on the cut list)') : 'Hanging rail' + (opt.client ? '' : ' (hardware, not on the cut list)');
+          info.textContent = b.p ? b.p.name + ': ' + b.p.w + ' × ' + b.p.d + ' mm' + (opt.client ? '' : ' (' + b.p.qty + ' on the cut list)') : (b.name || 'Hanging rail') + (opt.client ? '' : ' (hardware, not on the cut list)');
         });
         new ResizeObserver(function () { size(); }).observe(stage);
         (function loop() { requestAnimationFrame(loop); if (V.s) { V.ctl.update(); V.renderer.render(V.s.scene, V.cam); } })();
@@ -277,7 +279,7 @@
       setExplode(V.s, +host.querySelector('.c3d-x').value);
       setDoors(V.s, host.querySelector('.c3d-d').value);
       size(first);
-      if (first) { place(V.cam, V.s, aspect()); V.ctl.target.copy(V.s.centre); }
+      if (first) { place(V.cam, V.s, aspect(), V.view); V.ctl.target.copy(V.s.centre); }
     }).catch(function (e) {
       host.querySelector('.c3d-stage').innerHTML = '<div style="padding:2rem;text-align:center;font-size:.85rem;color:#554d43">The 3D view could not load here' + (location.protocol === 'file:' ? ' (open the page through a web server, not as a file)' : '') + '. The front and side views still work.</div>';
       if (window.console) console.warn(e);
@@ -320,7 +322,7 @@
           m.material.opacity = .12; m.children[0].material.opacity = .15;
         });
         if (j.explode) setExplode(s, j.explode);
-        place(cam, s, (w || 900) / (h || 600));
+        place(cam, s, (w || 900) / (h || 600), j.view);
         rd.render(s.scene, cam);
         out.push(rd.domElement.toDataURL('image/jpeg', .86));
         s.scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
@@ -334,7 +336,7 @@
   function esc(v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function slim(boxes) {  // what the offline file needs: placement + the part's name and size, no notes
     return boxes.map(function (b) {
-      return { x: b.x, y: b.y, z: b.z, w: b.w, h: b.h, d: b.d, tag: b.tag, kind: b.kind, name: b.name,
+      return { x: b.x, y: b.y, z: b.z, w: b.w, h: b.h, d: b.d, tag: b.tag, kind: b.kind, name: b.name, out: b.out,
         p: b.p ? { name: b.p.name, w: b.p.w, d: b.p.d, qty: b.p.qty } : null };
     });
   }
@@ -414,7 +416,7 @@
         '</style></head><body><header><h1>' + esc(info.title || 'Wardrobe design') + '</h1><div class="sub">' + esc(info.size || '') + (info.date ? ' · ' + esc(info.date) : '') + '</div>' + who + '</header>' +
         '<div id="v"></div><footer>A 3D model of the design, drawn to size. Made with <a href="https://neewoodygh.com/concierge/">Carpentry Concierge</a>.</footer>' +
         '<script>' + inl(src[0]) + '<\/script><script>' + inl(src[1]) + '<\/script><script>' + inl(src[2]) + '<\/script>' +
-        '<script>Cutlist3D.mount(document.getElementById("v"),' + inl(JSON.stringify(slim(boxes))) + ',{client:true,height:"calc(100vh - 150px)"});<\/script>' +
+        '<script>Cutlist3D.mount(document.getElementById("v"),' + inl(JSON.stringify(slim(boxes))) + ',{client:true,height:"calc(100vh - 150px)",view:' + JSON.stringify(info.view || null) + '});<\/script>' +
         '</body></html>';
     });
   }

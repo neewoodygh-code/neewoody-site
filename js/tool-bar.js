@@ -10,13 +10,12 @@
  *                   duplicate(item), move(item), download(item), remove(item) -> Promise<undo fn | null>, current() })
  * list() resolves [{ id, name, where, updated }]. Leave out what a tool can't do; the menu only shows what it can.
  * A tool that keeps its own file screen for now registers { screen: fn } and Files opens that.
- * Page: <body data-tool="cutlist|cutsheet|smart|pricing|invoices">. Needs nothing else (works before concierge.js). */
+ * Page: <body data-tool="cutsheet|smart|pricing|invoices">. Needs nothing else (works before concierge.js). */
 (function () {
   'use strict';
   var TOOLS = [
-    ['cutlist', 'Cutlist', '/cutlist.html', 'Wardrobe cut list from sizes'],
+    ['smart', 'Smart Generator', '/smart-generator.html', 'Wardrobes, walk-ins, kitchens, furniture'],
     ['cutsheet', 'Cut Sheet', '/cut-sheet.html', 'Any parts to a machine-shop sheet'],
-    ['smart', 'Smart Generator', '/smart-generator.html', 'Kitchens and wardrobes in 3D'],
     ['pricing', 'Job Pricing', '/carpenter-pricing.html', 'Price a job (members)'],
     ['invoices', 'Invoices', '/invoice-generator.html', 'Invoices, quotes, receipts (members)']
   ];

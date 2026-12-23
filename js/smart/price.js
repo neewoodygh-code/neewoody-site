@@ -70,6 +70,9 @@
     if (is(p, /drawer front|false front/)) return [0, 4];                    // through the box front from inside
     if (is(p, /end panel/)) return [0, 10];
     if (is(p, /pelmet/)) return [0, 6];
+    if (is(p, /top rail|knee rail|wall rail/)) return [4, 0];                // walk-ins and dressers (js/smart/walkin.js)
+    if (is(p, /blind panel|rear board|mirror backing|counter top|top board/)) return [0, 8];
+    if (is(p, /^(side|corner|ceiling) filler/)) return [0, 6];
     return [0, 0];
   }
 

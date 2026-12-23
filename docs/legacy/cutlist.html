@@ -46,7 +46,7 @@ h4{font-size: 1.05rem;}
 .breadcrumb-sep{opacity: .4;}
 @media (max-width: 768px){:root{--space-2xl: 4rem; --space-xl: 2.5rem;}}
 </style>
-<link rel="stylesheet" href="css/app.css?v=20261117" />
+<link rel="stylesheet" href="/css/app.css?v=20261117" />
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 
 <style>
@@ -644,7 +644,7 @@ body.has-price-bar { padding-bottom: 4.2rem; }
       <span class="breadcrumb-sep" aria-hidden="true">›</span>
       <span aria-current="page">Carpenter Tools</span>
     </nav>
-    <img src="images/logo.png" alt="Neewoody Custom Woodwork"
+    <img src="/images/logo.png" alt="Neewoody Custom Woodwork"
          style="height:48px;width:auto;object-fit:contain;margin-bottom:1rem;display:block;filter:invert(1) brightness(1.4)"
          onerror="this.style.display='none'">
     <div class="carpenter-badge">
@@ -665,8 +665,8 @@ body.has-price-bar { padding-bottom: 4.2rem; }
   <div id="member-bar" style="display:none;align-items:center;gap:.6rem;flex-wrap:wrap;background:#1f2f58;color:#f0e8d0;border-radius:8px;padding:.55rem .9rem;margin-bottom:.9rem;font-size:.85rem">
     <span style="opacity:.85">🛠 Concierge member</span>
     <button onclick="openCutlists()" style="font-family:inherit;font-size:.8rem;font-weight:600;background:#c8922a;color:#241500;border:none;border-radius:5px;padding:.4rem .8rem;cursor:pointer">📂 My Cutlists</button>
-    <a href="concierge/directory.html#tools" style="color:#f0e8d0;font-size:.8rem;font-weight:600;text-decoration:none;background:rgba(240,232,208,.12);border:1px solid rgba(240,232,208,.35);border-radius:5px;padding:.35rem .7rem;margin-left:auto">← Tools</a>
-    <a href="concierge/directory.html" style="color:#c8922a;font-size:.8rem;text-decoration:none">Directory</a>
+    <a href="/concierge/directory.html#tools" style="color:#f0e8d0;font-size:.8rem;font-weight:600;text-decoration:none;background:rgba(240,232,208,.12);border:1px solid rgba(240,232,208,.35);border-radius:5px;padding:.35rem .7rem;margin-left:auto">← Tools</a>
+    <a href="/concierge/directory.html" style="color:#c8922a;font-size:.8rem;text-decoration:none">Directory</a>
     <button onclick="memberLogout()" style="font-family:inherit;font-size:.75rem;background:transparent;color:rgba(240,232,208,.75);border:1px solid rgba(240,232,208,.35);border-radius:5px;padding:.35rem .7rem;cursor:pointer">Log out</button>
   </div>
 
@@ -674,7 +674,7 @@ body.has-price-bar { padding-bottom: 4.2rem; }
   <!-- ════ GUEST BAR (no session — login entry point + pitch) ════ -->
   <div id="guest-bar" style="display:none;align-items:center;gap:.6rem;flex-wrap:wrap;background:#f0e8d0;border:1px solid rgba(31,47,88,.15);color:#5c564a;border-radius:8px;padding:.55rem .9rem;margin-bottom:.9rem;font-size:.83rem">
     <span>💾 Concierge members save &amp; reload their cut lists</span>
-    <a href="concierge/login.html?next=/cutlist.html" style="margin-left:auto;font-weight:600;font-size:.8rem;color:#1f2f58;text-decoration:none;border:1px solid rgba(31,47,88,.3);border-radius:5px;padding:.35rem .8rem">Member login →</a>
+    <a href="/concierge/login.html?next=/cutlist.html" style="margin-left:auto;font-weight:600;font-size:.8rem;color:#1f2f58;text-decoration:none;border:1px solid rgba(31,47,88,.3);border-radius:5px;padding:.35rem .8rem">Member login →</a>
   </div>
 
   <!-- ════ FIRST-RUN RIBBON (dismissible) ════ -->
@@ -973,9 +973,9 @@ body.has-price-bar { padding-bottom: 4.2rem; }
 
 </main>
 
-<script src="js/concierge.js?v=20261113b"></script>
-<script src="js/my-files.js?v=20261123b"></script>
-<script src="js/tool-bar.js?v=20261124b"></script>
+<script src="/js/concierge.js?v=20261113b"></script>
+<script src="/js/my-files.js?v=20261123b"></script>
+<script src="/js/tool-bar.js?v=20261124b"></script>
 <script>
 /* Inside Carpentry Concierge the way "home" is the Concierge, not the Neewoody site (owner 2026-11-17):
    members go to their member area, everyone else to the Concierge front page. Only the NW logo leads to neewoodygh.com. */
@@ -984,12 +984,12 @@ body.has-price-bar { padding-bottom: 4.2rem; }
   if (m) document.querySelectorAll('[data-cc-tools]').forEach(function(a){ a.href = '/concierge/directory.html#tools'; a.textContent = 'Member tools'; });
 })();
 </script>
-<script src="js/tool-settings.js?v=20261124"></script>
+<script src="/js/tool-settings.js?v=20261124"></script>
 <script>document.getElementById('footer-year').textContent = new Date().getFullYear();</script>
 
-<script src="js/smart/price.js?v=20261221"></script>
-<script src="js/pricing-handoff.js?v=20261123"></script>
-<script src="js/cutlist-3d.js?v=20261221"></script>
+<script src="/js/smart/price.js?v=20261221"></script>
+<script src="/js/pricing-handoff.js?v=20261123"></script>
+<script src="/js/cutlist-3d.js?v=20261221"></script>
 <script>
 // ══════════════════════════════════════════════════════
 //  STATE
@@ -1960,7 +1960,7 @@ function generate(){
   '</div>';
 
   // Brand footer with logo
-  var bf='<div class="brand-footer"><img src="images/logo.png" class="bf-logo" alt="Neewoody logo" onerror="this.style.display=\'none\'"><div class="bf-info"><div class="bf-name">Neewoody Custom Woodwork</div><div class="bf-details">Accra, Ghana &nbsp;·&nbsp; <a href="tel:+233244633464">+233 24 463 3464</a> &nbsp;·&nbsp; <a href="https://instagram.com/neewoodygh">@neewoodygh</a> &nbsp;·&nbsp; neewoodygh.com</div></div></div>';
+  var bf='<div class="brand-footer"><img src="/images/logo.png" class="bf-logo" alt="Neewoody logo" onerror="this.style.display=\'none\'"><div class="bf-info"><div class="bf-name">Neewoody Custom Woodwork</div><div class="bf-details">Accra, Ghana &nbsp;·&nbsp; <a href="tel:+233244633464">+233 24 463 3464</a> &nbsp;·&nbsp; <a href="https://instagram.com/neewoodygh">@neewoodygh</a> &nbsp;·&nbsp; neewoodygh.com</div></div></div>';
 
   ebLastParts=r.parts;
   var ebSheet=buildEbSheet(r.parts);

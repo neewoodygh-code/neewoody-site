@@ -46,7 +46,7 @@ await check('Latest main commit deployed', async () => {
 // 2. Key pages answer 200.
 const pages = ['/', '/wardrobes', '/kitchens', '/beds', '/dining-living', '/tv-units', '/shelving', '/solid-wood',
   '/portfolio', '/contact', '/hire', '/projects/sage-centre', '/concierge/', '/concierge/login', '/tools',
-  '/cutlist', '/cut-sheet', '/catalogue', '/sitemap.xml', '/robots.txt'];
+  '/smart-generator', '/cut-sheet', '/catalogue', '/sitemap.xml', '/robots.txt'];
 await Promise.all(pages.map((p) => check(`Page ${p}`, async () => {
   const r = await head(SITE + p);
   r.status === 200 ? ok(`Page ${p}`, '200') : bad(`Page ${p}`, `status ${r.status}`);

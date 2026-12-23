@@ -4,11 +4,10 @@
 // tone: 'light' (bone page) or 'dark' (navy page); compact: fewer tools and smaller text.
 const { tone = 'light', compact = false, heading = 'Free tools, no account needed', lede = '' } = Astro.props;
 const ALL = [
-  { href: '/cutlist', title: 'Wardrobe cut list', text: 'Every board, edge and screw for a wardrobe, with the materials price adding up as you build.', icon: 'cut' },
+  { href: '/smart-generator', title: 'Smart Generator', text: 'Wardrobes, walk-ins, kitchens and furniture in 3D, with every part, the boards and the materials price. Still being built.', icon: 'cut' },
   { href: '/cut-sheet', title: 'Cut sheet', text: 'Type in any parts. Get the machine-shop sheet, edge banding and how many boards to buy.', icon: 'sheet' },
   { href: '/wardrobe-planner', title: 'Wardrobe planner', text: 'Design a wardrobe in 3D and see what the materials cost. Made for clients.', icon: 'cube' },
   { href: '/wardrobe-estimator', title: 'Price estimator', text: 'A price range for a wardrobe made and fitted by Neewoody.', icon: 'tag' },
-  { href: '/smart-generator', title: 'Smart Generator', text: 'Experimental. Describe a wardrobe or a kitchen and get it in 3D with its cut list.', icon: 'spark' },
 ];
 const tools = compact ? ALL.slice(0, 3) : ALL;
 const ICON = {

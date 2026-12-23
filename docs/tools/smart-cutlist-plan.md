@@ -307,3 +307,18 @@ Bed side: single below 350, doubled above; the doubling's bottom edge sits on th
 **Middle, 655 wide** (owner's method): backer 350 × 1870 on each platform's inner face (2; also the platforms' back), a support 232 × 1870 screwed to each backer (2), a 100 grid sitting on the supports (long rails 100 × 1870 ×2, cross rails 100 × 619 ×7 at about 300 centres), top 655 × 1870 ×1 flush at 350. 232 + 100 + 18 = 350.
 
 **Footboard, 96 deep, curved ends, outside radius 96** (radius = footboard depth, so the bed sides stay straight and meet the curve where it ends; inside radius 60 clears the mattress corner by about 5 to 6): core plates 60 × 1855 ×2 (bottom on the floor, top = deck at 350; both foot-side corners rounded R60), studs 60 × 314 ×7 (one where each curve starts, about 290 centres), quarter-circle formers R60 ×4; inner skin 450 × ~1980 (cut 2010), outer skin 450 × ~2037 (cut 2070), both trimmed on the job at the platform end line. Kerfs on the inside of each layer, 2 mm skin: largest spacing = radius × blade ÷ depth (about 20 outer, 16 inner with a 3.2 blade 15.5 deep); cut at 10 and 8 so the face stays smooth. Melamine stretches about 1% at R96: test bend first. Fill the top of the kerfs before banding the 36 mm top edge. The footboard travels as its own unit and is screwed through the platform ends from inside the end drawer bays.
+
+
+## 10. Wardrobes and walk-ins (built 2026-12-23)
+
+Owner: "remove wardrobe cutlist altogether and focus on smart generator... ability to build more than a single standing wardrobe. Like with kitchens, ability to select orientation at the start. Built in, standalone, L, U, L with Island (Showcase Island) as well as ability to add dresser integrations."
+
+**Engine `js/smart/walkin.js`.** A design is `{ setup, runs[{ wall, at, d, endL, endR, blocks }], island, bandOver }`. Blocks: `ward` (1+ carcasses, sections with fronts and spaces), `corner` (blind corner: the hidden part sits behind the next run, closed with a blind panel, door on the open part, minimum opening 500), `dresser` (chest of drawers or dressing table, counter, mirror backing, cabinet above bridging the wardrobes), `filler`, `gap`. Each block is built by `SmartEngine.build` where it can be, then placed and turned onto its wall; clashes are checked over the whole room. The island has drawers in front, a glass or board top, and shelves, drawers or nothing at the back. Walkways under 900 are warnings, never moved automatically. Runs are planned again from Setup until they are edited by hand.
+
+**Page.** State `WS` in `nwd-smart-wardrobe`; tabs Setup, Design, 3D view, Cut list, Settings. Designs saved before this date (`{w,h,d,units,secs}`) open as one standalone wardrobe with the same parts (`wFromOld`). Saves carry their construction settings (`cons`).
+
+**The old cutlist.** `/cutlist` and `/cutlist.html` redirect to `/smart-generator?m=wardrobe`; the query keeps an old `#cutlist=<id>` working. `SmartWalkin.fromCutlist` converts a saved `{S, ebState}` including hand-set edge banding and grain (`bandOver`). Old lists show in the Files panel as "From the old Cutlist": open, download and delete work; rename, copy and move ask for a Save to My files first. The homeowners' planner hands over to this page (`nwd-planner-handoff`).
+
+**Price.** `price.js` counts screws for the new rails, blind panels, counters, mirror backing and fillers. Glass tops and mirrors are listed to buy with no price.
+
+**Tests.** `scripts/test-walkin.mjs` (941 checks: every layout, front, corner, dresser and island option, no clashes), `scripts/test-walkin-page.mjs` (the page in a browser, about 20 s), `scripts/test-smart-engine.mjs` (still matches the archived cutlist part for part).

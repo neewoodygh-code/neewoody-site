@@ -797,7 +797,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 </div>
 
 <script src="js/concierge.js?v=20261113b"></script>
-<script src="js/tool-bar.js?v=20261124b"></script>
+<script src="js/tool-bar.js?v=20261223"></script>
 <script src="js/my-files.js?v=20261123b"></script>
 <script>
 /* Inside Carpentry Concierge the way "home" is the Concierge, not the Neewoody site (owner 2026-11-17):
@@ -2206,7 +2206,7 @@ function takeSmartHandoff(){
   if(hasContent() && !confirm('Start a new cut list with the '+h.parts.length+' parts from the Smart Generator?\n\nYour current list stays in its project.')) return;
   if(hasContent()) newList();
   parts=[]; ebState={}; seq=1; curListId=null;
-  h.parts.forEach(function(p){ var id=uid(); parts.push({id:id,name:String(p.name||''),L:+p.L||0,W:+p.W||0,qty:Math.max(1,+p.qty||1),code:String(p.code||'').slice(0,40)}); var e=p.eb||{}, v=function(x){ return x===2?2:(x?1:0); }; ebState[id]={t:v(e.t),r:v(e.r),b:v(e.b),l:v(e.l),gflip:false}; });
+  h.parts.forEach(function(p){ var id=uid(); parts.push({id:id,name:String(p.name||''),L:+p.L||0,W:+p.W||0,qty:Math.max(1,+p.qty||1),code:String(p.code||'').slice(0,40)}); var e=p.eb||{}, v=function(x){ return x===2?2:(x?1:0); }; ebState[id]={t:v(e.t),r:v(e.r),b:v(e.b),l:v(e.l),gflip:!!e.gflip}; });
   U.listName=String(h.name||'Smart Generator'); U.entryMode='list';
   if(+h.thick>0) U.thick=+h.thick;
   fillSettings(); renderParts(); renderAll(); save(); renderListChips();

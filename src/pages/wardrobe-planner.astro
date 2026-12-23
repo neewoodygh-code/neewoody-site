@@ -1,6 +1,6 @@
 ---
 // Wardrobe planner for homeowners (public, free; owner 2026-11-20: "homeowners should have their version").
-// The homeowner side of the carpenters' cutlist: choose the size and what goes behind each door, see it in 3D,
+// The homeowner side of the Smart Generator: choose the size and what goes behind each door, see it in 3D,
 // send it to Neewoody on WhatsApp. No cut list, no construction settings. Built on the Smart Generator engine
 // (js/smart/engine.js) and the shared 3D viewer (js/cutlist-3d.js), both plain scripts loaded as-is.
 import Base from '../layouts/Base.astro';
@@ -68,7 +68,7 @@ import { WA } from '../data.js';
               <b id="wp-diy">GH₵ —</b>
               <small id="wp-diy-note"></small>
               <details><summary>What's in it</summary><table class="wp-lines" id="wp-lines"></table><p class="wp-unp" id="wp-unp"></p></details>
-              <a class="ulink" id="wp-cl" href="/cutlist">Get the full cut list for this design</a>
+              <a class="ulink" id="wp-cl" href="/smart-generator?m=wardrobe">Get the full cut list for this design</a>
             </div>
           </div>
           <div class="wp-acts">
@@ -115,8 +115,8 @@ import { WA } from '../data.js';
   </style>
 
   <script is:inline src="/js/smart/engine.js?v=20261221b"></script>
-  <script is:inline src="/js/smart/price.js?v=20261221"></script>
-  <script is:inline src="/js/cutlist-3d.js?v=20261221"></script>
+  <script is:inline src="/js/smart/price.js?v=20261223"></script>
+  <script is:inline src="/js/cutlist-3d.js?v=20261223"></script>
   <script is:inline define:vars={{ WA }}>
   (function () {
     var $ = function (id) { return document.getElementById(id); };
@@ -156,7 +156,7 @@ import { WA } from '../data.js';
 
     function num(id) { return parseFloat($(id).value); }
     var timer, lastSpec = null;
-    // hand this design to the full cutlist (it reads nwd-planner-handoff once on load and opens the cut list)
+    // hand this design to the Smart Generator (it reads nwd-planner-handoff once on load and opens the cut list)
     $('wp-cl').addEventListener('click', function () {
       if (!lastSpec) return;
       try {

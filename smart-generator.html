@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Smart Generator (experimental) | Carpentry Concierge</title>
-<meta name="description" content="Experimental: describe a wardrobe, see it in 3D and get its cut list. Under construction; check every size before cutting." />
-<meta name="robots" content="noindex" />
+<title>Smart Generator: Wardrobe, Walk-in & Kitchen Cut Lists | Carpentry Concierge</title>
+<meta name="description" content="Free cut list generator for wardrobes, walk-ins, kitchens and furniture. Pick a layout, enter your sizes, see it in 3D and get every part, the boards and the materials price." />
+<link rel="canonical" href="https://neewoodygh.com/smart-generator" />
 <link rel="icon" href="/images/favicon.ico" />
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZP77WR6BNH"></script>
 <script>
@@ -154,6 +154,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 .mode { display: inline-flex; margin-top: 1.1rem; border: 1px solid var(--hair); border-radius: 8px; overflow: hidden; background: #fff; }
 .mode button { font: 500 var(--t-small) var(--sans); padding: .55rem 1.2rem; border: 0; background: none; color: var(--espresso); cursor: pointer; }
 .mode button + button { border-left: 1px solid var(--hair); }
+@media (max-width: 560px) { .mode { display: grid; grid-template-columns: repeat(3, auto); } .mode button { padding: .55rem .5rem; } .mode button:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--hair); } .mode button:nth-child(2) { border-left: 0; } }
 .mode button[aria-pressed="true"] { background: var(--navy); color: var(--on-dark, #fff); }
 .run { border-top: 1px solid var(--hair); padding-top: .9rem; margin-top: .9rem; }
 .run-head { display: flex; gap: .5rem; align-items: center; margin-bottom: .6rem; }
@@ -176,6 +177,20 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 #hw ul { font-size: var(--t-small); margin-left: 1.1rem; }
 #hw li + li { margin-top: .15rem; }
 .print-only { display: none; }
+#p-wsetup [hidden], #p-design [hidden], #wPrice[hidden] { display: none !important; }
+.ku-open { font: 400 var(--t-small) var(--sans); color: var(--espresso); background: none; border: 0; padding: .35rem 0; text-align: left; cursor: pointer; min-width: 0; flex: 1; }
+.ku-open span { color: var(--stone); margin-left: .35rem; }
+.ku .sec { border-top-color: rgba(23,19,15,.15); }
+.zb { display: flex; gap: .2rem; justify-content: flex-end; min-width: 2rem; }
+.wprice { display: flex; flex-wrap: wrap; gap: .1rem .8rem; justify-content: space-between; align-items: baseline; margin-top: .8rem; padding: .6rem .7rem; border-radius: 6px; background: var(--bone); font-size: var(--t-small); }
+.wprice[hidden] { display: none; }
+.wprice small { color: var(--stone); font-size: .8rem; flex-basis: 100%; }
+#pPic { width: 100%; max-height: 95mm; object-fit: contain; }
+.lock-note { display: none; }
+.follow { margin: auto; border: 0; border-radius: 10px; padding: 1.4rem 1.5rem; max-width: min(26rem, calc(100vw - 2rem)); background: #fff; color: var(--espresso); }
+.follow::backdrop { background: rgba(23,19,15,.45); }
+.follow h2 { font-size: var(--t-body); font-weight: 600; margin-bottom: .5rem; }
+.follow p { font-size: var(--t-small); color: var(--stone); }
 /* Assembly pack (2026-11-29): printed on its own; everything else is hidden while it prints */
 .pack { display: none; }
 @media print {
@@ -200,6 +215,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
   .pk-t th { text-align: left; font-size: 8pt; color: #554d43; font-weight: 600; border-bottom: 1px solid #17130f; padding: 1mm 1.5mm; }
   .pk-t td { border-bottom: 1px solid #d9d0c2; padding: .8mm 1.5mm; vertical-align: top; font-size: 8.6pt; }
   .pk-t tr { break-inside: avoid; }
+  .pk-t tr:has(> [colspan]) { break-after: avoid; }
   .pk-t .n { text-align: right; white-space: nowrap; }
   .pk-t .nw { white-space: nowrap; }
   .pk-st td { padding-top: 1mm; padding-bottom: 1mm; font-weight: 700; background: #f1ece3; border-bottom: 1px solid #17130f; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -229,6 +245,8 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
   table.cl td.note { font-size: 10px; }
   .warns { font-size: 11px; padding: 4px 8px; }
   table.cl tr { break-inside: avoid; }
+  body.print-locked > *:not(.lock-note) { display: none !important; }
+  body.print-locked .lock-note { display: block; padding: 40px 20px; font: 16px/1.5 system-ui, sans-serif; text-align: center; }
 }
 </style>
 </head>
@@ -262,9 +280,9 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
     <span aria-current="page">Smart Generator</span>
   </nav>
   <h1>Smart Generator <span style="font-weight:400;color:var(--stone)">(experimental)</span></h1>
-  <p class="lede">Describe a wardrobe, a kitchen or a laundry, or build any piece of furniture from boxes, grids, decks and panels. Every part is placed in 3D first and the cut list is read off the model, so the two always agree and parts that run into each other are flagged.</p>
+  <p class="lede">Design a wardrobe, a walk-in, a kitchen or a laundry, or build any piece of furniture from boxes, grids, decks and panels. Every part is placed in 3D first and the cut list is read off the model, so the two always agree and parts that run into each other are flagged.</p>
   <div class="mode no-print" role="group" aria-label="What are you making?">
-    <button type="button" data-mode="wardrobe" aria-pressed="true">Wardrobe</button>
+    <button type="button" data-mode="wardrobe" aria-pressed="true">Wardrobes and walk-ins</button>
     <button type="button" data-mode="kitchen" aria-pressed="false">Kitchen</button>
     <button type="button" data-mode="laundry" aria-pressed="false">Laundry</button>
     <button type="button" data-mode="furniture" aria-pressed="false">Furniture</button>
@@ -273,6 +291,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
   <div class="print-only">
     <div class="pnote"><b>EXPERIMENTAL: check every size before cutting.</b> Made with the Carpentry Concierge Smart Generator, which is under construction. Neewoody Custom Woodwork and Carpentry Concierge accept no responsibility for material cut or work done from these figures.</div>
     <div id="pSpec" style="font-size:12px;margin-bottom:8px"></div>
+    <img id="pPic" alt="" hidden>
   </div>
 
   <div class="tabs no-print" role="tablist" aria-label="Steps" id="tabs"></div>
@@ -363,31 +382,82 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
         </div>
       </section>
 
-      <!-- WARDROBE: Design -->
+      <!-- WARDROBE: 1 Setup (2026-12-23, owner: "like with kitchens, ability to select orientation at the start") -->
+      <section class="pane" id="p-wsetup" role="tabpanel" aria-labelledby="t-wsetup" data-mode="wardrobe" hidden>
+        <div class="setup">
+          <div class="setup-form">
+            <div class="card">
+              <h2>1. Layout</h2>
+              <div class="lays" role="group" aria-label="Wardrobe layout"><button type="button" class="lay" data-wlay="builtin" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 40V8h44v32"/><rect x="6" y="9" width="44" height="9"/></svg><span>Built-in, wall to wall</span></button><button type="button" class="lay" data-wlay="alone" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M3 8h50"/><rect x="13" y="9" width="30" height="9"/></svg><span>Standalone</span></button><button type="button" class="lay" data-wlay="Lleft" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 8h44M6 8v40"/><rect x="6" y="9" width="44" height="9"/><rect x="7" y="18" width="9" height="30"/></svg><span>L-shaped, corner on the left</span></button><button type="button" class="lay" data-wlay="Lright" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 8h44M50 8v40"/><rect x="6" y="9" width="44" height="9"/><rect x="40" y="18" width="9" height="30"/></svg><span>L-shaped, corner on the right</span></button><button type="button" class="lay" data-wlay="Lisl" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 8h44M6 8v40"/><rect x="6" y="9" width="44" height="9"/><rect x="7" y="18" width="9" height="30"/><rect x="26" y="29" width="17" height="11"/></svg><span>L-shaped with a showcase island</span></button><button type="button" class="lay" data-wlay="U" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 48V8h44v40"/><rect x="6" y="9" width="44" height="9"/><rect x="7" y="18" width="9" height="30"/><rect x="40" y="18" width="9" height="30"/></svg><span>U-shaped</span></button><button type="button" class="lay" data-wlay="sides" aria-pressed="false"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 8v40M50 8v40"/><rect x="7" y="8" width="9" height="40"/><rect x="40" y="8" width="9" height="40"/></svg><span>Two facing sides</span></button></div>
+              <div class="f" id="ws-sideRow" style="max-width:16rem;margin-top:.8rem" hidden><label for="ws-side">Side run on the</label><select id="ws-side"><option value="Lleft">Left wall</option><option value="Lright">Right wall</option></select></div>
+              <label class="tick" id="ws-islRow" hidden><input type="checkbox" id="ws-isl"> Showcase island in the middle</label>
+              <div id="ws-islBox" style="margin-top:.7rem" hidden></div>
+            </div>
+            <div class="card">
+              <h2>2. Sizes</h2>
+              <div class="f" style="max-width:11rem"><label for="ws-unit">Enter these sizes in</label><select id="ws-unit"><option value="mm">Millimetres</option><option value="cm">Centimetres</option></select></div>
+              <div class="row3" style="margin-top:.7rem">
+                <div class="f"><label for="ws-back">Back wall (mm)</label><input id="ws-back" type="number" inputmode="decimal"></div>
+                <div class="f" hidden><label for="ws-left">Left wall (mm)</label><input id="ws-left" type="number" inputmode="decimal"></div>
+                <div class="f" hidden><label for="ws-right">Right wall (mm)</label><input id="ws-right" type="number" inputmode="decimal"></div>
+              </div>
+              <p class="hint" id="ws-wallnote"></p>
+              <div class="row3" style="margin-top:.7rem">
+                <div class="f"><label for="ws-h">Height (mm)</label><input id="ws-h" type="number" inputmode="decimal"></div>
+                <div class="f"><label for="ws-d">Depth (mm)</label><input id="ws-d" type="number" inputmode="decimal"></div>
+                <div class="f"><label for="ws-ceil">Goes up to</label><select id="ws-ceil"><option value="0">Its own height</option><option value="1">The ceiling, with a filler</option></select></div>
+              </div>
+              <label class="tick" id="ws-endsRow" hidden><input type="checkbox" id="ws-ends"> End panels on both sides</label>
+            </div>
+            <div class="card">
+              <h2>3. Fronts and corners</h2>
+              <div class="row2">
+                <div class="f"><label for="ws-fronts">Fronts</label><select id="ws-fronts"><option value="hinged">Hinged doors</option><option value="sliding">Sliding doors</option><option value="open">Open, no doors</option></select></div>
+                <div class="f" id="ws-cornerRow"><label for="ws-corner">Corners</label><select id="ws-corner"><option value="use">Use the corner (blind corner unit)</option><option value="close">Close the corner off</option></select></div>
+              </div>
+            </div>
+            <div class="card">
+              <h2>4. Dresser</h2>
+              <label class="tick" style="margin-top:0"><input type="checkbox" id="ws-dr"> Build a dresser into the run</label>
+              <div id="ws-drBox" hidden>
+                <div class="row3" style="margin-top:.7rem">
+                  <div class="f"><label for="ws-drs">Type</label><select id="ws-drs"><option value="drawers">Chest of drawers</option><option value="vanity">Dressing table</option></select></div>
+                  <div class="f"><label for="ws-drw">Width (mm)</label><input id="ws-drw" type="number" inputmode="numeric"></div>
+                  <div class="f"><label for="ws-drwall">On the</label><select id="ws-drwall"></select></div>
+                </div>
+                <label class="tick"><input type="checkbox" id="ws-drm"> Mirror behind it</label>
+                <label class="tick"><input type="checkbox" id="ws-drb"> Cabinet above, joining the wardrobes on both sides</label>
+              </div>
+            </div>
+          </div>
+          <div class="setup-side">
+            <div class="card plan-card">
+              <h2>Plan</h2>
+              <div class="plan" id="wPlanBig"></div>
+              <p class="wprice" hidden></p>
+              <div class="su-go">
+                <p class="su-status" id="ws-status" role="status"></p>
+                <button type="button" class="ui-btn" id="ws-next">Next: the design</button>
+                <button type="button" class="ui-btn ghost" id="ws-rebuild" hidden>Plan the units again from this setup</button>
+                <button type="button" class="ui-btn ghost" id="ws-new">Start a new wardrobe</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WARDROBE: 2 Design -->
       <section class="pane" id="p-design" role="tabpanel" aria-labelledby="t-design" data-mode="wardrobe" hidden>
         <div class="work">
           <div class="work-main">
             <div class="card">
-        <h2>Size</h2>
-        <div class="row3">
-          <div class="f"><label for="w">Width (mm)</label><input id="w" type="number" inputmode="numeric" value="2400"></div>
-          <div class="f"><label for="h">Height (mm)</label><input id="h" type="number" inputmode="numeric" value="2100"></div>
-          <div class="f"><label for="d">Depth (mm)</label><input id="d" type="number" inputmode="numeric" value="580"></div>
-        </div>
-        <div class="row2">
-          <div class="f"><label for="units">Carcasses</label><select id="units"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
-          <div class="f"><label for="nsec">Sections</label><select id="nsec"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
-        </div>
-        <p class="hint">Sections are shared out across the carcasses from left to right. Inside one carcass, sections are split by dividers.</p>
-      </div>
-
-      <div class="card">
-        <h2>Sections, left to right</h2>
-        <p class="hint" style="margin-top:0">Spaces are listed top to bottom. The top space takes whatever height is left.</p>
-        <div id="secs"></div>
-      </div>
+              <div class="runpills" role="group" aria-label="Choose a run" id="wPills"></div>
+              <div id="wRuns"></div>
+              <details class="how"><summary>How it works</summary><p class="hint">A run is the line of units along one wall. Tap a unit to change it. A wardrobe unit is one or more carcasses with sections split by dividers; the spaces in a section are listed top to bottom and the top one takes the height that is left. A corner unit carries on behind the run on the next wall: the hidden part is closed with a blind panel and the door goes on the open part. A dresser is a chest of drawers or a dressing table under a counter, with a mirror and a cabinet above it if you want them. Fit to the wall gives the spare millimetres to the open unit, or to the last wardrobe.</p></details>
+            </div>
           </div>
           <div class="work-side">
+            <div class="card plan-card"><h2>Plan</h2><div class="plan" id="wPlanSmall"></div><p class="hint">Tap a unit to open it.</p><p class="wprice" hidden></p></div>
             <div class="slot3d" data-size="small"></div>
             <div class="warnbox"></div>
           </div>
@@ -441,6 +511,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
           <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Cut list table"><table class="cl" id="cl"></table></div>
           <div id="hw"></div>
         </div>
+        <div class="card no-print" id="wPrice" hidden></div>
       </section>
 
       <!-- Settings -->
@@ -526,7 +597,42 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
             <div class="f"><label for="c-tks">Toe kick set back</label><input id="c-tks" type="number" value="60"></div>
           </div>
           <div class="f" style="margin-top:.7rem"><label for="c-sub">Subframe</label><select id="c-sub"><option value="built">Built in: sides to the floor, gridwork between them</option><option value="separate">Separate plinth under box carcasses</option></select></div>
-          <p class="hint">Saved with the design when you save it to My files or download it. Sizes in mm. Set back 0 = toe kick flush with the front.</p>
+          <div class="row3" style="margin-top:.7rem">
+            <div class="f"><label for="c-tkth">Toe kick board</label><input id="c-tkth" type="number"></div>
+            <div class="f"><label for="c-tkgap">Toe kick lower by</label><input id="c-tkgap" type="number"></div>
+            <div class="f"><label for="c-mid">Cross rails per carcass</label><input id="c-mid" type="number" min="0" placeholder="automatic"></div>
+          </div>
+          <div class="row3" style="margin-top:.7rem">
+            <div class="f"><label for="c-topg">Door gap at the top</label><input id="c-topg" type="number"></div>
+            <div class="f"><label for="c-botg">Door gap at the bottom</label><input id="c-botg" type="number"></div>
+            <div class="f"><label for="c-doorth">Door thickness</label><input id="c-doorth" type="number"></div>
+          </div>
+          <div class="row3" style="margin-top:.7rem">
+            <div class="f"><label for="c-clear">Fixed gap beside shelves</label><input id="c-clear" type="number"></div>
+            <div class="f"><label for="c-chset">Drawers behind doors: set back</label><input id="c-chset" type="number"></div>
+            <div class="f"><label for="c-chgap">Filler each side of them</label><input id="c-chgap" type="number"></div>
+          </div>
+          <div class="row3" style="margin-top:.7rem">
+            <div class="f"><label for="c-chover">Face strip overlap</label><input id="c-chover" type="number"></div>
+            <div class="f"><label for="c-chfg">Gap between inner drawer fronts</label><input id="c-chfg" type="number"></div>
+            <span></span>
+          </div>
+          <div class="f" style="margin-top:.7rem"><label for="c-end">End panels</label><select id="c-end"><option value="flush">Flush with the doors</option><option value="extended">Extended: taller or deeper</option><option value="scribing">Scribing: wider, to trim to the wall</option></select></div>
+          <div class="row3" style="margin-top:.7rem">
+            <div class="f"><label for="c-eth">End panel thickness</label><input id="c-eth" type="number"></div>
+            <div class="f"><label for="c-exh">Extended: extra height</label><input id="c-exh" type="number"></div>
+            <div class="f"><label for="c-exd">Extended: extra depth</label><input id="c-exd" type="number"></div>
+          </div>
+          <div class="row3" style="margin-top:.7rem">
+            <div class="f"><label for="c-scr">Scribing: extra width</label><input id="c-scr" type="number"></div>
+            <div class="f"><label for="c-pel">Pelmet height (0 = none)</label><input id="c-pel" type="number"></div>
+            <span></span>
+          </div>
+          <div class="row2" style="margin-top:.7rem">
+            <div class="f"><label for="c-cboard">Board for the inside</label><input id="c-cboard" type="text" maxlength="40" placeholder="one board for all"></div>
+            <div class="f"><label for="c-fboard">Board for doors, fronts and panels</label><input id="c-fboard" type="text" maxlength="40" placeholder="one board for all"></div>
+          </div>
+          <p class="hint">Saved with the design when you save it to My files or download it. Sizes in mm. Set back 0 = toe kick flush with the front. Name the two boards (White and Walnut, say) and the Cut Sheet gets a page for each; leave them empty if the whole job is one board.</p>
           <button type="button" class="mini" id="c-reset" style="margin-top:.6rem">Reset to standard</button>
         </details>
       </div>
@@ -553,7 +659,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
     <input type="file" id="fUpIn" accept=".json,application/json" hidden>
     <span class="fcur" id="fCur" role="status"></span>
       </div>
-        <p class="hint">Edge banding comes on as standard (doors and fronts all round, the front edge of carcass parts and shelves). In the Cut Sheet, tap an edge to take off what this job doesn't need. The Cut Sheet also works out the boards. Price this job, the client 3D file and the SketchUp file are for members. Price this job opens a new quote in Job Pricing with the materials counted here. The Assembly pack prints for whoever puts it together (not the machine shop): a sorting sheet that tells you where each cut piece belongs, then for a kitchen a page per unit, for a wardrobe a page per build step, with pictures, the parts in order and the hardware.</p>
+        <p class="hint">Edge banding comes on as standard (doors and fronts all round, the front edge of carcass parts and shelves). In the Cut Sheet, tap an edge to take off what this job doesn't need. The Cut Sheet also works out the boards. Price this job, the client 3D file and the SketchUp file are for members. Price this job opens a new quote in Job Pricing with the materials counted here. The Assembly pack prints for whoever puts it together (not the machine shop): a sorting sheet that tells you where each cut piece belongs, then for a kitchen or a walk-in a page per unit, for a single wardrobe a page per build step, with pictures, the parts in order and the hardware.</p>
     </aside>
   </div>
   <div class="conbar no-print" role="group" aria-label="Use this design">
@@ -572,6 +678,10 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
   </script>
 </main>
 
+<div class="lock-note"><b>Follow @neewoodygh on Instagram or TikTok to print this cut list.</b><br>Open it again at neewoodygh.com/smart-generator, press Print the cut list, tap a follow button and come back.</div>
+<dialog class="follow" id="follow" aria-labelledby="folT"><h2 id="folT">Follow us to print</h2><p>The generator is free. Follow Neewoody on Instagram or TikTok, come back to this page, and printing unlocks on this device. Carpentry Concierge members can always print.</p>
+<div class="acts"><a class="ui-btn sm" href="https://www.instagram.com/neewoodygh" target="_blank" rel="noopener">Instagram</a><a class="ui-btn sm" href="https://www.tiktok.com/@neewoodygh" target="_blank" rel="noopener">TikTok</a><button type="button" class="ui-btn sm ghost" onclick="this.closest('dialog').close()">Not now</button></div></dialog>
+
 <footer class="app-foot">
   <a href="/tools" data-cc-tools>Free tools</a>
   <a href="/concierge/">Carpentry Concierge</a>
@@ -583,7 +693,7 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 
 <script src="js/concierge.js?v=20261113b"></script>
 <script src="js/my-files.js?v=20261123b"></script>
-<script src="js/tool-bar.js?v=20261124b"></script>
+<script src="js/tool-bar.js?v=20261223"></script>
 <script>
 (function(){ var m = window.Concierge && Concierge.tokenAlive && Concierge.tokenAlive();
   document.querySelectorAll('[data-cc-home]').forEach(function(a){ a.href = m ? '/concierge/profile.html' : '/concierge/'; });
@@ -592,10 +702,11 @@ table.cl tr.grp td { font-weight: 600; background: var(--bone); color: var(--wal
 document.getElementById('footer-year').textContent = new Date().getFullYear();
 </script>
 <script src="js/smart/engine.js?v=20261221b"></script>
+<script src="js/smart/walkin.js?v=20261223"></script>
 <script src="js/smart/furniture.js?v=20261221e"></script>
-<script src="js/smart/price.js?v=20261221"></script>
+<script src="js/smart/price.js?v=20261223"></script>
 <script src="js/pricing-handoff.js?v=20261123"></script>
-<script src="js/cutlist-3d.js?v=20261221"></script>
+<script src="js/cutlist-3d.js?v=20261223"></script>
 <script>
 (function () {
   'use strict';
@@ -603,10 +714,11 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   var PREFS = 'nwd-smart-prefs', ACK = 'nwd-smart-ack', HANDOFF = 'nwd-smart-handoff';
   var SH = SmartEngine.SHOP;
   var CONS = { 'c-thick': SH.thick, 'c-back': SH.backType, 'c-bthick': SH.backThick, 'c-groove': SH.groove, 'c-edge': SH.edgeClear,
-    'c-dgap': SH.doorGap, 'c-run': SH.runGap, 'c-tkh': SH.sub.h, 'c-tks': SH.sub.setback, 'c-sub': SH.sub.mode };
-  var DOORS = { none: { on: false, count: 1, type: 'hinged', bottom: 'full' }, h1: { on: true, count: 1, type: 'hinged', bottom: 'full' },
-    h2: { on: true, count: 2, type: 'hinged', bottom: 'full' }, sl: { on: true, count: 1, type: 'sliding', bottom: 'full' } };
-  var GROUPS = { carcass: 'Carcass', shelf: 'Shelves', door: 'Doors', drawer: 'Drawers', frame: 'Subframe', end: 'End panels', panel: 'End panels', pelmet: 'Pelmet' };
+    'c-dgap': SH.doorGap, 'c-run': SH.runGap, 'c-tkh': SH.sub.h, 'c-tks': SH.sub.setback, 'c-sub': SH.sub.mode,
+    'c-clear': SH.shelfClear, 'c-topg': SH.topGap, 'c-botg': SH.botGap, 'c-doorth': SH.doorThick, 'c-tkth': SH.sub.thick, 'c-tkgap': SH.sub.gap, 'c-mid': '',
+    'c-chset': SH.chest.set, 'c-chgap': SH.chest.gap, 'c-chover': SH.chest.over, 'c-chfg': SH.chest.fgap,
+    'c-end': SH.end.type, 'c-eth': SH.end.thick, 'c-exh': SH.end.extendH, 'c-exd': SH.end.extendD, 'c-scr': SH.end.scribe, 'c-pel': 0, 'c-cboard': '', 'c-fboard': '' };
+  var GROUPS = { carcass: 'Carcass', shelf: 'Shelves', door: 'Doors', drawer: 'Drawers', frame: 'Subframe', end: 'End panels', panel: 'Panels, tops and fillers', pelmet: 'Pelmet' };
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
@@ -615,58 +727,24 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function EB(p, shop) { return p.band || SmartEngine.edges(p, shop); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-  // sections: [{door:'h1', zones:[{type,h,n}]}] (zones top to bottom)
-  var secs = [
-    { door: 'h1', zones: [{ type: 'hanging', h: 1200, n: 0 }] },
-    { door: 'h1', zones: [{ type: 'shelves', h: 900, n: 4 }] },
-    { door: 'h2', zones: [{ type: 'shelves', h: 500, n: 2 }, { type: 'drawers', h: 400, n: 4 }] }
-  ];
-
-  function drawSecs() {
-    var html = '';
-    secs.forEach(function (s, si) {
-      html += '<div class="sec"><div class="sec-head"><b>Section ' + (si + 1) + '</b>' +
-        '<select data-s="' + si + '" data-k="door" aria-label="Section ' + (si + 1) + ' front">' +
-        [['none', 'No door'], ['h1', '1 hinged door'], ['h2', '2 hinged doors'], ['sl', 'Sliding door']].map(function (o) {
-          return '<option value="' + o[0] + '"' + (s.door === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
-        '</select></div><div class="zh"><span>Space</span><span>Height (mm)</span><span>How many</span><span></span></div>';
-      s.zones.forEach(function (z, zi) {
-        var top = zi === 0, lbl = 'Section ' + (si + 1) + ', space ' + (zi + 1);
-        html += '<div class="z"><select data-s="' + si + '" data-z="' + zi + '" data-k="type" aria-label="' + lbl + ' type">' +
-          [['shelves', 'Shelves'], ['hanging', 'Hanging'], ['drawers', 'Drawers']].map(function (o) {
-            return '<option value="' + o[0] + '"' + (z.type === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-          (top ? '<span class="rest">the rest</span>' : '<input type="number" inputmode="numeric" data-s="' + si + '" data-z="' + zi + '" data-k="h" value="' + z.h + '" aria-label="' + lbl + ' height">') +
-          (z.type === 'hanging' ? '<span class="rest">rail</span>' : '<input type="number" inputmode="numeric" min="0" data-s="' + si + '" data-z="' + zi + '" data-k="n" value="' + z.n + '" aria-label="' + lbl + (z.type === 'drawers' ? ' drawers' : ' shelves') + '">') +
-          (s.zones.length > 1 ? '<button type="button" class="mini x" data-del="' + si + ':' + zi + '" aria-label="Remove ' + lbl + '">&times;</button>' : '<span></span>') + '</div>';
-      });
-      if (s.zones.length < 4) html += '<button type="button" class="mini" data-add="' + si + '" style="margin-top:.5rem">Add a space below</button>';
-      html += '</div>';
-    });
-    $('secs').innerHTML = html;
+  var last = null, timer = null, mode = 'wardrobe';
+  /* ---------------- WARDROBES AND WALK-INS (2026-12-23; replaced the single-wardrobe form and the old cutlist.html) ----------------
+   * WS = the design: Setup answers (WS.setup) and the runs made from them (WS.runs). While the runs have not been
+   * changed by hand (WS.edited false) every Setup change rebuilds them. Parts come from js/smart/walkin.js. */
+  var WK = window.SmartWalkin, WKEY = 'nwd-smart-wardrobe', WS = null, wRun = 0, wOpen = -1;
+  function wBlank() {
+    return { v: 1, setup: { layout: '', unit: 'mm', walls: { back: '', left: '', right: '' }, h: 2400, d: 580, ceil: false, fronts: 'hinged', corner: 'use', ends: true,
+      dresser: { on: false, wall: 'back', w: 1000, style: 'drawers', mirror: true, bridge: true },
+      island: { on: false, w: 1200, d: 760, h: 900, top: 'glass', back: 'shelves', cols: 2, n: 3, nb: 2, x: '', z: '', turn: false } }, runs: [], edited: false, hd: 60, bandOver: null };
   }
-  $('secs').addEventListener('change', onSec);
-  $('secs').addEventListener('input', function (e) { if (e.target.tagName === 'INPUT') onSec(e); });
-  function onSec(e) {
-    var t = e.target, si = +t.dataset.s, k = t.dataset.k; if (isNaN(si) || !k) return;
-    if (k === 'door') secs[si].door = t.value;
-    else {
-      var z = secs[si].zones[+t.dataset.z];
-      if (k === 'type') { z.type = t.value; if (z.type === 'drawers' && !z.n) z.n = 3; if (z.type === 'shelves' && !z.n) z.n = 2; drawSecs(); }
-      else z[k] = Math.max(0, parseFloat(t.value) || 0);
-    }
-    run();
+  function wFix(o) {   // fill in what an older or shorter design leaves out
+    var b = wBlank(), s = Object.assign(b.setup, o.setup || {});
+    s.dresser = Object.assign(wBlank().setup.dresser, s.dresser); s.island = Object.assign(wBlank().setup.island, s.island); s.walls = Object.assign({ back: '', left: '', right: '' }, s.walls);
+    return { v: 1, setup: s, runs: o.runs || [], edited: !!o.edited, hd: o.hd == null ? 60 : o.hd, bandOver: o.bandOver || null };
   }
-  $('secs').addEventListener('click', function (e) {
-    var t = e.target;
-    if (t.dataset.add) { secs[+t.dataset.add].zones.push({ type: 'drawers', h: 400, n: 3 }); drawSecs(); run(); }
-    else if (t.dataset.del) { var p = t.dataset.del.split(':'); secs[+p[0]].zones.splice(+p[1], 1); drawSecs(); run(); }
-  });
-  $('nsec').addEventListener('change', function () {
-    var n = +this.value;
-    while (secs.length < n) secs.push({ door: 'h1', zones: [{ type: 'shelves', h: 900, n: 3 }] });
-    secs.length = n; drawSecs(); run();
-  });
-  ['w', 'h', 'd', 'units'].forEach(function (id) { $(id).addEventListener('input', run); $(id).addEventListener('change', run); });
+  function wSave() { put(WKEY, JSON.stringify(WS)); }
+  function wRoom() { var l = WK.LAYOUTS[WS.setup.layout]; return !!(l && l.room); }
+  function wIsland() { return wRoom() && WS.setup.island.on ? WS.setup.island : null; }
 
   // construction settings: the working copy is on this device; they go into every saved or downloaded design (curCons)
   function loadCons() {
@@ -677,49 +755,375 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function saveCons() { put(PREFS, JSON.stringify(curCons())); }
   Object.keys(CONS).forEach(function (id) { $(id).addEventListener('change', function () { saveCons(); run(); }); $(id).addEventListener('input', run); });
   $('c-reset').onclick = function () { Object.keys(CONS).forEach(function (id) { $(id).value = CONS[id]; }); saveCons(); run(); };
-
-  function spec() {
-    var tks = num('c-tks', SH.sub.setback);
-    return {
-      w: num('w', 2400), h: num('h', 2100), d: num('d', 580), units: +$('units').value,
-      sections: secs.map(function (s) {
-        return { door: Object.assign({}, DOORS[s.door]), zones: s.zones.map(function (z) {
-          return { type: z.type, h: z.h, shelves: z.type === 'shelves' ? z.n : 0, drawers: z.type === 'drawers' ? z.n : 0 }; }) };
-      }),
-      shop: { thick: num('c-thick', SH.thick), backType: $('c-back').value, backThick: num('c-bthick', SH.backThick), groove: num('c-groove', SH.groove),
-        edgeClear: num('c-edge', SH.edgeClear), doorGap: num('c-dgap', SH.doorGap), runGap: num('c-run', SH.runGap),
-        sub: { mode: $('c-sub').value, h: num('c-tkh', SH.sub.h), style: tks > 0 ? 'setback' : 'flush', setback: tks } }
-    };
+  function wShop() {
+    var tks = num('c-tks', SH.sub.setback), pel = num('c-pel', 0), mid = parseInt($('c-mid').value, 10);
+    return { thick: num('c-thick', SH.thick), backType: $('c-back').value, backThick: num('c-bthick', SH.backThick), groove: num('c-groove', SH.groove),
+      shelfClear: num('c-clear', SH.shelfClear), edgeClear: num('c-edge', SH.edgeClear), doorGap: num('c-dgap', SH.doorGap), topGap: num('c-topg', SH.topGap), botGap: num('c-botg', SH.botGap),
+      doorThick: num('c-doorth', SH.doorThick), runGap: num('c-run', SH.runGap),
+      chest: { set: num('c-chset', SH.chest.set), gap: num('c-chgap', SH.chest.gap), over: num('c-chover', SH.chest.over), fgap: num('c-chfg', SH.chest.fgap) },
+      sub: { mode: $('c-sub').value, h: num('c-tkh', SH.sub.h), style: tks > 0 ? 'setback' : 'flush', setback: tks, thick: num('c-tkth', SH.sub.thick), gap: num('c-tkgap', SH.sub.gap), midRails: mid > 0 ? mid : 'auto' },
+      end: { type: $('c-end').value, thick: num('c-eth', SH.end.thick), extendH: num('c-exh', SH.end.extendH), extendD: num('c-exd', SH.end.extendD), scribe: num('c-scr', SH.end.scribe) },
+      pelmet: { on: pel > 0, h: pel > 0 ? pel : SH.pelmet.h } };
   }
-  function check(sp) {
-    var bad = [];
-    if (!(sp.w >= 300 && sp.w <= 8000)) bad.push('Width should be between 300 and 8000 mm.');
-    if (!(sp.h >= 300 && sp.h <= 3200)) bad.push('Height should be between 300 and 3200 mm.');
-    if (!(sp.d >= 250 && sp.d <= 1000)) bad.push('Depth should be between 250 and 1000 mm.');
-    if (sp.units > sp.sections.length) bad.push('There are more carcasses than sections. Use fewer carcasses or more sections.');
-    var opening = (sp.w / sp.units) / Math.ceil(sp.sections.length / sp.units);
-    if (opening < 200) bad.push('Sections come out under 200 mm wide. Use fewer sections or a wider wardrobe.');
+  function wSpec() {
+    var su = WS.setup, only = null, n = 0;
+    WS.runs.forEach(function (r) { r.blocks.forEach(function (b) { if (b.kind !== 'filler' && b.kind !== 'gap') { n++; only = b; } }); });
+    var H = WK.heightOf(su), sp = { layout: su.layout, h: H, d: +su.d || 580, ceil: su.ceil ? WK.STD.ceilGap : 0, room: { w: +su.walls.back || 0, left: +su.walls.left || 0, right: +su.walls.right || 0 },
+      runs: WS.runs, island: wIsland(), shop: wShop(), bandOver: WS.bandOver };
+    sp.w = n === 1 && only.kind === 'ward' ? +only.w : sp.room.w;
+    sp.units = only && only.units || 1; sp.sections = only && only.secs || [];
+    var ln = WK.LAYOUTS[su.layout];
+    sp.title = !wRoom() ? 'Wardrobe ' + sp.w + ' × ' + H + ' × ' + sp.d + ' mm'
+      : 'Walk-in wardrobe, ' + ({ Lleft: 'L-shaped', Lright: 'L-shaped', U: 'U-shaped', sides: 'two sides' }[su.layout] || ln.name) + (sp.island ? ' with island' : '') + ', ' + sp.room.w + ' × ' + Math.max(su.layout !== 'Lright' ? sp.room.left : 0, su.layout !== 'Lleft' ? sp.room.right : 0) + ' mm room, ' + H + ' high';
+    return sp;
+  }
+  function wCheck() {
+    var bad = WK.setupErrors(WS.setup);
+    if (bad.length) return bad;
+    if (!WS.edited) {
+      var next = WK.plan(WS.setup, wShop());
+      if (JSON.stringify(next) !== JSON.stringify(WS.runs)) { WS.runs = next; if (wRun >= WS.runs.length + (wIsland() ? 1 : 0)) wRun = 0; wDraw(); }
+    }
+    if (!WS.runs.some(function (r) { return r.blocks.length; }) && !wIsland()) return ['Add a wardrobe unit on the Design tab.'];
+    WS.runs.forEach(function (r, ri) { r.blocks.forEach(function (b, bi) {
+      if (!(+b.w > 0)) bad.push(wName(ri, bi) + ' needs a width.');
+      else if (b.kind === 'ward' && (b.w / (b.units || 1)) / Math.ceil(b.secs.length / (b.units || 1)) < 200) bad.push(wName(ri, bi) + ': its sections come out under 200 mm wide. Use fewer sections or a wider unit.');
+      if (b.kind === 'ward' && b.units > b.secs.length) bad.push(wName(ri, bi) + ' has more carcasses than sections. Use fewer carcasses or more sections.');
+    }); });
     return bad;
   }
+  // the same letters the engine gives the units
+  function wName(ri, bi) {
+    var l = 0, d = 0, out = '';
+    WS.runs.forEach(function (r, i) { r.blocks.forEach(function (b, j) {
+      var n = b.kind === 'ward' || b.kind === 'corner' ? (l < 26 ? String.fromCharCode(65 + l) : 'W' + (l + 1)) : b.kind === 'dresser' ? 'Dresser' + (d ? ' ' + (d + 1) : '') : b.kind === 'filler' ? 'Filler' : 'Gap';
+      if (b.kind === 'ward' || b.kind === 'corner') l++; if (b.kind === 'dresser') d++;
+      if (i === ri && j === bi) out = b.name || n;
+    }); });
+    return out;
+  }
+  var WALLN = { back: 'Back wall', left: 'Left wall', right: 'Right wall' };
 
-  var last = null, timer = null, mode = 'wardrobe';
+  // ---- Setup tab ----
+  function wu() { return WS.setup.unit === 'cm' ? 10 : 1; }
+  function wDrawSetup() {
+    var su = WS.setup, LY = WK.LAYOUTS[su.layout], rm = wRoom(), isl = rm && su.island.on, L = su.layout === 'Lleft' || su.layout === 'Lright';
+    document.querySelectorAll('[data-wlay]').forEach(function (b) {
+      var k = b.dataset.wlay; b.setAttribute('aria-pressed', String(k === 'Lisl' ? L && su.island.on : k === su.layout && !(L && su.island.on)));
+    });
+    $('ws-sideRow').hidden = !(L && su.island.on); $('ws-side').value = su.layout;
+    ['back', 'left', 'right'].forEach(function (w) {
+      var show = !LY || w === 'back' ? w === 'back' : LY.walls.indexOf(w) >= 0; $('ws-' + w).parentNode.hidden = !show;
+    });
+    var u = su.unit === 'cm' ? 'cm' : 'mm';
+    $('ws-back').previousElementSibling.textContent = (!rm ? (su.layout === 'builtin' ? 'Width of the opening' : 'Width overall') : su.layout === 'sides' ? 'Between the side walls' : 'Back wall') + ' (' + u + ')';
+    $('ws-left').previousElementSibling.textContent = 'Left wall (' + u + ')'; $('ws-right').previousElementSibling.textContent = 'Right wall (' + u + ')';
+    $('ws-h').previousElementSibling.textContent = (su.ceil ? 'Ceiling height' : 'Height') + ' (' + u + ')'; $('ws-d').previousElementSibling.textContent = 'Depth (' + u + ')';
+    [['ws-back', su.walls.back], ['ws-left', su.walls.left], ['ws-right', su.walls.right], ['ws-h', su.h], ['ws-d', su.d]].forEach(function (q) { if (document.activeElement !== $(q[0])) $(q[0]).value = q[1] === '' || q[1] == null ? '' : +(q[1] / wu()).toFixed(1); });
+    $('ws-unit').value = u; $('ws-ceil').value = su.ceil ? '1' : '0'; $('ws-fronts').value = su.fronts; $('ws-corner').value = su.corner;
+    $('ws-cornerRow').hidden = !(rm && su.layout !== 'sides');
+    $('ws-endsRow').hidden = su.layout !== 'alone'; $('ws-ends').checked = su.ends !== false;
+    $('ws-wallnote').textContent = !LY ? '' : su.layout === 'builtin' ? 'Measure the opening at the floor, the middle and the top, and use the smallest. A 30 mm filler each side is scribed to the walls.'
+      : su.layout === 'alone' ? 'The overall width, end panels included.' : su.layout === 'sides' ? 'Side walls: how far the wardrobes may run from the back of the room.'
+      : 'Side walls: from the back corner to where the wardrobe should stop, clear of the door. A walk-in needs 900 mm of floor to walk in' + (isl ? ', all round the island too.' : '.');
+    var dr = su.dresser; $('ws-dr').checked = dr.on; $('ws-drBox').hidden = !dr.on;
+    $('ws-drwall').innerHTML = (LY ? LY.walls : ['back']).map(function (w) { return '<option value="' + w + '"' + (w === dr.wall ? ' selected' : '') + '>' + WALLN[w] + '</option>'; }).join('');
+    $('ws-drwall').parentNode.hidden = !rm;
+    if (document.activeElement !== $('ws-drw')) $('ws-drw').value = dr.w; $('ws-drs').value = dr.style; $('ws-drm').checked = dr.mirror !== false; $('ws-drb').checked = dr.bridge !== false;
+    $('ws-islRow').hidden = !rm; $('ws-isl').checked = isl; $('ws-islBox').hidden = !isl;
+    if (isl) $('ws-islBox').innerHTML = wIslandHtml('s');
+    $('ws-rebuild').hidden = !WS.edited;
+    wStatus();
+  }
+  function wStatus() {
+    var n = 0, su = WS.setup, bad = WK.setupErrors(su), st = $('ws-status');
+    WS.runs.forEach(function (r) { r.blocks.forEach(function (b) { if (b.kind !== 'filler' && b.kind !== 'gap') n++; }); });
+    st.textContent = bad.length ? bad[0] : 'Ready. ' + n + ' unit' + (n === 1 ? '' : 's') + ' planned.';
+    st.classList.toggle('bad', !!bad.length && !!su.layout);
+    $('ws-next').disabled = !!bad.length;
+  }
+  function wIslandHtml(p) {
+    var i = WS.setup.island, f = function (k, l, v, ph) { return '<div class="f"><label for="' + p + 'i-' + k + '">' + l + '</label><input id="' + p + 'i-' + k + '" type="number" inputmode="numeric" data-isl="' + k + '" value="' + (v == null ? '' : v) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></div>'; };
+    var s = function (k, l, o) { return '<div class="f"><label for="' + p + 'i-' + k + '">' + l + '</label><select id="' + p + 'i-' + k + '" data-isl="' + k + '">' + o.map(function (q) { return '<option value="' + q[0] + '"' + (String(i[k]) === String(q[0]) ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select></div>'; };
+    var h = '<div class="row3">' + f('w', 'Length', i.w) + f('d', 'Depth', i.d) + f('h', 'Height', i.h) + '</div><div class="row2">' + s('top', 'Top', [['glass', 'Glass, to show the top drawers'], ['board', 'Laminate board']]) +
+      s('back', 'Other side', [['shelves', 'Open shelves (bags, shoes)'], ['drawers', 'Drawers too'], ['none', 'Finished back']]) + '</div>';
+    if (p === 'd') h += '<div class="row3">' + f('cols', 'Columns', i.cols) + f('n', 'Drawers in each', i.n) + (i.back === 'shelves' ? f('nb', 'Shelves behind', i.nb) : '<span></span>') + '</div><div class="row3">' + s('turn', 'Its length runs', [['false', 'Across the room'], ['true', 'Into the room']]) + f('x', 'From the left wall', i.x, 'centred') + f('z', 'From the back wall', i.z, 'automatic') + '</div>';
+    return h;
+  }
+  function wIslandSet(t) {
+    var k = t.dataset.isl, v = t.value; if (!k) return;
+    WS.setup.island[k] = k === 'turn' ? v === 'true' : t.tagName === 'SELECT' ? v : v === '' ? '' : Math.max(0, parseFloat(v) || 0);
+    wSave(); if (k === 'back') wDraw(); run();
+  }
+  // a Setup answer changed: units still untouched are planned again; hand-edited ones are kept
+  function wSet(fn, redo) {
+    fn(WS.setup); if (redo && WS.edited && !confirm('Changing this plans the units again and replaces the changes you made to them. Go on?')) return wDrawSetup(), false;
+    if (redo) { WS.edited = false; WS.bandOver = null; wRun = 0; wOpen = -1; }
+    wSave(); wDrawSetup(); run(); return true;
+  }
+  document.querySelectorAll('[data-wlay]').forEach(function (b) { b.onclick = function () {
+    var k = b.dataset.wlay, old = JSON.stringify(WS.setup);
+    if (!wSet(function (s) {
+      if (k === 'Lisl') { if (!/^L/.test(s.layout)) s.layout = 'Lleft'; s.island.on = true; }
+      else { if (/^L/.test(k) || !WK.LAYOUTS[k].room) s.island.on = false; s.layout = k; }
+      var other = { left: 'right', right: 'left' }; Object.keys(other).forEach(function (w) { if (s.walls[w] === '' && s.walls[other[w]] !== '') s.walls[w] = s.walls[other[w]]; });
+      if (WK.LAYOUTS[s.layout].walls.indexOf(s.dresser.wall) < 0) s.dresser.wall = WK.LAYOUTS[s.layout].walls[0];
+    }, true)) { WS.setup = JSON.parse(old); wDrawSetup(); }
+  }; });
+  function wOn(id, ev, fn, redo) { $(id).addEventListener(ev, function () { var t = this, old = JSON.stringify(WS.setup); if (wSet(function (s) { fn(s, t); }, redo) === false) { WS.setup = JSON.parse(old); wDrawSetup(); } }); }
+  ['back', 'left', 'right'].forEach(function (w) { wOn('ws-' + w, 'input', function (s, t) { s.walls[w] = t.value === '' ? '' : Math.round(parseFloat(t.value) * wu()) || ''; }); });
+  ['h', 'd'].forEach(function (k) { wOn('ws-' + k, 'input', function (s, t) { s[k] = t.value === '' ? '' : Math.round(parseFloat(t.value) * wu()) || ''; if (k === 'd' && WS.edited) WS.runs.forEach(function (r) { r.d = +s.d || r.d; }); }); });
+  wOn('ws-unit', 'change', function (s, t) { s.unit = t.value; });
+  wOn('ws-side', 'change', function (s, t) { var a = s.walls.left, b = s.walls.right; s.layout = t.value; s.walls.left = b === '' ? a : b; s.walls.right = a === '' ? b : a; }, true);
+  wOn('ws-ceil', 'change', function (s, t) { s.ceil = t.value === '1'; });
+  wOn('ws-fronts', 'change', function (s, t) { s.fronts = t.value; }, true);
+  wOn('ws-corner', 'change', function (s, t) { s.corner = t.value; }, true);
+  wOn('ws-ends', 'change', function (s, t) { s.ends = t.checked; }, true);
+  wOn('ws-dr', 'change', function (s, t) { s.dresser.on = t.checked; }, true);
+  wOn('ws-drwall', 'change', function (s, t) { s.dresser.wall = t.value; }, true);
+  wOn('ws-drw', 'change', function (s, t) { s.dresser.w = Math.max(400, parseFloat(t.value) || 1000); }, true);
+  wOn('ws-drs', 'change', function (s, t) { s.dresser.style = t.value; if (t.value === 'vanity' && s.dresser.w < 1100) s.dresser.w = 1100; }, true);
+  wOn('ws-drm', 'change', function (s, t) { s.dresser.mirror = t.checked; }, true);
+  wOn('ws-drb', 'change', function (s, t) { s.dresser.bridge = t.checked; }, true);
+  wOn('ws-isl', 'change', function (s, t) { s.island.on = t.checked; });
+  ['ws-islBox', 'wRuns'].forEach(function (id) { ['input', 'change'].forEach(function (ev) { $(id).addEventListener(ev, function (e) { if (e.target.dataset.isl && (ev === 'change') === (e.target.tagName === 'SELECT')) wIslandSet(e.target); }); }); });
+  $('ws-next').onclick = function () { showTab('design', true); window.scrollTo(0, $('tabs').getBoundingClientRect().top + window.scrollY - 10); };
+  $('ws-rebuild').onclick = function () { wSet(function () {}, true); };
+  $('ws-new').onclick = function () {
+    if (WS.runs.length && !confirm('Start a new design? Save this one to My files or download it first if you want to keep it.')) return;
+    WS = wBlank(); curFile = null; showCur(''); wRun = 0; wOpen = -1; wSave(); wDraw(); wDrawSetup(); showTab('wsetup'); run();
+  };
+
+  // ---- Design tab: runs, units, sections ----
+  function wInside(s) { return s.zones.map(function (z) { return z.type === 'hanging' ? 'hanging' : z.n + ' ' + (z.type === 'drawers' ? 'drawer' + (z.n === 1 ? '' : 's') : z.n === 1 ? 'shelf' : 'shelves'); }).join(' over '); }
+  function wIh() { return WK.heightOf(WS.setup) - num('c-tkh', 100) - 2 * num('c-thick', 18); }
+  function wSecHtml(b, ri, bi, si) {
+    var s = b.secs[si], id = ri + '-' + bi + '-' + si, corner = b.kind === 'corner', lab = b.secs.length > 1 ? 'Section ' + (si + 1) : 'Inside';
+    var o = function (list, cur) { return list.map(function (q) { return '<option value="' + q[0] + '"' + (String(cur) === String(q[0]) ? ' selected' : '') + '>' + q[1] + '</option>'; }).join(''); };
+    var h = '<div class="sec" data-si="' + si + '"><div class="sec-head"><b>' + lab + '</b></div><div class="row2"><div class="f"><label for="wf-' + id + '">Front</label><select id="wf-' + id + '" data-k="door">' +
+      o(corner ? [['none', 'Open'], ['h1', '1 door on the open part'], ['h2', '2 doors on the open part']] : [['none', 'Open, no door'], ['h1', '1 hinged door'], ['h2', '2 hinged doors'], ['h3', '3 hinged doors'], ['h4', '4 hinged doors'], ['sl', 'Sliding doors']], s.door) + '</select></div>' +
+      '<div class="f"><label for="wp-' + id + '">Fill it with</label><select id="wp-' + id + '" data-k="preset"><option value="">Choose…</option>' + Object.keys(WK.PRESETS).filter(function (k) { return !corner || !/draw/.test(k); }).map(function (k) { return '<option value="' + k + '">' + WK.PRESETS[k][0] + '</option>'; }).join('') + '</select></div></div>' +
+      (s.door !== 'none' ? '<label class="tick"><input type="checkbox" data-k="low"' + (s.low ? ' checked' : '') + '> Door stops above the toe kick</label>' : '') +
+      '<div class="zh" style="margin-top:.7rem"><span>Space, top to bottom</span><span>Height (mm)</span><span>How many</span><span></span></div>';
+    s.zones.forEach(function (z, zi) {
+      var l = lab + ', space ' + (zi + 1);
+      h += '<div class="z"><select data-z="' + zi + '" data-k="type" aria-label="' + l + ' type">' + o(corner ? [['shelves', 'Shelves'], ['hanging', 'Hanging']] : [['shelves', 'Shelves'], ['hanging', 'Hanging'], ['drawers', 'Drawers']], z.type) + '</select>' +
+        (zi === 0 ? '<span class="rest">the rest</span>' : '<input type="number" inputmode="numeric" data-z="' + zi + '" data-k="h" value="' + z.h + '" aria-label="' + l + ' height">') +
+        (z.type === 'hanging' ? '<span class="rest">rail</span>' : '<input type="number" inputmode="numeric" min="0" data-z="' + zi + '" data-k="n" value="' + z.n + '" aria-label="' + l + (z.type === 'drawers' ? ' drawers' : ' shelves') + '">') +
+        '<span class="zb">' + (zi ? '<button type="button" class="mini x" data-act="zup" data-z="' + zi + '" aria-label="Move ' + l + ' up">&uarr;</button>' : '') + (s.zones.length > 1 ? '<button type="button" class="mini x" data-act="zdel" data-z="' + zi + '" aria-label="Remove ' + l + '">&times;</button>' : '') + '</span></div>';
+    });
+    if (s.zones.length < 5) h += '<button type="button" class="mini" data-act="zadd" style="margin-top:.5rem">Add a space below</button>';
+    return h + '</div>';
+  }
+  function wBlockHtml(r, ri, b, bi) {
+    var nm = wName(ri, bi), open = wOpen === bi, id = ri + '-' + bi, kinds = { ward: 'Wardrobe', corner: 'Corner', dresser: b.style === 'vanity' ? 'Dressing table' : 'Dresser', filler: 'Filler', gap: 'Gap' };
+    var f = function (k, l, v) { return '<div class="f"><label for="wb-' + k + id + '">' + l + '</label><input id="wb-' + k + id + '" type="number" inputmode="numeric" data-k="' + k + '" value="' + v + '"></div>'; };
+    var sel = function (k, l, o, c) { return '<div class="f' + (k === 'cols' ? '' : ' wide') + '"><label for="wb-' + k + id + '">' + l + '</label><select id="wb-' + k + id + '" data-k="' + k + '">' + o.map(function (q) { return '<option value="' + q[0] + '"' + (String(c) === String(q[0]) ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select></div>'; };
+    var h = '<div class="ku" data-bi="' + bi + '"><div class="ku-bar"><button type="button" class="ku-open" data-act="open" aria-expanded="' + open + '"><b>' + (b.kind === 'ward' || b.kind === 'corner' ? kinds[b.kind] + ' ' + esc(nm) : esc(b.kind === 'dresser' && b.style !== 'vanity' ? nm : kinds[b.kind])) + '</b> <span data-wlab="' + bi + '">' + Math.round(b.w) + ' mm</span></button><span class="ku-btns">' +
+      '<button type="button" class="mini" data-act="up" aria-label="Move ' + esc(nm) + ' earlier"' + (bi ? '' : ' disabled') + '>&uarr;</button><button type="button" class="mini" data-act="down" aria-label="Move ' + esc(nm) + ' later"' + (bi < r.blocks.length - 1 ? '' : ' disabled') + '>&darr;</button><button type="button" class="mini" data-act="del" aria-label="Remove ' + esc(nm) + '">&times;</button></span></div>';
+    if (!open) return h + (b.secs ? '<p class="hint" style="margin-top:.3rem">' + b.secs.map(wInside).join(' | ') + '</p>' : '') + '</div>';
+    h += '<div class="ku-det">' + f('w', 'Width (mm)', Math.round(b.w));
+    if (b.kind === 'ward') h += f('units', 'Carcasses', b.units || 1) + f('nsec', 'Sections', b.secs.length) + '</div>' + b.secs.map(function (s, si) { return wSecHtml(b, ri, bi, si); }).join('');
+    else if (b.kind === 'corner') h += '<p class="hint full" style="margin:0">It carries on behind the ' + (b.side === 'right' ? 'right' : 'left') + ' run. <span data-wblind="' + bi + '"></span></p></div>' + wSecHtml(b, ri, bi, 0);
+    else if (b.kind === 'dresser') h += f('d', 'Depth', b.d) + f('h', 'Counter height', b.h) + sel('style', 'Type', [['drawers', 'Chest of drawers'], ['vanity', 'Dressing table with knee space']], b.style) + (b.style === 'vanity' ? f('pw', 'Drawer stack width', b.pw || 400) : f('cols', 'Columns', b.cols)) + f('n', 'Drawers in each', b.n) +
+      f('bridge', 'Cabinet above, height', b.bridge || 0) + '<label class="tick full"><input type="checkbox" data-k="mirror"' + (b.mirror !== false ? ' checked' : '') + '> Mirror on a backing board</label>' + (b.bridge > 0 ? '<label class="tick full"><input type="checkbox" data-k="bdoors"' + (b.bdoors ? ' checked' : '') + '> Doors on the cabinet above</label>' : '') + '<p class="hint full" style="margin:0">Cabinet above 0 = none. Glass or mirror is bought; the backing board is on the cut list.</p></div>';
+    else if (b.kind === 'filler') h += '<p class="hint wide" style="margin:0">' + (b.wall === false ? 'Closes the inner corner so doors and drawers clear the other run.' : 'Scribed to the wall: cut 20 mm wider than it shows.') + '</p></div>';
+    else h += '<p class="hint wide" style="margin:0">Left empty, for a door, a window or a pillar.</p></div>';
+    return h + '</div>';
+  }
+  function wDraw() {
+    var isl = wIsland(), n = WS.runs.length;
+    if (wRun > n - 1 + (isl ? 1 : 0)) wRun = 0;
+    $('wPills').innerHTML = WS.runs.map(function (r, i) { return '<button type="button" data-run="' + i + '" aria-pressed="' + (i === wRun) + '">' + (n === 1 && !isl ? 'The wardrobe' : WALLN[r.wall]) + '</button>'; }).join('') + (isl ? '<button type="button" data-run="' + n + '" aria-pressed="' + (wRun === n) + '">Island</button>' : '');
+    $('wPills').hidden = n + (isl ? 1 : 0) < 2;
+    if (!n) { $('wRuns').innerHTML = '<p class="hint" style="margin:0">Choose a layout and enter the sizes on the Setup tab first.</p>'; return; }
+    if (wRun === n) { $('wRuns').innerHTML = '<h2>Showcase island</h2>' + wIslandHtml('d'); return; }
+    var r = WS.runs[wRun], corner = r.wall === 'back' && WS.runs.some(function (q) { return q.wall !== 'back'; });
+    $('wRuns').innerHTML = '<h2>' + (n === 1 && !isl ? 'Units, left to right' : WALLN[r.wall] + (r.wall === 'back' ? ', left to right' : ', from the back corner out')) + '</h2><div id="wFit"></div>' +
+      r.blocks.map(function (b, bi) { return wBlockHtml(r, wRun, b, bi); }).join('') +
+      '<div class="acts"><button type="button" class="mini" data-add="ward">Add a wardrobe unit</button><button type="button" class="mini" data-add="dresser">Add a dresser</button>' + (corner ? '<button type="button" class="mini" data-add="corner">Add a corner unit</button>' : '') + '<button type="button" class="mini" data-add="gap">Leave a gap</button></div>' +
+      '<label class="tick"><input type="checkbox" data-end="1"' + (r.endR ? ' checked' : '') + '> End panel on the ' + (r.wall === 'back' ? 'right' : 'far') + ' end</label>' + (r.wall === 'back' ? '<label class="tick"><input type="checkbox" data-end="0"' + (r.endL ? ' checked' : '') + '> End panel on the left end</label>' : '');
+    wFitLine();
+  }
+  function wRunSpare(r) {
+    var su = WS.setup, len = +su.walls[r.wall] || 0, stop = 0, o = WS.runs.filter(function (q) { return q.wall === 'right'; })[0], lastB = r.blocks[r.blocks.length - 1], bt = $('c-back').value === 'inset' ? 0 : num('c-bthick', 3);
+    if (r.wall === 'back' && o && lastB) stop = lastB.kind === 'corner' ? 10 : +o.d + bt;
+    return Math.round(len - stop - (r.at || 0) - WK.runLen(r) - (r.endR ? num('c-eth', 18) : 0));
+  }
+  function wFitLine() {
+    var h = $('wFit'), r = WS.runs[wRun]; if (!h || !r) return;
+    var sp = wRunSpare(r), ok = Math.abs(sp) <= 1, last = r.blocks.some(function (b) { return b.kind === 'ward' || b.kind === 'dresser'; });
+    h.innerHTML = '<div class="fitline' + (sp < -1 ? ' off' : '') + '"><span>' + (ok ? 'Fills its wall exactly.' : sp > 0 ? sp + ' mm of the wall is left over.' : -sp + ' mm too long for its wall.') + '</span>' + (!ok && last ? '<button type="button" class="mini" data-act="fit">Fit to the wall</button>' : '') + '</div>';
+  }
+  function wEdited() { WS.edited = true; WS.bandOver = null; wSave(); wFitLine(); run(); }
+  function wEnds(r) {   // end panels stand outside the run, so the first one needs its thickness free at the start
+    var e = num('c-eth', 18); if (r.wall === 'back' && !(r.blocks[0] && r.blocks[0].kind === 'corner')) r.at = r.endL ? Math.max(r.at || 0, e) : (r.at === e ? 0 : r.at || 0);
+  }
+  $('wPills').addEventListener('click', function (e) { var b = e.target.closest('[data-run]'); if (b) { wRun = +b.dataset.run; wOpen = -1; wDraw(); wPlans(); } });
+  $('wRuns').addEventListener('click', function (e) {
+    var b = e.target.closest('button'), r = WS.runs[wRun]; if (!b || !r) return;
+    var card = b.closest('[data-bi]'), bi = card ? +card.dataset.bi : -1, B = r.blocks, a = b.dataset.act, sc = b.closest('[data-si]'), z = +b.dataset.z;
+    if (b.dataset.add) {
+      var k = b.dataset.add, sp = wRunSpare(r), at = B.length, nb, door = WS.setup.fronts === 'open' ? 'none' : WS.setup.fronts === 'sliding' ? 'sl' : 'h1', L = B[B.length - 1];
+      if (L && (L.kind === 'filler' || L.kind === 'corner')) at--;
+      var w = Math.max(400, Math.min(k === 'dresser' ? 1000 : 900, sp > 400 ? sp : 900));
+      if (k === 'ward') nb = { kind: 'ward', w: w, units: 1, secs: [{ door: door, zones: WK.PRESETS.shelves[1](wIh()) }] };
+      else if (k === 'dresser') { nb = WK.dresserBlock(WS.setup, w, +r.d); nb.bridge = 0; }
+      else if (k === 'gap') nb = { kind: 'gap', w: 800 };
+      else { var left = !(B[0] && B[0].kind === 'corner') && WS.runs.some(function (q) { return q.wall === 'left'; }); nb = { kind: 'corner', w: +r.d + 600, side: left ? 'left' : 'right', secs: [{ door: door === 'none' ? 'none' : 'h1', zones: WK.PRESETS.double[1](wIh()) }] }; at = left ? 0 : B.length; }
+      B.splice(at, 0, nb); wOpen = at;
+    } else if (a === 'open') { wOpen = wOpen === bi ? -1 : bi; wDraw(); wPlans(); var c = $('wRuns').querySelector('[data-bi="' + bi + '"] .ku-open'); if (c) c.focus(); return; }
+    else if (a === 'up' || a === 'down') { var to = bi + (a === 'up' ? -1 : 1); B.splice(to, 0, B.splice(bi, 1)[0]); if (wOpen === bi) wOpen = to; }
+    else if (a === 'del') { if (WS.runs.reduce(function (t, q) { return t + q.blocks.length; }, 0) < 2) { alert('This is the only unit. Change it, or start again from Setup.'); return; } B.splice(bi, 1); wOpen = -1; }
+    else if (a === 'fit') {
+      var sp2 = wRunSpare(r), t = B.map(function (q, i) { return i; }).filter(function (i) { return B[i].kind === 'ward'; }); if (!t.length) t = B.map(function (q, i) { return i; }).filter(function (i) { return B[i].kind === 'dresser'; });
+      var j = wOpen >= 0 && t.indexOf(wOpen) >= 0 ? wOpen : t[t.length - 1];
+      if (+B[j].w + sp2 < 300) { alert('That would leave ' + wName(wRun, j) + ' under 300 mm wide. Remove a unit or make others narrower first.'); return; }
+      B[j].w = Math.round(+B[j].w + sp2);
+    } else if (sc) {
+      var s = B[bi].secs[+sc.dataset.si];
+      if (a === 'zadd') s.zones.push(B[bi].kind === 'corner' ? { type: 'shelves', h: 400, n: 1 } : { type: 'drawers', h: 400, n: 3 });
+      else if (a === 'zdel') s.zones.splice(z, 1);
+      else if (a === 'zup') { var q = s.zones.splice(z, 1)[0], p = s.zones[z - 1]; if (z === 1) { p.h = q.h; } s.zones.splice(z - 1, 0, q); }
+      else return;
+    } else return;
+    wEdited(); wDraw();
+  });
+  function wField(e) {
+    var t = e.target, r = WS.runs[wRun], card = t.closest('[data-bi]'), k = t.dataset.k; if (!r || t.dataset.isl) return;
+    if (t.dataset.end != null) { if (e.type !== 'change') return; r[t.dataset.end === '1' ? 'endR' : 'endL'] = t.checked; wEnds(r); wEdited(); return; }
+    if (!card || !k) return;
+    var typed = t.tagName === 'INPUT' && t.type === 'number'; if (typed ? e.type === 'change' && k !== 'nsec' && k !== 'units' : e.type === 'input') return;
+    if (typed && (k === 'nsec' || k === 'units') && e.type === 'input') return;   // rebuilds the card: wait until the box is left
+    var b = r.blocks[+card.dataset.bi], sc = t.closest('[data-si]'), v = parseFloat(t.value) || 0, re = !typed;
+    if (sc) {
+      var s = b.secs[+sc.dataset.si], z = s.zones[+t.dataset.z];
+      if (k === 'door') s.door = t.value; else if (k === 'low') s.low = t.checked;
+      else if (k === 'preset') { if (!t.value) return; s.zones = WK.PRESETS[t.value][1](wIh()); }
+      else if (k === 'type') { z.type = t.value; if (!z.n) z.n = z.type === 'drawers' ? 3 : 2; } else z[k] = Math.max(0, v);
+    } else if (k === 'nsec') { v = Math.max(1, Math.min(8, Math.round(v))); while (b.secs.length < v) b.secs.push(JSON.parse(JSON.stringify(b.secs[b.secs.length - 1]))); b.secs.length = v; if (b.units > v) b.units = v; re = true; }
+    else if (k === 'units') { b.units = Math.max(1, Math.min(8, Math.round(v))); re = true; }
+    else if (k === 'mirror' || k === 'bdoors') b[k] = t.checked;
+    else if (k === 'style') { b.style = t.value; b.h = t.value === 'vanity' ? 760 : 850; }
+    else { b[k] = Math.max(0, v); if (k === 'w') { var lb = $('wRuns').querySelector('[data-wlab="' + card.dataset.bi + '"]'); if (lb) lb.textContent = Math.round(v) + ' mm'; } }
+    wEdited(); if (re) { var id = t.id; wDraw(); if (id && $(id)) $(id).focus(); }
+  }
+  $('wRuns').addEventListener('input', wField); $('wRuns').addEventListener('change', wField);
+
+  // ---- plan from above ----
+  function wPlanSvg(big) {
+    var su = WS.setup, W = +su.walls.back || 0;
+    if (!W || !WS.runs.length || !last || !last.w) return '<p class="hint">The plan appears here once the layout and sizes are in.</p>';
+    var r = last.r, LY = WK.LAYOUTS[su.layout], foot = {}, order = [], D = 0, sel = WS.runs[wRun];
+    r.boxes.forEach(function (b) { if (b.hardware && b.kind !== 'contents') return; var k = b.block; if (!foot[k]) { foot[k] = [1e9, 1e9, -1e9, -1e9]; order.push(k); } var f = foot[k], z0 = r.backZ - b.z - b.d; f[0] = Math.min(f[0], b.x); f[1] = Math.min(f[1], z0); f[2] = Math.max(f[2], b.x + b.w); f[3] = Math.max(f[3], z0 + b.d); D = Math.max(D, z0 + b.d); });
+    var info = {}; r.blocks.forEach(function (b) { info[b.name] = b; });
+    var hasL = LY.walls.indexOf('left') >= 0, hasR = LY.walls.indexOf('right') >= 0; D = Math.max(D + 150, hasL ? +su.walls.left : 0, hasR ? +su.walls.right : 0);
+    var pad = Math.max(W, D) * .08, fs = Math.max(W, D) / (big ? 34 : 28), h = '<svg viewBox="' + [-pad, -pad, W + 2 * pad, D + 1.6 * pad].join(' ') + '" role="group" aria-label="Plan of the wardrobe from above"><style>.ww{stroke:#17130f;stroke-width:5px;vector-effect:non-scaling-stroke;fill:none}.wb{fill:#efe9df;stroke:#17130f;stroke-width:1.6px;vector-effect:non-scaling-stroke}.sel .wb{fill:#dfe3ee}.wf{fill:#d9d0c2;stroke:#554d43;stroke-width:1px;vector-effect:non-scaling-stroke}.wg{fill:#fff;stroke:#554d43;stroke-width:1px;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}' +
+      '.wt{font:600 ' + fs + 'px Manrope,system-ui,sans-serif;fill:#17130f;text-anchor:middle;dominant-baseline:central}.wd{font:400 ' + fs * .85 + 'px Manrope,system-ui,sans-serif;fill:#554d43;text-anchor:middle;dominant-baseline:central}.wh{fill:#6b4a33;font-weight:600}</style>';
+    var txt = function (c, x, y, t, rot) { return '<text class="' + c + '"' + (rot ? ' transform="translate(' + x + ' ' + y + ') rotate(' + rot + ')"' : ' x="' + x + '" y="' + y + '"') + '>' + esc(t) + '</text>'; };
+    h += '<path class="ww" d="M0 0H' + W + '"/>' + (hasL ? '<path class="ww" d="M0 0V' + su.walls.left + '"/>' + txt('wd', -pad * .5, su.walls.left / 2, su.walls.left, -90) : su.layout === 'builtin' ? '<path class="ww" d="M0 0V' + D + '"/>' : '') +
+      (hasR ? '<path class="ww" d="M' + W + ' 0V' + su.walls.right + '"/>' + txt('wd', W + pad * .5, su.walls.right / 2, su.walls.right, 90) : su.layout === 'builtin' ? '<path class="ww" d="M' + W + ' 0V' + D + '"/>' : '') + txt('wd', W / 2, -pad * .5, W);
+    order.filter(function (k) { return k !== 'Fillers'; }).forEach(function (k) {
+      var f = foot[k], i = info[k] || {}, w = f[2] - f[0], d = f[3] - f[1], on = i.ri === wRun || (i.kind === 'island' && wRun === WS.runs.length), side = sel && i.ri >= 0 && WS.runs[i.ri].wall !== 'back';
+      var room = side ? d : w, lab = k.length > 2 && room < fs * k.length * .62 ? k.slice(0, 1) : k;
+      h += '<g class="u' + (on ? ' sel' : '') + '" data-wu="' + (i.ri >= 0 ? i.ri + ':' + i.bi : 'isl') + '" tabindex="0" role="button" aria-label="' + esc(k) + (i.kind === 'island' ? '' : ' ' + Math.round(i.w) + ' mm wide') + '"><rect class="wb" x="' + f[0] + '" y="' + f[1] + '" width="' + w + '" height="' + d + '"/>' + txt('wt', f[0] + w / 2, f[1] + d / 2 - (side ? 0 : fs * .55), lab, side ? -90 : 0) +
+        ' ' + (i.kind === 'island' ? '' : !side && w > fs * 2.6 ? txt('wd wh', f[0] + w / 2, f[1] + d / 2 + fs * .6, Math.round(i.w)) : side && d > fs * 2.6 ? txt('wd wh', f[0] + w / 2 + fs * 1.1, f[1] + d / 2, Math.round(i.w), -90) : '') + '</g>';
+    });
+    WS.runs.forEach(function (q) { var a = +q.at || 0; q.blocks.forEach(function (b) { if (b.kind === 'gap') { var d = +q.d, w = +b.w, x = q.wall === 'back' ? a : q.wall === 'left' ? 0 : W - d, y = q.wall === 'back' ? 0 : a; h += '<rect class="wg" x="' + x + '" y="' + y + '" width="' + (q.wall === 'back' ? w : d) + '" height="' + (q.wall === 'back' ? d : w) + '"/>' + txt('wd', x + (q.wall === 'back' ? w : d) / 2, y + (q.wall === 'back' ? d : w) / 2, 'gap'); } a += +b.w; }); });
+    var il = info.Island; if (il && il.gaps) il.gaps.forEach(function (g) { var f = il.foot; if (g[1] < fs * 2) return;
+      if (g[0] === 'left') h += txt('wd', f[0] - g[1] / 2, f[1] + f[3] / 2, Math.round(g[1])); if (g[0] === 'right') h += txt('wd', f[0] + f[2] + g[1] / 2, f[1] + f[3] / 2, Math.round(g[1]));
+      if (g[0] === 'back') h += txt('wd', f[0] + f[2] / 2, f[1] - g[1] / 2, Math.round(g[1])); if (g[0] === 'front') h += txt('wd', f[0] + f[2] / 2, f[1] + f[3] + g[1] / 2, Math.round(g[1])); });
+    h += '</svg>';
+    if (r.fix.length) h += '<div class="planwarn" role="alert"><b>Fix before you cut:</b><ul><li>' + r.fix.map(esc).join('</li><li>') + '</li></ul></div>';
+    return h;
+  }
+  function wPlans() { $('wPlanBig').innerHTML = wPlanSvg(true); $('wPlanSmall').innerHTML = wPlanSvg(false); }
+  ['wPlanBig', 'wPlanSmall'].forEach(function (id) { ['click', 'keydown'].forEach(function (ev) { $(id).addEventListener(ev, function (e) {
+    if (ev === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; var g = e.target.closest('[data-wu]'); if (!g) return; e.preventDefault();
+    var q = g.dataset.wu.split(':'); if (q[0] === 'isl') { wRun = WS.runs.length; wOpen = -1; } else { wRun = +q[0]; wOpen = +q[1]; }
+    wDraw(); showTab('design'); var c = $('wRuns').querySelector('[data-bi="' + wOpen + '"]') || $('wRuns'); c.scrollIntoView({ block: 'nearest' });
+  }); }); });
+
+  // ---- what the materials cost (js/smart/price.js); clients see materials only, no labour (owner 2026-11-21) ----
+  function wMaterials() {
+    var r = last.r, dbl = function (e) { return e.t === 2 || e.r === 2 || e.b === 2 || e.l === 2; };
+    return WardrobePrice.materials(r.parts.map(function (p) { return { name: p.name, tag: p.tag, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: p.band, dbl: dbl(p.band) }; }), { doorHandle: WS.hd, drawerHandle: 30,
+      railRuns: r.boxes.filter(function (b) { return b.hardware && b.name === 'Hanging rail'; }).map(function (b) { return Math.round(Math.max(b.w, b.d)); }), slidingWidth: r.slideW });
+  }
+  function ghs(v) { return 'GH₵ ' + Math.round(v).toLocaleString('en-GH'); }
+  function wPrice() {
+    var on = mode === 'wardrobe' && last && last.w && window.WardrobePrice, m = on && wMaterials(), line = document.querySelectorAll('.wprice');
+    line.forEach(function (e) { e.innerHTML = on ? '<span>Materials <b>' + ghs(m.total) + '</b></span><small>' + m.boards + ' board' + (m.boards === 1 ? '' : 's') + ', ' + m.bandM + ' m edge band, hardware and handles</small>' : ''; e.hidden = !on; });
+    $('wPrice').hidden = !on; if (!on) return;
+    $('wPrice').innerHTML = '<h2>Materials price</h2><p class="hint" style="margin-top:0">What the materials cost to buy at Accra prices, hardware included. A guide: prices move with the market.</p>' +
+      '<div class="f" style="max-width:14rem;margin:.7rem 0"><label for="wHd">Door handles</label><select id="wHd">' + [[30, '30 cm'], [60, '60 cm'], [100, '100 cm'], [0, 'None (push to open)']].map(function (o) { return '<option value="' + o[0] + '"' + (+WS.hd === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+      '<table class="cl"><tbody>' + m.lines.map(function (l) { return '<tr><td>' + esc(l.item) + (/handle/i.test(l.item) ? ' × ' + l.qty : '') + '<div class="note-p">' + esc(l.note || '') + '</div></td><td class="n">' + ghs(l.cost) + '</td></tr>'; }).join('') + '<tr class="grp"><td>Materials total</td><td class="n">' + ghs(m.total) + '</td></tr></tbody></table>' +
+      (last.r.bought.length ? '<p class="hint">To buy as well, not priced here:</p><ul class="hint" style="margin-left:1.1rem">' + last.r.bought.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' : '') +
+      '<p class="hint no-print">Need someone to put it together? <a href="https://wa.me/233244633464?text=' + encodeURIComponent('Hi Neewoody, I designed this on your website: ' + last.spec.title + '. Materials come to about ' + ghs(m.total) + '. Can you connect me with someone to make it?') + '" target="_blank" rel="noopener">Ask us on WhatsApp</a> and we will connect you with a carpenter. The fee is agreed between you.</p>';
+  }
+  $('wPrice').addEventListener('change', function (e) { if (e.target.id === 'wHd') { WS.hd = +e.target.value; wSave(); wPrice(); $('wHd').focus(); } });
+
+  /* Print lock, moved here from the old cutlist (owner 2026-11-20: "make sure they can't print without following"). No
+   * website can check who follows an account, so the follow link has to be opened and the visitor has to come back (or 10 s
+   * pass). Wardrobe cut lists only; remembered on the device; members are always unlocked. */
+  var folAt = 0, folThen = null;
+  function printOK() { return mode !== 'wardrobe' || member() || get('nwd-cutlist-print') === '1'; }
+  function lockPrint() { document.body.classList.toggle('print-locked', !printOK()); }
+  function canPrint(then) { if (printOK()) return true; folThen = then; $('follow').showModal(); return false; }
+  function followed() { if (!folAt) return; folAt = 0; put('nwd-cutlist-print', '1'); lockPrint(); if ($('follow').open) $('follow').close(); if (folThen) { var f = folThen; folThen = null; f(); } }
+  $('follow').addEventListener('click', function (e) { if (e.target.closest('a')) { folAt = Date.now(); setTimeout(followed, 10000); } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && folAt && Date.now() - folAt > 2500) followed(); });
+
+  // after every build: plans, price, status, and the open part of each corner unit
+  function wAfter() {
+    wPlans(); wPrice(); wStatus(); wFitLine();
+    if (last && last.w) last.r.blocks.forEach(function (b) { if (b.kind !== 'corner' || b.ri !== wRun) return; var e = $('wRuns').querySelector('[data-wblind="' + b.bi + '"]'); if (e) e.textContent = b.blind + ' mm is hidden, ' + b.open + ' mm is open.'; });
+  }
+  function wCodeOf() {   // two named boards = a Cut Sheet page each, like the kitchen's matte and gloss; toe kick faces show, so they go with the doors
+    var cb = $('c-cboard').value.trim(), fb = $('c-fboard').value.trim(), bk = num('c-bthick', 3) + ' mm back panel';
+    return function (p) { return p.fin === 'back' || /back panel/i.test(p.name) ? bk : p.fin === 'gloss' || /face panel/i.test(p.name) ? fb : cb; };
+  }
+  // designs from before 2026-12-23 were one wardrobe: { w, h, d, units, secs }
+  function wFromOld(o) {
+    return { setup: { layout: 'alone', walls: { back: +o.w + 36, left: '', right: '' }, h: +o.h, d: +o.d, ceil: false, fronts: o.secs.some(function (s) { return s.door === 'sl'; }) ? 'sliding' : o.secs.some(function (s) { return s.door !== 'none'; }) ? 'hinged' : 'open' },
+      runs: [{ wall: 'back', at: 18, d: +o.d, endL: true, endR: true, blocks: [{ kind: 'ward', w: +o.w, units: +o.units || 1, secs: o.secs }] }], edited: true, hd: o.hd };
+  }
+  function wOpenDesign(o, cons) {
+    WS = wFix(o.setup ? o : wFromOld(o)); wRun = 0; wOpen = WS.runs.length === 1 && WS.runs[0].blocks.length === 1 ? 0 : -1;
+    if (cons) { Object.keys(CONS).forEach(function (id) { $(id).value = cons[id] != null ? cons[id] : CONS[id]; }); saveCons(); }   // the settings it was drawn with
+    wSave(); wDraw(); wDrawSetup();
+  }
+  // a design sent from the homeowners' planner (/wardrobe-planner): read once, ignored after 30 minutes
+  function wPlanner() {
+    var h = null; try { h = JSON.parse(get('nwd-planner-handoff') || 'null'); localStorage.removeItem('nwd-planner-handoff'); } catch (e) {}
+    if (!h || !h.design || !Array.isArray(h.design.secs) || !h.design.secs.length || Date.now() - (h.at || 0) > 18e5) return false;
+    var d = h.design;
+    wOpenDesign({ w: d.w, h: d.h, d: d.d, units: d.units || 1, hd: d.doorHandle, secs: d.secs.map(function (s) {
+      var o = s.door || {}; return { door: !o.on ? 'none' : o.type === 'sliding' ? 'sl' : 'h' + (o.count || 1), low: o.bottom === 'panel', zones: s.zones.map(function (z) { return { type: z.type, h: Math.round(z.h || 0), n: (z.type === 'drawers' ? z.drawers : z.type === 'shelves' ? z.shelves : 0) || 0 }; }) };
+    }) }, {});
+    return true;
+  }
+
   function run() { clearTimeout(timer); timer = setTimeout(go, 150); }
   function go() {
-    var kit = mode === 'kitchen', fur = mode === 'furniture', sp = fur ? fSpec() : kit ? kSpec() : spec(), bad = fur ? fCheck(sp) : kit ? kCheck(sp) : check(sp);
+    var kit = mode === 'kitchen', fur = mode === 'furniture', wd = !kit && !fur, bad = wd ? wCheck() : null, sp = fur ? fSpec() : kit ? kSpec() : wSpec();
+    if (!wd) bad = fur ? fCheck(sp) : kCheck(sp);
+    $('pPic').hidden = true;
     $('hw').innerHTML = ''; $('doPack').style.display = fur ? 'none' : '';   // the furniture assembly pack is step 5 of the plan
     if (fur && !sp.blocks.length) { last = null; setWarns('<div class="warns ok">' + esc(bad[0]) + '</div>', false); $('cl').innerHTML = ''; $('sum').innerHTML = ''; return; }
     $('doPack').textContent = kit ? 'Assembly pack, unit by unit' : 'Assembly pack, step by step';
     if (kit && !sp.runs.length && KS.setup) {   // a new kitchen: nothing entered yet is not an error
       last = null; setWarns('<div class="warns ok">' + esc(bad[0]) + '</div>', false); $('cl').innerHTML = ''; $('sum').innerHTML = ''; kAfter(); return;
     }
-    if (bad.length) { last = null; setWarns('<div class="warns"><b>Fix these first:</b><ul>' + bad.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></div>', true); $('cl').innerHTML = ''; $('sum').innerHTML = ''; if (kit) kAfter(); return; }
+    if (wd && !WS.setup.layout) { last = null; setWarns('<div class="warns ok">Start on the Setup tab: choose a layout and enter the sizes.</div>', false); $('cl').innerHTML = ''; $('sum').innerHTML = ''; wAfter(); return; }
+    if (bad.length) { last = null; setWarns('<div class="warns"><b>Fix these first:</b><ul>' + bad.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></div>', true); $('cl').innerHTML = ''; $('sum').innerHTML = ''; if (kit) kAfter(); if (wd) wAfter(); return; }
     var r;
-    try { r = fur ? SmartFurniture.build(sp) : SmartEngine.build(sp); } catch (e) { last = null; setWarns('<div class="warns"><b>The engine could not build this.</b> Try other sizes, and please tell us what you entered.</div>', true); if (window.console) console.error(e); if (kit) kAfter(); return; }
-    last = { spec: sp, r: r, kit: kit, fur: fur };
-    $('doPack').textContent = kit ? 'Assembly pack, unit by unit' : 'Assembly pack, step by step';
-    var w = (kit ? kNotes(sp) : []).concat(r.warnings).map(esc).concat(r.clashes.map(function (c) { return 'Parts run into each other: ' + esc(c); }));
+    try { r = fur ? SmartFurniture.build(sp) : wd ? WK.build(sp) : SmartEngine.build(sp); } catch (e) { last = null; setWarns('<div class="warns"><b>The engine could not build this.</b> Try other sizes, and please tell us what you entered.</div>', true); if (window.console) console.error(e); if (kit) kAfter(); if (wd) wAfter(); return; }
+    last = { spec: sp, r: r, kit: kit, fur: fur, w: wd };
+    $('doPack').textContent = kit || (wd && !r.single) ? 'Assembly pack, unit by unit' : 'Assembly pack, step by step';
+    var w = (kit ? kNotes(sp) : wd ? r.fix : []).concat(r.warnings).map(esc).concat(r.clashes.map(function (c) { return 'Parts run into each other: ' + esc(c); }));
     // contents that do not fit (step 3) count as a problem, like a clash
-    var badFit = (r.contents || []).some(function (c) { return !c.fits || c.play[0] < 0 || c.play[1] < 0; }), hard = r.clashes.length > 0 || badFit;
+    var badFit = (r.contents || []).some(function (c) { return !c.fits || c.play[0] < 0 || c.play[1] < 0; }), hard = r.clashes.length > 0 || badFit || !!(wd && r.fix.length);
     setWarns(w.length ? '<div class="warns' + (hard ? '' : ' ok') + '"><b>' + (hard ? 'Check these:' : 'No clashes found. Notes to check:') + '</b><ul><li>' + w.join('</li><li>') + '</li></ul></div>'
       : '<div class="warns ok">No clashes found: every part fits without running into another. Still check the sizes yourself.</div>', hard);
     drawList(r.parts, sp.shop, kit);
@@ -730,30 +1134,33 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       var nU = sp.runs.reduce(function (a, rn) { return a + rn.units.filter(function (u) { return /base|sink|wall|cornerL/.test(u.type); }).length; }, 0);
       $('pSpec').textContent = 'Kitchen: ' + sp.runs.length + ' run' + (sp.runs.length > 1 ? 's' : '') + ', ' + nU + ' units, worktop ' + sp.worktop + ' mm. Printed ' + new Date().toLocaleDateString('en-GB') + '.';
     } else if (fur) $('pSpec').textContent = (sp.name || 'Furniture') + ': ' + sp.blocks.length + ' block' + (sp.blocks.length > 1 ? 's' : '') + ', ' + sp.shop.thick + ' mm board. Printed ' + new Date().toLocaleDateString('en-GB') + '.';
-    else $('pSpec').textContent = 'Wardrobe ' + sp.w + ' × ' + sp.h + ' × ' + sp.d + ' mm, ' + sp.units + ' carcass' + (sp.units > 1 ? 'es' : '') + ', ' + sp.sections.length + ' sections. Printed ' + new Date().toLocaleDateString('en-GB') + '.';
+    else $('pSpec').textContent = sp.title + '. Printed ' + new Date().toLocaleDateString('en-GB') + '.';
+    if (wd && r.bought.length) $('hw').innerHTML = '<h3>To buy (not on the cut list)</h3><ul><li>' + r.bought.map(esc).join('</li><li>') + '</li></ul>';
     place3D();
     var vb = viewBoxes(), ext = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
     vb.forEach(function (b) { ext[0] = Math.min(ext[0], b.x); ext[1] = Math.min(ext[1], b.y); ext[2] = Math.min(ext[2], b.z); ext[3] = Math.max(ext[3], b.x + b.w); ext[4] = Math.max(ext[4], b.y + b.h); ext[5] = Math.max(ext[5], b.z + b.d); });
-    var fk = mode + ':' + ext.map(function (n) { return Math.round(n / 300); }).join(',');
+    var fk = mode + (wd ? sp.layout : '') + ':' + ext.map(function (n) { return Math.round(n / 300); }).join(',');
     if (fk !== frameKey) { frameKey = fk; framed = false; }   // a different-sized model: frame it again
-    if (window.Cutlist3D) Cutlist3D.mount($('v3d'), vb, { height: stageH() }).then(place3D);
-    if (kit) kAfter();
+    if (window.Cutlist3D) Cutlist3D.mount($('v3d'), vb, { height: stageH(), view: view3D() }).then(place3D);
+    if (kit) kAfter(); if (wd) wAfter();
   }
+  function view3D() { return last && last.w && WK.VIEW[last.spec.layout] || null; }   // a walk-in is seen from its open side
   // kitchen boxes have Z = out from the back wall; the viewer's z runs the other way
   function viewBoxes() {
+    if (last.w) return WK.viewer(last.r);
     var vb = SmartEngine.forViewer(last.r.boxes);
     return last.kit ? vb.map(function (b) { return Object.assign({}, b, { z: -b.z - b.d }); }) : vb;
   }
   // edge banding comes on as standard; L = long edges, W = short edges (length = the longer size, along the grain)
   function ebText(e) {
-    var L = e.l + e.r, W = e.t + e.b;
-    if (L === 2 && W === 2) return 'all round';
-    if (!L && !W) return 'none';
-    return [L ? L + ' long' : '', W ? W + ' short' : ''].filter(Boolean).join(', ');
+    var c = function (v) { return v ? 1 : 0; }, L = c(e.l) + c(e.r), W = c(e.t) + c(e.b), x = (e.t === 2 || e.r === 2 || e.b === 2 || e.l === 2 ? ', doubled' : '') + (e.gflip ? ', grain across' : '');   // marks from an old cutlist
+    if (L === 2 && W === 2) return 'all round' + x;
+    if (!L && !W) return 'none' + x;
+    return [L ? L + ' long' : '', W ? W + ' short' : ''].filter(Boolean).join(', ') + x;
   }
   function ebMetres(parts, shop) {
-    return parts.reduce(function (m, p) { var e = EB(p, shop), lo = Math.max(p.a, p.b), sh = Math.min(p.a, p.b);
-      return m + ((e.l + e.r) * lo + (e.t + e.b) * sh) * p.qty / 1000; }, 0);
+    return parts.reduce(function (m, p) { var e = EB(p, shop), c = function (v) { return v ? 1 : 0; }, lo = Math.max(p.a, p.b), sh = Math.min(p.a, p.b);
+      return m + ((c(e.l) + c(e.r)) * lo + (c(e.t) + c(e.b)) * sh) * p.qty / 1000; }, 0);
   }
   function drawList(parts, shop, kit) {
     var by = {}, order = [], qty = 0, area = 0, G = kit ? KGROUPS : mode === 'furniture' ? FGROUPS : GROUPS;
@@ -788,7 +1195,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var map = {}, out = [];
     rows.forEach(function (p) {
       var e = p.eb || {}, code = codeOf ? codeOf(p) : (/back panel/i.test(p.name) ? backCode : '');
-      var k = code + ':' + p.L + 'x' + p.W + ':' + [e.t, e.r, e.b, e.l].map(function (x) { return x || 0; }).join('');
+      var k = code + ':' + p.L + 'x' + p.W + ':' + [e.t, e.r, e.b, e.l].map(function (x) { return x || 0; }).join('') + (e.gflip ? 'f' : '');
       var kind = String(p.name).replace(/\s*\([^()]*\)/g, '').split(',')[0].trim();
       if (!map[k]) { map[k] = { name: '', kinds: [], L: p.L, W: p.W, qty: 0, eb: p.eb, code: code, units: {} }; out.push(map[k]); }
       map[k].qty += p.qty;
@@ -802,9 +1209,9 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (!last || !acked()) return;
     var sp = last.spec, bt = (last.kit && sp.kshop && sp.kshop.backThick) || (sp.shop && sp.shop.backThick) || 3;
     var backCode = bt + ' mm back panel', cb = ($('k-cboard').value || '').trim(), fb = ($('k-fboard').value || '').trim();
-    var codeOf = last.kit && SmartEngine.finishOf ? function (r) { return r.fin === 'back' ? backCode : r.fin === 'gloss' ? fb : cb; } : null;
+    var codeOf = last.kit && SmartEngine.finishOf ? function (r) { return r.fin === 'back' ? backCode : r.fin === 'gloss' ? fb : cb; } : last.w ? wCodeOf() : null;
     var rows = groupForShop(last.r.parts.map(function (p) { return { name: p.name, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: EB(p, sp.shop), fin: SmartEngine.finishOf ? SmartEngine.finishOf(p) : '' }; }), backCode, codeOf);
-    var nm = last.fur ? (sp.name || 'Furniture') + ' (Smart Generator, check sizes)' : last.kit ? 'Kitchen, worktop ' + sp.worktop + ' (Smart Generator, check sizes)' : 'Wardrobe ' + sp.w + 'x' + sp.h + 'x' + sp.d + ' (Smart Generator, check sizes)';
+    var nm = last.fur ? (sp.name || 'Furniture') + ' (Smart Generator, check sizes)' : last.kit ? 'Kitchen, worktop ' + sp.worktop + ' (Smart Generator, check sizes)' : sp.title + ' (Smart Generator, check sizes)';
     rows.forEach(function (g) { delete g.units; });
     var ok = put(HANDOFF, JSON.stringify({ from: 'smart-generator', at: Date.now(), name: nm, parts: rows, thick: sp.shop.thick }));
     if (!ok) { alert('Could not pass the list on: this browser is blocking storage.'); return; }
@@ -855,14 +1262,18 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       }
       note = 'Smart Generator: ' + (sp.name || 'furniture') + '. Boards, backs, edge band, screws (estimate) and drawer runners (undermount runners have no price yet: fill it in). Add handles, hinges and any timber.';
     } else {
-      var slide = r.parts.some(function (p) { return p.tag === 'door' && /sliding/i.test(p.name); }) ? sp.w : 0;
-      var rails = (r.boxes || []).filter(function (b) { return b.hardware && b.name === 'Hanging rail'; }).map(function (b) { return Math.round(b.w); });
-      lines = PricingHandoff.fromMaterials(WardrobePrice.materials(rows, { doorHandle: 60, drawerHandle: 30, railRuns: rails, slidingWidth: slide }));
-      note = 'Smart Generator wardrobe ' + sp.w + ' × ' + sp.h + ' × ' + sp.d + ' mm. Handles counted as 60 cm on doors and 30 cm on drawers; screws are an estimate.';
+      lines = PricingHandoff.fromMaterials(wMaterials());
+      r.bought.forEach(function (b) { lines.push({ group: 'Fixtures', name: b, qty: 1, price: 0 }); });
+      note = 'Smart Generator: ' + sp.title + '. ' + (WS.hd ? 'Door handles counted as ' + WS.hd + ' cm, ' : 'No door handles; ') + '30 cm on drawers; screws are an estimate.' + (r.bought.length ? ' Glass and mirrors have no price yet: fill them in.' : '');
     }
-    PricingHandoff.send({ from: 'Smart Generator', item: last.fur ? (sp.name || 'Furniture') : K ? 'Kitchen, worktop ' + sp.worktop : 'Wardrobe ' + sp.w + ' × ' + sp.h + ' × ' + sp.d, note: note, lines: lines });
+    PricingHandoff.send({ from: 'Smart Generator', item: last.fur ? (sp.name || 'Furniture') : K ? 'Kitchen, worktop ' + sp.worktop : sp.title, note: note, lines: lines });
   };
-  $('doPrint').onclick = function () { if (last && acked()) window.print(); };
+  $('doPrint').onclick = function print1() {
+    if (!last || !acked() || !canPrint(print1)) return;
+    if (!last.w || !window.Cutlist3D) { window.print(); return; }
+    // the wardrobe's picture goes on top of the printed list, as on the old cutlist
+    Cutlist3D.pictures([{ boxes: viewBoxes(), view: view3D() }], 1200, 760).then(function (u) { $('pPic').src = u[0]; $('pPic').hidden = false; return $('pPic').decode(); }).catch(function () {}).then(function () { window.print(); });
+  };
   /* ---------------- Assembly pack (2026-11-29, owner: "when the cut parts came in they were so many it's easy to get
    * overwhelmed"). Printed for the workshop, never for the machine shop: a sorting sheet that follows the Cut Sheet's
    * grouped rows (each row says how many pieces go to which unit), then a page per unit (where it goes, the unit
@@ -1017,30 +1428,75 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   }
   function wSec(name) { var m = String(name).match(/\(Sec (\d+)/); return m ? +m[1] : 0; }
   function wDrawerOrder(p) { var n = p.name.toLowerCase(); return /chest/.test(n) ? 0 : /drawer front/.test(n) ? 2 : 1; }
+  // screws, hinges and runners of a set of parts, from the same counts the price uses (screws are an estimate)
+  function wHwLines(ps) {
+    var out = [], m = WardrobePrice.materials(ps.map(function (p) { return { name: p.name, tag: p.tag, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: {} }; }), {});
+    m.lines.forEach(function (l) {
+      if (l.group !== 'Fixtures') return;
+      var sc = /screws/.test(l.item) && (l.note || '').match(/about (\d+) screws/);
+      if (sc) out.push('about ' + sc[1] + ' × ' + l.item.replace(/, .*$/, '') + (/1¼/.test(l.item) ? ' (outside panels)' : ''));
+      else if (/^Hinges/.test(l.item)) out.push(l.note.replace(/ \(.*$/, '') + ' (' + l.qty + ' pair' + (l.qty > 1 ? 's' : '') + ')');
+      else if (/^Drawer runners/.test(l.item)) out.push(l.qty + ' pair' + (l.qty > 1 ? 's' : '') + ' of drawer runners, ' + l.item.replace(/^Drawer runners, /, ''));
+    });
+    return out;
+  }
+  function wHardware(ps) {   // a whole unit's: the above plus handles and track
+    var out = wHwLines(ps), n = function (re, tag) { return ps.reduce(function (a, p) { return a + ((re ? re.test(p.name) : p.tag === tag) ? p.qty : 0); }, 0); }, f = n(/drawer front/i), d = n(null, 'door');
+    if (f) out.push(f + ' drawer handle' + (f > 1 ? 's' : '')); if (d) out.push(d + ' door handle' + (d > 1 ? 's' : ''));
+    if (ps.some(function (p) { return p.tag === 'door' && /sliding/i.test(p.name); })) out.push('sliding door track');
+    return out;
+  }
+  // Several units (a walk-in, or a wardrobe with a dresser): a page per unit like the kitchen pack
+  function buildWalkinPack() {
+    var sp = last.spec, r = last.r, vb = viewBoxes(), shop = sp.shop, view = WK.VIEW[sp.layout] || null, bt = shop.backThick || 3, fin = wCodeOf();
+    var tick = '<span class="pk-tk" aria-hidden="true"></span>', pcs = function (ps) { return ps.reduce(function (a, p) { return a + p.qty; }, 0); };
+    var names = r.blocks.filter(function (b) { return b.kind !== 'filler' && b.kind !== 'gap'; }), late = function (p) { return p.block === 'Fillers' || /applied end panel/i.test(p.name) && p.block !== 'Island'; };
+    var title = function (b) { return b.kind === 'ward' ? 'Wardrobe ' + b.name : b.kind === 'corner' ? 'Corner ' + b.name : b.name; }, where = function (b) { return b.kind === 'island' ? 'In the middle of the room' : WALLN[b.run.wall] + ', ' + Math.round(b.w) + ' wide'; };
+    var tl = {}; names.forEach(function (b) { tl[b.name] = title(b); });
+    var total = pcs(r.parts), units = r.parts.filter(function (p) { return !late(p); }), rest = r.parts.filter(late);
+    var rows = groupForShop(r.parts.map(function (p) { return { name: p.name, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: p.band, fin: SmartEngine.finishOf(p), unit: late(p) ? 'At installation' : tl[p.block] }; }), bt + ' mm back panel', fin);
+    var th = '<thead><tr><th></th><th>Part</th><th class="n">Size</th><th class="n">Qty</th><th>Edge band</th></tr></thead>';
+    var trs = function (ps) { var said = {}; return ps.map(function (p) { var nt = p.note && !said[p.note] ? (said[p.note] = 1, p.note) : ''; return '<tr><td>' + tick + '</td><td>' + esc(p.name) + (nt ? '<div class="pk-note">' + esc(nt) + '</div>' : '') + '</td><td class="n">' + Math.max(p.a, p.b) + ' × ' + Math.min(p.a, p.b) + '</td><td class="n">' + p.qty + '</td><td class="nw">' + ebText(p.band) + '</td></tr>'; }).join(''); };
+    var h = '<section class="pk-page"><p class="pk-k">Assembly pack · for whoever puts it together</p><h1>' + esc(sp.title) + '</h1><p class="pk-sub">' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + total + ' pieces · ' + names.length + ' units · from the Smart Generator: check every size</p>' +
+      '<img class="pk-hero" data-pic="0" alt="The whole design"><ol class="pk-how"><li><b>Sort.</b> As the cut pieces come in, use the sorting sheet to put them into piles, one pile per unit. Write the unit on each piece in pencil.</li><li><b>Build one unit at a time.</b> Each has its own page: where it goes, its parts in build order with a box to tick, and its hardware.</li><li><b>Install.</b> Set the back wall first, corner units before the side runs. Level each unit, screw them together through the sides, then fix them to the wall. Fillers and end panels go on last.</li></ol>' +
+      '<p class="pk-check">Check: ' + pcs(units) + ' pieces in units + ' + pcs(rest) + ' fitted at installation = ' + total + ' pieces, the same as the cut sheet.</p><table class="pk-t"><thead><tr><th>Unit</th><th>Where</th><th class="n">Pieces</th></tr></thead><tbody>' +
+      names.map(function (b) { return '<tr><td><b>' + esc(title(b)) + '</b></td><td>' + esc(where(b)) + '</td><td class="n">' + pcs(units.filter(function (p) { return p.block === b.name; })) + '</td></tr>'; }).join('') + '</tbody></table></section>';
+    var codes = []; rows.forEach(function (g) { if (codes.indexOf(g.code) < 0) codes.push(g.code); });
+    h += '<section class="pk-page"><p class="pk-k">Step 1</p><h2>Sorting sheet<span>' + rows.length + ' rows, ' + total + ' pieces</span></h2><p class="pk-sub">Every row of the cut sheet, longest pieces first. Find the piece by its size and edge band, and share them out as shown.</p>' + codes.map(function (c) {
+      var gs = rows.filter(function (g) { return g.code === c; }).sort(function (a, b) { return b.L - a.L || b.W - a.W; });
+      return '<h3 class="pk-board">' + esc(c || 'Board') + ' <span>' + pcs(gs) + ' pieces</span></h3><table class="pk-t"><thead><tr><th></th><th class="n">Size</th><th>Edge band</th><th>On the cut sheet as</th><th class="n">Qty</th><th>Goes to</th></tr></thead><tbody>' + gs.map(function (g) { return '<tr><td>' + tick + '</td><td class="n"><b>' + g.L + ' × ' + g.W + '</b></td><td class="nw">' + ebText(g.eb || {}) + '</td><td>' + esc(g.name) + '</td><td class="n">' + g.qty + '</td><td class="pk-to">' + Object.keys(g.units).map(function (u) { return '<span><b>' + esc(u) + '</b> × ' + g.units[u] + '</span>'; }).join('') + '</td></tr>'; }).join('') + '</tbody></table>';
+    }).join('') + '</section>';
+    var jobs = [{ boxes: vb, view: view }];
+    names.forEach(function (b) {
+      var ps = units.filter(function (p) { return p.block === b.name; }), mine = vb.filter(function (x) { return x.block === b.name; }); if (!ps.length) return;
+      h += '<section class="pk-page"><p class="pk-k">' + esc(where(b)) + '</p><h2>' + esc(title(b)) + '<span>' + pcs(ps) + ' pieces</span></h2><div class="pk-pics"><figure><img data-pic="' + jobs.length + '" alt="Where it goes"><figcaption>Where it goes</figcaption></figure>'; jobs.push({ boxes: vb, view: view, tint: true, mark: function (x) { return x.block === b.name; } });
+      // a unit on a side wall is turned to face the reader
+      var o = (mine[0] && mine[0].out) || [0, 1]; h += '<figure><img data-pic="' + jobs.length + '" alt="' + esc(title(b)) + ' pulled apart"><figcaption>Pulled apart, doors see-through</figcaption></figure></div>'; jobs.push({ boxes: mine, explode: .35, view: [o[0] * .88 - o[1] * .5, .32, o[1] * .88 + o[0] * .5] });
+      var hw = wHardware(ps); mine.filter(function (x) { return x.name === 'Hanging rail'; }).forEach(function (x) { hw.push('hanging rail cut to ' + Math.round(Math.max(x.w, x.d)) + ' mm, a pair of brackets'); });
+      r.bought.forEach(function (x) { if (b.kind === 'island' ? /\(island\)/.test(x) : b.kind === 'dresser' && names.filter(function (q) { return q.kind === 'dresser'; }).length === 1 && /^Mirror/.test(x)) hw.push(x.replace(' (island)', '')); });
+      if (hw.length) h += '<p class="pk-hwl"><b>Hardware:</b> ' + hw.map(function (x) { return '<span>' + tick + esc(x) + '</span>'; }).join('') + '</p>';
+      h += '<table class="pk-t">' + th + '<tbody>' + WSTEPS.map(function (s) { var g = ps.filter(function (p) { return wStepOf(p) === s[0]; }); return g.length ? '<tr class="pk-st"><td colspan="5">' + (s[0] === 'finish' ? 'Tops, panels and finishing' : s[1]) + '</td></tr>' + trs(g) : ''; }).join('') + '</tbody></table></section>';
+    });
+    if (rest.length) h += '<section class="pk-page"><p class="pk-k">Last</p><h2>Fitted at installation<span>' + pcs(rest) + ' pieces</span></h2><p class="pk-sub">Fillers and end panels. Scribe the fillers to the walls and ceiling and trim them on site.</p><table class="pk-t">' + th + '<tbody>' + trs(rest) + '</tbody></table></section>';
+    return { html: h, jobs: jobs, check: { total: total, units: pcs(units), rest: pcs(rest), pages: names.length, sorted: pcs(rows), sortedToUnits: rows.reduce(function (a, g) { return a + Object.keys(g.units).reduce(function (b, u) { return b + g.units[u]; }, 0); }, 0) } };
+  }
   function buildWardrobePack() {
     var sp = last.spec, r = last.r, vb = viewBoxes(), shop = sp.shop || {};
     var stepTitle = {}; WSTEPS.forEach(function (s) { stepTitle[s[0]] = s[1]; });
     var bt = shop.backThick || 3, backCode = bt + ' mm back panel';
     var src = r.parts.map(function (p) { var st = wStepOf(p), sc = wSec(p.name);
-      return { name: p.name, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: EB(p, shop), unit: stepTitle[st] + (sc && st !== 'carcass' ? ', section ' + sc : '') }; });
-    var rows = groupForShop(src, backCode, null);
+      return { name: p.name, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: EB(p, shop), fin: SmartEngine.finishOf(p), unit: stepTitle[st] + (sc && st !== 'carcass' ? ', section ' + sc : '') }; });
+    var rows = groupForShop(src, backCode, $('c-cboard').value.trim() || $('c-fboard').value.trim() ? wCodeOf() : null);
     var pcs = function (ps) { return ps.reduce(function (a, p) { return a + p.qty; }, 0); };
     var total = pcs(r.parts), U = sp.units, sep = shop.sub && shop.sub.mode === 'separate', inset = shop.backType === 'inset';
     var tick = '<span class="pk-tk" aria-hidden="true"></span>';
     var date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    var title = 'Wardrobe ' + sp.w + ' × ' + sp.h + ' × ' + sp.d + ' mm';
+    var title = sp.title;
     var rails = vb.filter(function (b) { return b.name === 'Hanging rail'; });
     var sliding = r.parts.some(function (p) { return p.tag === 'door' && /sliding/i.test(p.name); });
     // the hardware of a step, from the same counts the price uses (screws are an estimate)
     function hwFor(ps, st) {
-      var out = [], m = WardrobePrice.materials(ps.map(function (p) { return { name: p.name, tag: p.tag, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: {} }; }), {});
-      m.lines.forEach(function (l) {
-        if (l.group !== 'Fixtures') return;
-        var sc = /screws/.test(l.item) && (l.note || '').match(/about (\d+) screws/);
-        if (sc) out.push('about ' + sc[1] + ' × ' + l.item.replace(/, .*$/, '') + (/1¼/.test(l.item) ? ' (outside panels)' : ''));
-        else if (/^Hinges/.test(l.item)) out.push(l.note.replace(/ \(.*$/, '') + ' (' + l.qty + ' pair' + (l.qty > 1 ? 's' : '') + ')');
-        else if (/^Drawer runners/.test(l.item)) out.push(l.qty + ' pair' + (l.qty > 1 ? 's' : '') + ' of drawer runners, ' + l.item.replace(/^Drawer runners, /, ''));
-      });
+      var out = wHwLines(ps);
       if (st === 'inside' && rails.length) {
         var lens = {}; rails.forEach(function (b) { var k = Math.round(b.w); lens[k] = (lens[k] || 0) + 1; });
         Object.keys(lens).forEach(function (k) { out.push(lens[k] + ' hanging rail' + (lens[k] > 1 ? 's' : '') + ' cut to ' + k + ' mm, a pair of brackets each'); });
@@ -1061,7 +1517,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         'Make each drawer box: the sides fit between the front and back, the base screws on underneath. Check each box is square.',
         'Fit the runners to the chest and the boxes, slide the boxes in, then screw the drawer fronts on from inside, with an even gap all round.'],
       door: [sliding ? 'Fix the track at the top and bottom, hang the doors, and adjust them until they run straight.' : 'Fix the hinges to the doors, hang them, and adjust the hinge screws until the gaps are even.', 'Fit the handles last.'],
-      finish: ['Fix the end panels to the outside of the end carcasses with the short screws from inside, so no screw shows.', 'Glue the toe kick face panels to the base frame. Fit the pelmet if there is one.']
+      finish: ['Fix the end panels to the outside of the end carcasses with the short screws from inside, so no screw shows.', 'Glue the toe kick face panels to the base frame. Fit the pelmet if there is one.', r.parts.some(function (p) { return /filler/i.test(p.name); }) ? 'Scribe the fillers to the walls and ceiling, trim them, and fix them from inside the carcass.' : '']
     };
     var steps = WSTEPS.filter(function (s) { return r.parts.some(function (p) { return wStepOf(p) === s[0]; }); });
     var th = '<thead><tr><th></th><th>Part</th><th>Where</th><th class="n">Size</th><th class="n">Qty</th><th>Edge band</th></tr></thead>';
@@ -1118,9 +1574,9 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     return { html: h, jobs: jobs, check: { total: total, inSteps: inSteps, steps: steps.length, sorted: pcs(rows), sortedToSteps: rows.reduce(function (a, g) { return a + Object.keys(g.units).reduce(function (b, u) { return b + g.units[u]; }, 0); }, 0) } };
   }
   $('doPack').onclick = function () {
-    if (!last || last.fur || !acked()) return;
+    if (!last || last.fur || !acked() || !canPrint(function () { $('doPack').click(); })) return;
     var btn = this, txt = btn.textContent, pk;
-    try { pk = last.kit ? buildPack() : buildWardrobePack(); } catch (e) { alert('Could not make the assembly pack: ' + e.message); return; }
+    try { pk = last.kit ? buildPack() : last.r.single ? buildWardrobePack() : buildWalkinPack(); } catch (e) { alert('Could not make the assembly pack: ' + e.message); return; }
     btn.disabled = true; btn.textContent = 'Making the pack…';
     var host = $('pack'); host.innerHTML = pk.html; window.__pack = pk.check;
     (window.Cutlist3D ? Cutlist3D.pictures(pk.jobs, 900, 560) : Promise.resolve([])).catch(function () { return []; }).then(function (urls) {
@@ -1140,12 +1596,12 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var sp = last.spec, boxes = viewBoxes(), K = last.kit, Fu = last.fur, Wd = Fu ? (sp.name || 'Furniture') : K ? 'Kitchen' : 'Wardrobe';
     var ext = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]; boxes.forEach(function (b) { ext[0] = Math.min(ext[0], b.x); ext[1] = Math.max(ext[1], b.x + b.w); ext[2] = Math.min(ext[2], b.y); ext[3] = Math.max(ext[3], b.y + b.h); ext[4] = Math.min(ext[4], b.z); ext[5] = Math.max(ext[5], b.z + b.d); });
     var fsz = Math.round(ext[1] - ext[0]) + ' × ' + Math.round(ext[3] - ext[2]) + ' × ' + Math.round(ext[5] - ext[4]) + ' mm';
-    var size = Fu ? fsz : K ? 'worktop ' + sp.worktop + ' mm' : sp.w + ' × ' + sp.h + ' × ' + sp.d + ' mm', base = Fu ? 'furniture-' + fsz.replace(/ × /g, 'x').replace(' mm', '') : K ? 'kitchen-' + sp.room.w : 'wardrobe-' + sp.w + 'x' + sp.h + 'x' + sp.d;
+    var size = Fu ? fsz : K ? 'worktop ' + sp.worktop + ' mm' : sp.title.replace(/^Wardrobe /, ''), base = Fu ? 'furniture-' + fsz.replace(/ × /g, 'x').replace(' mm', '') : K ? 'kitchen-' + sp.room.w : (last.r.single ? 'wardrobe-' : 'walk-in-') + sp.w + 'x' + sp.h + 'x' + sp.d;
     if (kind === 'dae') { Cutlist3D.download(base + '.dae', Cutlist3D.toDAE(boxes, Wd + ' ' + size), 'model/vnd.collada+xml'); return; }
     var title = prompt('Name on the client file (e.g. "' + (K ? 'Main kitchen' : 'Master bedroom wardrobe') + '")', Wd + ' design'); if (title === null) return;
     var bp = (window.ToolSettings && ToolSettings.loadBusiness) ? ToolSettings.loadBusiness() : Promise.resolve(null);
     bp.then(function (b) {
-      return Cutlist3D.offlineHTML(boxes, { title: title || Wd + ' design', size: size, date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+      return Cutlist3D.offlineHTML(boxes, { title: title || Wd + ' design', size: size, view: view3D(), date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
         business: b && b.bizName || '', phone: b && (b.phone || b.whatsapp) || '' });
     }).then(function (html) { Cutlist3D.download(base + '-3d.html', html, 'text/html'); })
       .catch(function (e) { alert('Could not make the file. Check your connection and try again. (' + e.message + ')'); });
@@ -1159,7 +1615,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function design() {
     if (mode === 'furniture') return { mode: 'furniture', design: JSON.parse(JSON.stringify(FS)) };
     return mode === 'kitchen' ? { mode: room, design: JSON.parse(JSON.stringify(KS)) }
-      : { mode: 'wardrobe', design: { w: num('w', 2400), h: num('h', 2100), d: num('d', 580), units: +$('units').value, secs: JSON.parse(JSON.stringify(secs)), cons: curCons() } };
+      : { mode: 'wardrobe', design: Object.assign(JSON.parse(JSON.stringify(WS)), { cons: curCons() }) };
   }
   function applyDesign(dd) {
     if (!dd || !dd.design) throw new Error('This file has no design in it.');
@@ -1172,14 +1628,13 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       setMode(dd.mode);   // switch first: switching loads that room's own design
       KS = dd.design; jobOnly = false; kTakeCons(); curRun = 0; kTop(); drawRuns(); kSave(); drawTabs(); go();
     } else {
-      var w = dd.design; $('w').value = w.w; $('h').value = w.h; $('d').value = w.d; $('units').value = String(w.units);
-      secs = w.secs; $('nsec').value = String(secs.length); drawSecs();
-      if (w.cons) { Object.keys(CONS).forEach(function (id) { if (w.cons[id] != null) $(id).value = w.cons[id]; }); saveCons(); }   // the settings it was drawn with
+      if (!dd.design.setup && !Array.isArray(dd.design.secs)) throw new Error('This wardrobe file has no design in it.');
+      wOpenDesign(dd.design, dd.design.cons);
       setMode('wardrobe');
     }
     run();
   }
-  function defaultName() { return mode === 'furniture' ? (FS && FS.name || 'Furniture') : mode === 'kitchen' ? (room === 'laundry' ? 'Laundry, ' : 'Kitchen, ') + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Wardrobe ' + num('w', 2400) + ' x ' + num('h', 2100); }
+  function defaultName() { return mode === 'furniture' ? (FS && FS.name || 'Furniture') : mode === 'kitchen' ? (room === 'laundry' ? 'Laundry, ' : 'Kitchen, ') + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : last && last.w ? last.spec.title : 'Wardrobe'; }
   function showCur(note) {
     var c = curFile && fileClients.filter(function (x) { return x.id === curFile.client_id; })[0];
     $('fCur').textContent = note || (curFile ? 'Open: ' + curFile.name + ' (' + (c ? c.name : 'No client') + (curFile.job ? ' › ' + curFile.job : '') + ')' : '');
@@ -1188,6 +1643,18 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (window.MyFiles && MyFiles.member()) return true;
     if (confirm(what + ' is for Carpentry Concierge members.\n\nLog in or join now?')) location.href = '/concierge/login.html?next=' + encodeURIComponent('/smart-generator.html');
     return false;
+  }
+  // cut lists saved in the old wardrobe cutlist (/cutlist, retired 2026-12-23) stay where they are and open here
+  function openCutlist(id) {
+    if (!needMember('Opening your saved cut lists')) return;
+    Concierge.api('/cutlists/' + id).then(function (r) {
+      var c = r.cutlist; fromCutlist(c.config); curFile = null;
+      showCur('Opened "' + c.name + '" from the old Cutlist. Use Save to My files to keep your changes; the old one stays as it was.');
+    }).catch(function (e) { alert('Could not open that cut list. ' + MyFiles.err(e)); });
+  }
+  function fromCutlist(cfg) {
+    if (!cfg || !cfg.S || !Array.isArray(cfg.S.secs)) throw new Error('This cut list has no design in it.');
+    var o = WK.fromCutlist(cfg); wOpenDesign(o.design, o.cons); setMode('wardrobe');
   }
   function openFile(id) {
     if (!needMember('Opening My files')) return;
@@ -1221,8 +1688,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   $('fUpIn').onchange = function () {
     var f = this.files[0]; this.value = '';
     MyFiles.readUpload(f).then(function (o) {
-      if (o.tool !== 'smart') throw new Error('That file is from another tool, not the Smart Generator.');
-      applyDesign(o.data); curFile = null;
+      if (o.tool === 'cutlist') fromCutlist(o.data);
+      else if (o.tool !== 'smart') throw new Error('That file is from another tool, not the Smart Generator.');
+      else applyDesign(o.data);
+      curFile = null;
       showCur('Opened "' + o.name + '" from a file. Use Save to My files to keep it in your account.');
     }).catch(function (e) { alert(e.message || 'Could not open that file.'); });
   };
@@ -1231,28 +1700,31 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   // The shared Files panel (js/tool-bar.js, 2026-11-24): open, rename, duplicate, move, download and delete (with Undo)
   // without leaving the tool. Same /api/files storage as before.
   function afterEdit(it) { return function (f) { if (curFile && curFile.id === it.id) { curFile = f; showCur(); } }; }
+  function oldList() { return Promise.reject(new Error('This one was saved in the old Cutlist. Open it and use Save to My files first; then you can rename, copy or move it.')); }
   if (window.ToolBar) ToolBar.files({
     title: 'Smart Generator designs', noun: 'design', member: true,
     current: function () { return curFile ? curFile.name : ''; },
     list: function () {
-      return Promise.all([MyFiles.clients(), MyFiles.list()]).then(function (r) {
-        fileClients = r[0]; var nm = {}; r[0].forEach(function (c) { nm[c.id] = c.name; });
+      return Promise.all([MyFiles.clients(), MyFiles.list(), Concierge.api('/cutlists').catch(function () { return {}; })]).then(function (r) {
+        fileClients = r[0]; var old = (r[2].cutlists || []).map(function (c) { return { id: 'c' + c.id, cl: c.id, name: c.name, where: 'From the old Cutlist', updated: c.updated_at }; }), nm = {}; r[0].forEach(function (c) { nm[c.id] = c.name; });
         return r[1].filter(function (f) { return f.tool === 'smart'; }).map(function (f) {
           return { id: f.id, name: f.name, where: (nm[f.client_id] || '') + (f.job ? ' › ' + f.job : ''), updated: f.updated_at, f: f };
-        });
+        }).concat(old);
       });
     },
-    open: function (it) { openFile(it.id); },
+    open: function (it) { if (it.cl) openCutlist(it.cl); else openFile(it.id); },
     save: function () { $('fSave').click(); },
     upload: function () { $('fUp').click(); },
-    rename: function (it, name) { return MyFiles.update(it.id, { name: name }).then(afterEdit(it)); },
+    rename: function (it, name) { if (it.cl) return oldList(); return MyFiles.update(it.id, { name: name }).then(afterEdit(it)); },
     move: function (it) {
+      if (it.cl) return oldList();
       return MyFiles.folderDialog({ title: 'Move "' + it.name + '"', askName: false, clientId: it.f.client_id, job: it.f.job, clients: fileClients, files: [], primary: 'Move' })
         .then(function (r) { if (!r) return false; return MyFiles.update(it.id, { client_id: r.client_id, job: r.job }).then(afterEdit(it)); });
     },
-    duplicate: function (it) { return MyFiles.get(it.id).then(function (f) { return MyFiles.create({ tool: 'smart', name: f.name + ' (copy)', client_id: f.client_id, job: f.job, data: f.data }); }); },
-    download: function (it) { return MyFiles.get(it.id).then(function (f) { MyFiles.download(f.name, 'smart', f.data); }); },
+    duplicate: function (it) { if (it.cl) return oldList(); return MyFiles.get(it.id).then(function (f) { return MyFiles.create({ tool: 'smart', name: f.name + ' (copy)', client_id: f.client_id, job: f.job, data: f.data }); }); },
+    download: function (it) { if (it.cl) return Concierge.api('/cutlists/' + it.cl).then(function (r) { MyFiles.download(r.cutlist.name, 'cutlist', r.cutlist.config); }); return MyFiles.get(it.id).then(function (f) { MyFiles.download(f.name, 'smart', f.data); }); },
     remove: function (it) {
+      if (it.cl) return Concierge.api('/cutlists/' + it.cl).then(function (r) { return Concierge.api('/cutlists/' + it.cl, { method: 'DELETE' }).then(function () { return function () { return Concierge.api('/cutlists', { method: 'POST', body: { name: r.cutlist.name, config: r.cutlist.config } }); }; }); });
       return MyFiles.get(it.id).then(function (f) {
         return MyFiles.remove(it.id).then(function () {
           if (curFile && curFile.id === it.id) { curFile = null; showCur(''); }
@@ -2009,10 +2481,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   if (FOK) fLoad();
 
   /* ---------------- Tabs (2026-12-16, owner: "move to a tab system instead of a long scroll"). Kitchen: Setup, Runs,
-   * 3D view, Cut list, Settings. Wardrobe: Design, 3D view, Cut list, Settings. One 3D view: place3D() moves it into the
+   * 3D view, Cut list, Settings. Wardrobe: Setup, Design, 3D view, Cut list, Settings. One 3D view: place3D() moves it into the
    * slot of the tab on screen (big on the 3D tab, small beside the runs or the wardrobe design). */
   var TABS = { kitchen: [['setup', 'Setup'], ['runs', 'Runs'], ['3d', '3D view'], ['list', 'Cut list'], ['settings', 'Settings']],
-    wardrobe: [['design', 'Design'], ['3d', '3D view'], ['list', 'Cut list'], ['settings', 'Settings']],
+    wardrobe: [['wsetup', 'Setup'], ['design', 'Design'], ['3d', '3D view'], ['list', 'Cut list'], ['settings', 'Settings']],
     furniture: [['fdesign', 'Design'], ['3d', '3D view'], ['list', 'Cut list'], ['settings', 'Settings']] };
   var TABKEY = 'nwd-smart-tab', curTab = {};
   try { curTab = JSON.parse(get(TABKEY) || '{}') || {}; } catch (e) { curTab = {}; }
@@ -2034,6 +2506,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (focus) $('t-' + k).focus();
     place3D();
     if (k === 'setup' && KS) drawSetup();
+    if (k === 'wsetup') wDrawSetup();
     if (k === 'setup' || k === 'runs') planAll();
   }
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
@@ -2647,24 +3120,31 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     mode = m === 'kitchen' || m === 'laundry' ? 'kitchen' : m === 'furniture' ? 'furniture' : 'wardrobe'; put(MODE, mode === 'kitchen' ? room : mode);
     var on = mode === 'kitchen' ? room : mode;
     document.querySelectorAll('.mode button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === on ? 'true' : 'false'); });
-    drawTabs(); showTab(curTab[mode] || TABS[mode][0][0]);
+    lockPrint();
+    drawTabs(); showTab(mode === 'wardrobe' && !WS.setup.layout ? 'wsetup' : curTab[mode] || TABS[mode][0][0]);
     if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + (mode === 'kitchen' ? '#' + room : mode === 'furniture' ? '#furniture' : ''));
     go();
   }
   document.querySelectorAll('.mode button').forEach(function (b) { b.onclick = function () { setMode(b.dataset.mode); }; });
 
-  loadCons(); drawSecs();
+  loadCons();
+  try { WS = wFix(JSON.parse(get(WKEY) || 'null') || {}); } catch (e) { WS = wBlank(); }
+  var fromPlanner = wPlanner(), oldId = location.hash.match(/^#cutlist=(\d+)$/);   // links to the old /cutlist arrive as ?m=wardrobe, a saved one with #cutlist=<id>
+  wDraw(); wDrawSetup(); lockPrint();
   if (KOK) {
     var own = { '#prampram': 'prampram', '#prampram-laundry': 'prampramLaundry' }[location.hash];   // the owner's job, not linked
-    var start = own ? (own === 'prampramLaundry' ? 'laundry' : 'kitchen') : ({ '#kitchen': 'kitchen', '#laundry': 'laundry', '#wardrobe': 'wardrobe', '#furniture': 'furniture' }[location.hash] || get(MODE));
+    var start = own ? (own === 'prampramLaundry' ? 'laundry' : 'kitchen') : ({ '#kitchen': 'kitchen', '#laundry': 'laundry', '#wardrobe': 'wardrobe', '#furniture': 'furniture' }[location.hash] || (fromPlanner || oldId || /[?&]m=wardrobe\b/.test(location.search) ? 'wardrobe' : get(MODE)));
     room = start === 'laundry' ? 'laundry' : 'kitchen';
     kInit();
     if (own) { jobOnly = true; KS = fromEngine(EX[own]); kTakeCons(); kTop(); drawRuns(); }
     var fileHash = location.hash.match(/^#file=(\d+)$/);   // opened from My files on the profile page
+    if (fromPlanner) curTab.wardrobe = 'list';
     setMode(start);
     if (fileHash) openFile(+fileHash[1]);
+    if (oldId) openCutlist(+oldId[1]);
+    if (fromPlanner) showCur('Your design from the wardrobe planner is loaded. Every part and the materials price are on this page: check the sizes against your room before you buy or cut.');
   }
-  else { document.querySelector('.mode').hidden = true; drawTabs(); showTab(curTab.wardrobe || 'design'); go(); }
+  else { document.querySelector('.mode').hidden = true; drawTabs(); showTab(curTab.wardrobe || 'wsetup'); go(); }
 })();
 </script>
 <div id="pack" class="pack"></div>

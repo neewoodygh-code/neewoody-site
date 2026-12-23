@@ -1,5 +1,5 @@
 // Parity test: the Smart Generator engine (js/smart/engine.js) against the wardrobe cutlist
-// (cutlist.html calculate()) on a range of wardrobes. Every part name, size and count must match,
+// (docs/legacy/cutlist.html calculate(), retired from the site 2026-12-23 and kept for this test) on a range of wardrobes. Every part name, size and count must match,
 // and the engine's placed parts must not clash. Run: node scripts/test-smart-engine.mjs
 // (starts a local web server on port 8766; needs Playwright + its Chromium. On the owner's PC it is
 // installed in the main checkout's node_modules (npm install --no-save playwright; npx playwright install chromium),
@@ -29,7 +29,7 @@ const b = await chromium.launch();
 const p = await b.newPage();
 let failed = 0;
 for (const [label, c] of CASES) {
-  await p.goto(`http://localhost:${PORT}/cutlist.html`);
+  await p.goto(`http://localhost:${PORT}/docs/legacy/cutlist.html`);
   await p.addScriptTag({ url: `/js/smart/engine.js?t=${Date.now()}` });
   const res = await p.evaluate((c) => {
     const set = (id, v) => { const el = document.getElementById(id); el.value = v; };
