@@ -501,7 +501,7 @@
 
 <script src="js/concierge.js?v=20261113b"></script>
 <script src="js/tool-bar.js?v=20261223"></script>
-<script src="js/my-files.js?v=20261123b"></script>
+<script src="js/my-files.js?v=20261224"></script>
 <script src="js/tool-settings.js?v=20261124"></script>
 <script>
 /* ============================================================
@@ -1059,13 +1059,14 @@ function getList(){ return load(K_LIST, []) || []; }
 function setList(l){ warnStore(lsSet(K_LIST,l)); schedulePush(); }
 function saveInvoice(){
   var list=getList();
-  var snap=JSON.parse(JSON.stringify(INV));
+  var snap=JSON.parse(JSON.stringify(INV)), home=snap.fileIn; delete snap.fileIn;   // home = the project it was started from
   if(!snap.savedId){ snap.savedId=uid(); INV.savedId=snap.savedId; persist(); }
   var entry={ savedId:snap.savedId, number:snap.number, docType:snap.docType, client:snap.client,
               project:snap.project, date:snap.date, total:finalRange().min, totalMax:finalRange().max, savedAt:Date.now(), data:snap };
   var i=list.findIndex(function(x){return x.savedId===snap.savedId;});
   if(i>=0) list[i]=entry; else list.unshift(entry);
   setList(list);
+  if(home) MyFiles.place('invoice', snap.savedId, home).then(function(){ if(INV.savedId===snap.savedId){ delete INV.fileIn; persist(); } }).catch(function(){});
   toast('Saved · '+ (snap.number||'invoice'));
 }
 // The shared Files panel (js/tool-bar.js, 2026-11-24): open, duplicate, download, upload and delete (with Undo) saved
@@ -1367,6 +1368,16 @@ function checkHandoff(){
   toast('Imported quote'+(h.ref?' '+h.ref:''));
 }
 
+// "New invoice" on a project page (Projects tab, 2026-12-24): client and project filled in; the first save files it there.
+function startInProject(p, sent, imported){
+  if(sent && !imported) return;   // said no to the import: leave the open draft alone
+  if(!imported){
+    if((INV.client||INV.project||grandTotal()>0) && !confirm('Start a new invoice for '+p.project+(p.client?', '+p.client:'')+'?\n\nThe one on screen is cleared unless you saved it.')) return;
+    INV=blankInvoice(); INV.client=p.client||''; INV.project=p.project;
+  }
+  INV.fileIn=p; persist(); syncForm(); renderItems(); renderDoc(); syncBalance();
+}
+
 /* ── boot: member gate ── */
 function showGate(title,msg,showLink){
   document.getElementById('gateTitle').textContent=title;
@@ -1404,7 +1415,10 @@ async function boot(){
   document.getElementById('app').style.display='';
   if(!INV.currency) INV.currency='GH₵';
   syncForm(); renderItems(); renderDoc(); syncBalance();
+  var fromProj=window.MyFiles && MyFiles.takeProject('invoice'), before=INV, sent=false;
+  try{ sent=!!localStorage.getItem('nwd-invoice-handoff'); }catch(e){}
   checkHandoff();  // a quote pushed from the Pricing tool → seed a new draft
+  if(fromProj) startInProject(fromProj, sent, INV!==before);
   // pull the account blob, merge, keep it in sync; then lay the shared business details on top
   Promise.resolve(cloudSync()).catch(function(){}).then(function(){
     invDeepLink();

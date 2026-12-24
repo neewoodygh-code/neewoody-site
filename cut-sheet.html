@@ -798,7 +798,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 
 <script src="js/concierge.js?v=20261113b"></script>
 <script src="js/tool-bar.js?v=20261223"></script>
-<script src="js/my-files.js?v=20261123b"></script>
+<script src="js/my-files.js?v=20261224"></script>
 <script>
 /* Inside Carpentry Concierge the way "home" is the Concierge, not the Neewoody site (owner 2026-11-17):
    members go to their member area, everyone else to the Concierge front page. Only the NW logo leads to neewoodygh.com. */
@@ -808,7 +808,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 })();
 </script>
 <script src="js/tool-settings.js?v=20261124"></script>
-<script src="js/pricing-handoff.js?v=20261123"></script>
+<script src="js/pricing-handoff.js?v=20261224"></script>
 <script>
 // ══════════════════════════════════════════════════════
 //  CUT SHEET GENERATOR — standalone, vanilla JS
@@ -1061,6 +1061,8 @@ async function cloudSync(){
 // forget — never blocks a local save, and safe to retry (find-or-create).
 async function linkProjectToClient(proj, arr){
   if(!(window.Concierge && Concierge.tokenAlive())) return;
+  // started from a project page: it belongs to that client, so its own name must not make or rename a client
+  if(proj.home){ if(proj.home.client_id){ proj.clientId=proj.home.client_id; projSave(arr); } return; }
   try{
     var res = proj.clientId ? await Concierge.saveClient({name:proj.name}, proj.clientId)
                              : await Concierge.saveClient({name:proj.name});
@@ -1172,6 +1174,23 @@ function persistCurrentList(){
   list.data=snapshot(); list.savedAt=Date.now(); proj.updatedAt=Date.now();
   projSave(arr);
 }
+// ── A cut list started from a project page (Projects tab on Home, 2026-12-24) ──
+// Kept until the first save, which files the Cut Sheet project in that project on Home. Only My files' own record is written.
+var HOME_KEY='nwd-cs-home';
+function low(s){ return String(s||'').trim().toLowerCase(); }
+function csHome(){ try{ return JSON.parse(localStorage.getItem(HOME_KEY)||'null'); }catch(e){ return null; } }
+function csSetHome(p){   // fills in the project name; the next save makes it
+  var name=(p.client?p.client+', ':'')+p.project;
+  try{ localStorage.setItem(HOME_KEY, JSON.stringify({name:name, p:p})); }catch(e){}
+  curProjId=null; curListId=null; U.proj=name;
+}
+function csPlace(id,p){ MyFiles.place('cutsheet', id, p).then(function(){ try{ localStorage.removeItem(HOME_KEY); }catch(e){} }).catch(function(){}); }
+function takeProjectStart(){
+  var p=window.MyFiles && MyFiles.takeProject('cutsheet'); if(!p) return;
+  if(hasContent()) newList();
+  csSetHome(p); U.listName=''; fillSettings(); renderParts(); renderAll(); save(); renderListChips();
+  projStatus('New cut list for '+U.proj+'. Name it, add the parts and press Save cut list.');
+}
 function saveCurrentList(){
   var pname=(U.proj||'').trim();
   var lname=(U.listName||'').trim();
@@ -1184,6 +1203,7 @@ function saveCurrentList(){
   if(!proj){ proj={id:'j'+now, name:pname, updatedAt:now, lists:[]}; arr.unshift(proj); }
   else proj.name=pname;
   curProjId=proj.id;
+  var home=csHome(); if(home && low(home.name)===low(pname)){ if(!proj.home && !proj.clientId) proj.home=home.p; csPlace(proj.id, home.p); }
   var list = (curListId&&findList(proj,curListId)) || null;
   if(!list){ for(var j=0;j<proj.lists.length;j++){ if(proj.lists[j].name.toLowerCase()===lname.toLowerCase()){ list=proj.lists[j]; break; } } }
   if(!list){ list={id:'l'+now, name:lname, savedAt:now, data:snapshot()}; proj.lists.unshift(list); }
@@ -2020,7 +2040,8 @@ function priceJob(){
     lines.push({group:'Edge band', name:'Edge band, '+rl+' m roll', qty:rolls, price:num(U.rollPrice,0)});
     lines.push({group:'Edge banding application', name:'Edge banding application, per roll', qty:rolls, price:num(U.applyPrice,0)});
   }
-  PricingHandoff.send({ from:'Cut Sheet', item:printLabel()||'', note:'Cut Sheet: '+gs.length+' colour'+(gs.length!==1?'s':'')+', '+(bandMM/1000).toFixed(1)+' m edge band. Hardware is not on a cut sheet: add it under Fixtures.', lines:lines });
+  var hp=curProjId&&findProj(projStore(),curProjId);
+  PricingHandoff.send({ from:'Cut Sheet', project:hp&&hp.home||null, item:printLabel()||'', note:'Cut Sheet: '+gs.length+' colour'+(gs.length!==1?'s':'')+', '+(bandMM/1000).toFixed(1)+' m edge band. Hardware is not on a cut sheet: add it under Fixtures.', lines:lines });
 }
 // Print running header, rendered as a repeating <thead> cell (see renderSheet).
 function buildPrintHead(gs){
@@ -2198,6 +2219,7 @@ function clearAll(){
   if(bar) bar.style.display='flex';
   fetchSession();   // async: adopt the member's own logo & number if signed in
   takeSmartHandoff();
+  takeProjectStart();
   csDeepLink();
 })();
 // Parts passed on from the Smart Generator (experimental, smart-generator.html). Read once, then removed.
@@ -2210,6 +2232,7 @@ function takeSmartHandoff(){
   parts=[]; ebState={}; seq=1; curListId=null;
   h.parts.forEach(function(p){ var id=uid(); parts.push({id:id,name:String(p.name||''),L:+p.L||0,W:+p.W||0,qty:Math.max(1,+p.qty||1),code:String(p.code||'').slice(0,40)}); var e=p.eb||{}, v=function(x){ return x===2?2:(x?1:0); }; ebState[id]={t:v(e.t),r:v(e.r),b:v(e.b),l:v(e.l),gflip:!!e.gflip}; });
   U.listName=String(h.name||'Smart Generator'); U.entryMode='list';
+  if(h.project && h.project.project) csSetHome(h.project);
   if(+h.thick>0) U.thick=+h.thick;
   fillSettings(); renderParts(); renderAll(); save(); renderListChips();
   projStatus('Added '+h.parts.length+' parts from the Smart Generator (experimental). Edge banding is marked as standard: check every size and tap off the edges this job does not need.');

@@ -190,7 +190,7 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
 .frow{ display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .7rem; padding:.6rem .85rem; border-top:1px solid #eee6da; }
 .frow:first-child{ border-top:none; }
 .frow .ftool{ font-size:.68rem; font-weight:600; letter-spacing:.04em; color:#fff; background:var(--navy); border-radius:3px; padding:.15rem .45rem; white-space:nowrap; }
-.frow .ftool.old{ background:#8a7f70; }
+.frow .ftool.old{ background:#6b6155; }
 .frow .fmain{ flex:1 1 10rem; min-width:0; display:flex; flex-direction:column; }
 .frow .fname{ font-weight:500; overflow-wrap:anywhere; color:inherit; text-decoration:none; }
 .frow a.fname:hover{ text-decoration:underline; }
@@ -204,6 +204,40 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
 .fmore button:hover, .fmore button:focus-visible{ background:#efe9df; } .fmore button.del{ color:#8a2a1a; }
 .fempty{ color:var(--muted); font-size:.9rem; padding:.4rem 0; }
 .fwarn{ font-size:.82rem; color:#8a2a1a; margin:.3rem 0; }
+/* Projects tab (2026-12-24) */
+a.ftile{ text-decoration:none; }
+#projects{ scroll-margin-top:90px; }
+.fcrumb a{ color:var(--navy); text-decoration:underline; text-underline-offset:2px; }
+h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
+.pj-list{ list-style:none; background:#fff; border:1px solid rgba(31,47,88,.15); border-radius:6px; }
+.pj-list li + li{ border-top:1px solid #eee6da; }
+.pj-row{ display:flex; align-items:center; justify-content:space-between; gap:.8rem; padding:.7rem .85rem; }
+.pj-row:hover b{ text-decoration:underline; text-underline-offset:2px; }
+.pj-n{ min-width:0; } .pj-n b{ display:block; font-weight:600; overflow-wrap:anywhere; } .pj-n small{ font-size:.78rem; color:var(--muted); line-height:1.45; }
+.pj-tags{ display:flex; flex-wrap:wrap; gap:.3rem; justify-content:flex-end; flex:none; max-width:45%; }
+.pj-stage, .pj-late{ font-size:.72rem; font-weight:600; border-radius:3px; padding:.15rem .45rem; white-space:nowrap; background:var(--cream-dark); color:var(--ink); }
+.pj-stage.s-approved, .pj-stage.s-workshop, .pj-stage.s-installed{ background:var(--navy); color:var(--cream); }
+.pj-stage.s-paid{ background:#e3ecdf; color:#24502a; }
+.pj-late{ background:#f6dfd9; color:#8a2a1a; }
+.pj-head{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.4rem 1rem; margin-bottom:.8rem; }
+.pj-head h2{ font-size:1.5rem; font-weight:500; overflow-wrap:anywhere; }
+.pj-links{ display:flex; flex-wrap:wrap; gap:.9rem; font-size:.88rem; } .pj-links a{ color:var(--navy); font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+.pj-steps{ display:flex; flex-wrap:wrap; gap:.35rem; margin-bottom:1rem; }
+.pj-steps button{ font:inherit; font-size:.84rem; font-weight:500; padding:.5rem .8rem; border:1px solid rgba(31,47,88,.25); border-radius:4px; background:#fff; color:var(--ink); cursor:pointer; }
+.pj-steps button:hover{ border-color:var(--navy); }
+.pj-steps button[aria-pressed=true]{ background:var(--navy); border-color:var(--navy); color:var(--cream); font-weight:600; }
+.pj-money .n{ font-size:1.15rem; white-space:nowrap; } .pj-money .htile:hover{ border-color:rgba(31,47,88,.12); }
+.pj-sec{ margin-top:1.5rem; }
+.pj-sh{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem .8rem; margin-bottom:.5rem; }
+.pj-sh h3{ font-size:1rem; font-weight:600; } .pj-sh span{ display:flex; flex-wrap:wrap; gap:.4rem; }
+.pj-amt{ font-weight:600; font-size:.92rem; text-align:right; font-variant-numeric:tabular-nums; margin-left:auto; } .pj-amt small{ display:block; font-weight:400; font-size:.75rem; color:var(--muted); }
+.pj-out{ font:inherit; font-size:.78rem; color:var(--muted); background:none; border:none; text-decoration:underline; text-underline-offset:2px; cursor:pointer; padding:.35rem .2rem; }
+.frow input[type=checkbox]{ width:20px; height:20px; flex:none; padding:0; }
+.pj-put{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.7rem; } .pj-put select{ width:auto; flex:1 1 12rem; }
+.pcard form.pj-form{ padding:0; } .pj-form .pbtn{ margin-top:1rem; }
+.pj-two{ display:grid; gap:0 .8rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); }
+.pj-act{ margin-top:1.3rem; display:flex; flex-wrap:wrap; gap:.5rem; } .pbtn.del{ color:#8a2a1a; border-color:rgba(138,42,26,.4); }
+.pj-msg{ font-size:.88rem; color:#2e6b2e; min-height:1.3em; margin-top:.8rem; }
 /* phones: the same header rules as the directory (lockup and buttons on their own rows) */
 @media (max-width: 600px){
   header.top{ position:static; flex-wrap:wrap; row-gap:.65rem; padding:.75rem 1rem; }
@@ -285,8 +319,9 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
 <nav class="gonav" id="goNav" aria-label="Members area sections"></nav>
 <main class="pwrap">
   <nav class="crumb" aria-label="Breadcrumb"><a href="directory.html">Carpentry Concierge</a><span aria-hidden="true">›</span><span aria-current="page">Home</span></nav>
-  <div class="ptabs" role="tablist" aria-label="Home and profile">
+  <div class="ptabs" role="tablist" aria-label="Home, projects and profile">
     <button type="button" role="tab" id="tab-home" aria-controls="home" aria-selected="true">Home</button>
+    <button type="button" role="tab" id="tab-projects" aria-controls="projects" aria-selected="false" tabindex="-1">Projects</button>
     <button type="button" role="tab" id="tab-profile" aria-controls="profile" aria-selected="false" tabindex="-1">Edit profile</button>
   </div>
   <section class="pcard" id="profile" role="tabpanel" aria-labelledby="tab-profile" hidden>
@@ -396,6 +431,11 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
     </form>
   </section>
 
+  <section class="pcard files" id="projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
+    <div class="mhead"><h1>Projects</h1><button type="button" class="pbtn" id="pjNew">New project</button></div>
+    <div class="fbody" id="pjBody">Loading your projects…</div>
+  </section>
+
   <div id="home" role="tabpanel" aria-labelledby="tab-home">
   <div id="dashHome" class="dash-home v2" hidden></div>
   <div class="htwo" id="homePanels" hidden></div>
@@ -403,7 +443,7 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
   <section class="pcard files" id="files" aria-labelledby="filesTitle">
     <div class="mhead"><h1 id="filesTitle">My files</h1><button type="button" class="pbtn" id="fUp">Upload a file</button></div>
     <div class="fbody">
-      <p class="fnote">Everything you have saved in the tools, in a folder for each client and a folder for each job inside it. Smart Generator designs can be opened, moved, renamed, downloaded and deleted here. Saves from the other tools can be moved to any folder here too; they open in their own tool, and moving them here changes nothing inside that tool.</p>
+      <p class="fnote">Everything you have saved in the tools, in a folder for each client and a folder for each project inside it. Smart Generator designs can be opened, moved, renamed, downloaded and deleted here. Saves from the other tools can be moved to any folder here too; they open in their own tool, and moving them here changes nothing inside that tool.</p>
       <div class="ftools">
         <input type="search" id="fQ" placeholder="Search all files" aria-label="Search all files">
         <select id="fTool" aria-label="Show files from"><option value="">All tools</option></select>
@@ -418,8 +458,10 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
 <aside id="railTips" aria-label="Your membership"></aside>
 </div>
 <script src="../js/concierge.js?v=20261113b"></script>
-<script src="../js/my-files.js?v=20261123b"></script>
-<script src="../js/whats-new.js?v=20261224e"></script>
+<script src="../js/my-files.js?v=20261224"></script>
+<script src="../js/quote-calc.js?v=20261224"></script>
+<script src="../js/projects.js?v=20261224"></script>
+<script src="../js/whats-new.js?v=20261224f"></script>
 <script>
 (function () {
   'use strict';
@@ -773,14 +815,15 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
   }
   async function loadFiles() {
     var host = document.getElementById('fList');
-    var calls = [MyFiles.list(), MyFiles.clients(), C.api('/cutlists'), C.api('/cutsheets'), C.api('/pricing/quotes'), C.api('/invoices'), C.api('/places')];
+    var calls = [MyFiles.list(), MyFiles.clients(), C.api('/cutlists'), C.api('/cutsheets'), C.api('/pricing/quotes'), C.api('/invoices'), C.api('/places'), C.api('/projects'), C.api('/pricing/config')];
     var res = await Promise.all(calls.map(function (p) { return p.then(function (v) { return { ok: true, v: v }; }, function (e) { return { ok: false, e: e }; }); }));
     var warn = [];
-    var names = ['My files', 'your clients', 'cutlists', 'Cut Sheet projects', 'Job Pricing quotes', 'invoices', 'your folders'];
+    var names = ['My files', 'your clients', 'cutlists', 'Cut Sheet projects', 'Job Pricing quotes', 'invoices', 'your folders', 'your project details', 'your pricing settings'];
     res.forEach(function (r, i) { if (!r.ok) warn.push('Could not load ' + names[i] + ' just now.'); });
     var V = function (i) { return res[i].ok ? res[i].v : null; };
     var files = V(0) || [], clients = V(1) || [];
-    fState = { files: files, clients: clients, quotes: ((V(4) || {}).quotes) || [], cutlistCount: ((V(2) || {}).cutlists || []).length };
+    fState = { files: files, clients: clients, quotes: ((V(4) || {}).quotes) || [], cutlistCount: ((V(2) || {}).cutlists || []).length,
+      projects: (V(7) || {}).projects || [], config: (V(8) || {}).config || null };
     var byId = {}, byName = {};
     clients.forEach(function (c) { byId[c.id] = c; byName[String(c.name).trim().toLowerCase()] = c; });
     var rows = [];
@@ -791,11 +834,11 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
     }
     // step 3: a folder chosen in My files for an older tool's save wins over the tool's own client (the tool is never written)
     var places = {}; ((V(6) || {}).places || []).forEach(function (p) { places[p.tool + ':' + p.ref] = p; });
-    function old(tool, ref, folder, name, date) {
+    function old(tool, ref, folder, name, date, more) {
       ref = ref == null ? '' : String(ref);
       var p = ref && places[tool + ':' + ref], r = { tool: tool, ref: ref, own: folder, folder: folder, job: '', name: name, date: date };
       if (p) { r.place = p; r.folder = folderOf(p.client_id); r.job = p.job || ''; }
-      rows.push(r);
+      rows.push(Object.assign(r, more));
     }
     files.forEach(function (f) { rows.push({ tool: f.tool, folder: folderOf(f.client_id), job: f.job || '', name: f.name, date: f.updated_at, file: f }); });
     ((V(2) || {}).cutlists || []).forEach(function (c) { old('cutlist', c.id, '', c.name, c.updated_at); });
@@ -803,10 +846,10 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
       var n = (pj.lists || []).length;
       old('cutsheet', pj.id, folderOf(pj.clientId, pj.name), (pj.name || 'Project') + ': ' + n + ' cut list' + (n === 1 ? '' : 's'), pj.updatedAt);
     });
-    ((V(4) || {}).quotes || []).forEach(function (q) { old('quote', q.id || q.refId, folderOf(q.clientId, q.client), (q.refId ? q.refId + ' ' : '') + (q.item || 'Quote'), q.updatedAt || q.createdAt); });
+    ((V(4) || {}).quotes || []).forEach(function (q) { old('quote', q.id || q.refId, folderOf(q.clientId, q.client), (q.refId ? q.refId + ' ' : '') + (q.item || 'Quote'), q.updatedAt || q.createdAt, { q: q }); });
     (((V(5) || {}).data || {}).list || []).forEach(function (e) {
       var kind = e.docType === 'quote' ? 'Quote' : e.docType === 'receipt' ? 'Receipt' : 'Invoice';
-      old('invoice', e.savedId || e.number, folderOf(null, e.client), kind + ' ' + (e.number || '') + (e.project ? ', ' + e.project : ''), e.savedAt);
+      old('invoice', e.savedId || e.number, folderOf(null, e.client), kind + ' ' + (e.number || '') + (e.project ? ', ' + e.project : ''), e.savedAt, { inv: e });
     });
     rows.forEach(function (r) { r.t = toMs(r.date); });
     fState.rows = rows; fState.warn = warn;
@@ -816,7 +859,7 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
       .map(function (t) { return '<option value="' + t + '">' + TOOL[t] + ' (' + cnt[t] + ')</option>'; }).join('');
     sel.value = cnt[keep] ? keep : '';
     if (fView.folder != null && !rows.some(function (r) { return r.folder === fView.folder; })) fView = { folder: null, job: null };
-    renderFiles();
+    renderFiles(); Projects.render();
   }
   function toMs(v) {
     if (!v) return 0; if (typeof v === 'number') return v;
@@ -891,10 +934,12 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
       var inF = all.filter(function (r) { return r.folder === fView.folder; });
       if (fView.job == null) {
         var jobs = inF.filter(function (r) { return r.job; }), loose = inF.filter(function (r) { return !r.job; });
-        if (jobs.length) h += '<p class="fhead">Jobs</p>' + tiles(group(jobs, 'job'), 'job');
+        if (jobs.length) h += '<p class="fhead">Projects</p>' + tiles(group(jobs, 'job'), 'job');
         if (loose.length) h += (jobs.length ? '<p class="fhead">Other files</p>' : '') + list(loose);
         if (!inF.length) h += none;
       } else {
+        var cl = fState.clients.filter(function (c) { return c.name === fView.folder; })[0];
+        h += '<p class="fsum"><a href="#project=c' + (cl ? cl.id : 0) + '/' + E(encodeURIComponent(fView.job)) + '" style="text-decoration:underline">Open the project page</a> for its stage, price, payments and notes.</p>';
         h += list(inF.filter(function (r) { return r.job === fView.job; })) || none;
       }
     }
@@ -907,6 +952,7 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
   }
   // "Go to" links into the members area (same list and icons as the directory's left rail)
   var RAIL_IC = {
+    projects: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><path d="m9 14 2.2 2.2L15.5 12"/>',
     home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
     directory: '<circle cx="9" cy="7" r="3.2"/><path d="M2.5 20v-1.5a4.5 4.5 0 0 1 4.5-4.5h4a4.5 4.5 0 0 1 4.5 4.5V20"/><path d="M17 4.2a3.2 3.2 0 0 1 0 6"/><path d="M20.5 20v-1.5a4.3 4.3 0 0 0-2.8-4"/>',
     jobs: '<rect x="2.5" y="7" width="19" height="13" rx="2"/><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7"/><path d="M2.5 12h19"/>',
@@ -921,6 +967,7 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
   };
   var RAIL_ITEMS = [
     { tab: 'home', label: 'Home', sub: 'Your jobs, alerts and files', href: 'profile.html' },
+    { tab: 'projects', label: 'Projects', sub: 'Each client and job', href: 'profile.html#projects' },
     { tab: 'directory', label: 'Directory', sub: 'Find & hire members' },
     { tab: 'jobs', label: 'Jobs', sub: 'Post work · get hired' },
     { tab: 'services', label: 'Services', sub: 'Buy-for-me · who offers what' },
@@ -935,40 +982,47 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
   (function () {
     var h = '<div class="rail-h">Go to</div>';
     RAIL_ITEMS.forEach(function (it) {
-      h += '<a class="rnav' + (it.href ? ' active" aria-current="page' : '') + '" href="' + (it.href ? it.href : 'directory.html#' + it.tab) + '"' + (it.vendor ? ' data-vendor hidden' : '') + '>' +
+      h += '<a class="rnav"' + (it.href ? ' data-own="' + it.tab + '"' : '') + ' href="' + (it.href ? it.href : 'directory.html#' + it.tab) + '"' + (it.vendor ? ' data-vendor hidden' : '') + '>' +
         '<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + (RAIL_IC[it.tab] || '') + '</svg></span>' +
         '<span class="lb"><b>' + it.label + '</b><i>' + it.sub + '</i></span></a>';
     });
     document.getElementById('goNav').innerHTML = h;
     // Home is this page: open the Home tab instead of reloading
-    document.querySelector('#goNav .rnav.active').addEventListener('click', function (e) {
-      e.preventDefault(); showTab('home'); history.replaceState(null, '', location.pathname + location.search); window.scrollTo(0, 0);
+    document.querySelector('#goNav [data-own=home]').addEventListener('click', function (e) {
+      e.preventDefault(); history.replaceState(null, '', location.pathname + location.search); showTab('home'); window.scrollTo(0, 0);
     });
   })();
   // Tabs (2026-11-23). Owner: "Concierge landing page = the profile page: the greeting, your files underneath, and the
   // next tab where you edit your profile". Home = greeting + My files; Edit profile = the form. #profile / #emergency
   // open Edit profile; anything else (incl. #files) opens Home.
-  var TABS = ['home', 'profile'];
-  function tabHash(t) { return t === 'profile' ? '#profile' : location.pathname + location.search; }
+  var TABS = ['home', 'projects', 'profile'];
+  function tabHash(t) { return t !== 'home' ? '#' + t : location.pathname + location.search; }
+  var shownProjects = false;
+  Projects.init({ host: document.getElementById('pjBody'), newBtn: document.getElementById('pjNew'), state: function () { return fState; }, reload: loadFiles, openHref: openHref, date: fdate, ms: toMs, tools: TOOL });
   function showTab(name, focus) {
     TABS.forEach(function (t) {
       var b = document.getElementById('tab-' + t), on = t === name;
       b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
       document.getElementById(t).hidden = !on;
     });
+    document.querySelectorAll('#goNav [data-own]').forEach(function (a) {
+      var on = a.dataset.own === name; a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (name === 'projects') { Projects.render(); if (!shownProjects) { shownProjects = true; C.track('tab', { tab: 'projects' }); } }
     if (focus) document.getElementById('tab-' + name).focus();
   }
   TABS.forEach(function (t, i) {
     var b = document.getElementById('tab-' + t);
-    b.addEventListener('click', function () { showTab(t); history.replaceState(null, '', tabHash(t)); });
+    b.addEventListener('click', function () { history.replaceState(null, '', tabHash(t)); showTab(t); });
     b.addEventListener('keydown', function (e) {
       var k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!k) return;
       e.preventDefault(); var n = TABS[(i + k + TABS.length) % TABS.length];
-      showTab(n, true); history.replaceState(null, '', tabHash(n));
+      history.replaceState(null, '', tabHash(n)); showTab(n, true);
     });
   });
-  function tabFromHash() { showTab(location.hash === '#profile' || location.hash === '#emergency' ? 'profile' : 'home'); }
-  window.addEventListener('hashchange', tabFromHash);
+  function tabFromHash() { showTab(location.hash === '#profile' || location.hash === '#emergency' ? 'profile' : Projects.owns(location.hash) ? 'projects' : 'home'); }
+  window.addEventListener('hashchange', function () { tabFromHash(); if (Projects.owns(location.hash)) document.getElementById('projects').scrollIntoView({ block: 'start' }); });
   tabFromHash();
 
   // The greeting (same as the members area dashboard, same data): your open jobs and buys, unread alerts, the post
@@ -1033,7 +1087,7 @@ header.top{ background:var(--navy); color:var(--cream); padding:1.1rem 1.5rem;
   }
   function renderMembership() {
     var host = document.getElementById('railTips'), E = C.escapeHtml; if (!host || !me) return;
-    var since = me.joined_at ? new Date(String(me.joined_at).replace(' ', 'T') + 'Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    var since = me.joined_at ? new Date(String(me.joined_at).replace(' ', 'T').replace(/Z$/, '') + 'Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     var m = membership || {}, badge, plan, note = '';
     if (me.role === 'admin') { badge = '<span class="badge">Admin</span>'; plan = 'Admin'; }
     else if (me.is_founder) { badge = '<span class="badge">Founding member</span>'; plan = 'Lifetime, paid'; }

@@ -25,7 +25,7 @@
       return false;
     }
     if (!h.lines || !h.lines.length) { alert('Nothing to price yet: add some parts first.'); return false; }
-    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, at: Date.now(), from: h.from, item: h.item || '', note: h.note || '', lines: h.lines })); }
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, at: Date.now(), from: h.from, item: h.item || '', note: h.note || '', lines: h.lines, project: h.project || null })); }
     catch (e) { alert('Could not pass the job on: this browser is blocking storage.'); return false; }
     location.href = '/carpenter-pricing.html#from-tools';
     return true;

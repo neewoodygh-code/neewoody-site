@@ -400,6 +400,13 @@ async function route(request, env, ctx) {
   if (path === '/api/places' && method === 'GET') return withAuth(request, env, (m) => listPlaces(env, m));
   if (path === '/api/places' && method === 'PUT') return withPaid(request, env, (m) => setPlace(request, env, m));
 
+  // ---- member: projects (2026-12-24; a project is a My files job folder plus stage, address, dates and notes) ----
+  if (path === '/api/projects' && method === 'GET')  return withAuth(request, env, (m) => listProjects(env, m));
+  if (path === '/api/projects' && method === 'POST') return withPaid(request, env, (m) => createProject(request, env, m));
+  const mProject = path.match(/^\/api\/projects\/(\d+)$/);
+  if (mProject && method === 'PUT')    return withPaid(request, env, (m) => updateProject(request, env, m, Number(mProject[1])));
+  if (mProject && method === 'DELETE') return withPaid(request, env, (m) => deleteProject(env, m, Number(mProject[1])));
+
   // ---- member: saved cutlists (free to use, login to persist) ----
   if (path === '/api/cutlists' && method === 'GET')  return withAuth(request, env, (m) => listCutlists(env, m));
   if (path === '/api/cutlists' && method === 'POST') return withPaid(request, env, (m) => saveCutlist(request, env, m));
@@ -930,6 +937,7 @@ async function adminDeleteMember(request, env, admin, rawPhone) {
     env.DB.prepare('DELETE FROM saved_cutlists WHERE member_phone = ?').bind(phone),
     env.DB.prepare('DELETE FROM member_files WHERE member_phone = ?').bind(phone),
     env.DB.prepare('DELETE FROM file_places WHERE member_phone = ?').bind(phone),
+    env.DB.prepare('DELETE FROM projects WHERE member_phone = ?').bind(phone),
     env.DB.prepare('DELETE FROM login_attempts WHERE phone = ?').bind(phone),
     env.DB.prepare('DELETE FROM jobs WHERE poster_phone = ?').bind(phone),
     env.DB.prepare('DELETE FROM buy_requests WHERE poster_phone = ?').bind(phone),
@@ -991,6 +999,7 @@ async function purgePending(env, onlyPhone) {
     q(`DELETE FROM saved_cutlists WHERE member_phone IN ${sub}`),
     q(`DELETE FROM member_files WHERE member_phone IN ${sub}`),
     q(`DELETE FROM file_places WHERE member_phone IN ${sub}`),
+    q(`DELETE FROM projects WHERE member_phone IN ${sub}`),
     q(`DELETE FROM login_attempts WHERE phone IN ${sub}`),
     q(`DELETE FROM jobs WHERE poster_phone IN ${sub}`),
     q(`DELETE FROM buy_requests WHERE poster_phone IN ${sub}`),
@@ -2573,6 +2582,120 @@ async function setPlace(request, env, member) {
      ON CONFLICT(member_phone, tool, ref) DO UPDATE SET client_id = excluded.client_id, job = excluded.job, updated_at = datetime('now')`
   ).bind(member.phone, tool, ref, clientId, job).run();
   return json({ ok: true, place: { tool, ref, client_id: clientId, job } });
+}
+
+// ── projects (migration 0039, 2026-12-24) ──────────────────────────────
+// A project is the job folder My files already has: client_id + name match member_files / file_places (client_id + job).
+// Renaming or moving a project therefore moves its folder in the same batch, and removing one only takes its saves out
+// of the folder; no save is ever deleted and the tools' own data is never written.
+const PROJECT_STAGES = ['enquiry', 'quoted', 'approved', 'workshop', 'installed', 'paid', 'lost'];
+const PROJECTS_MAX_PER_MEMBER = 500;
+const PROJECT_COLS = 'id, client_id, name, stage, address, start_date, due_date, notes, created_at, updated_at';
+
+// fields present in the body, cleaned; {error} when one is not valid
+function projectFields(body) {
+  const out = {};
+  if (body.stage !== undefined) {
+    if (!PROJECT_STAGES.includes(body.stage)) return { error: 'invalid_stage' };
+    out.stage = body.stage;
+  }
+  for (const k of ['start_date', 'due_date']) {
+    if (body[k] === undefined) continue;
+    const v = String(body[k] || '');
+    if (v && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(new Date(v + 'T00:00:00Z')))) return { error: 'invalid_date' };
+    out[k] = v;
+  }
+  if (body.address !== undefined) out.address = String(body.address || '').trim().slice(0, 200);
+  if (body.notes !== undefined) out.notes = String(body.notes || '').trim().slice(0, 4000);
+  return { out };
+}
+
+// SQL for "in this client's folder". A client that was deleted counts as no client, the way My files shows it.
+async function inClient(env, member, id) {
+  const live = id != null && await env.DB.prepare('SELECT 1 AS x FROM clients WHERE id = ? AND member_phone = ?').bind(id, member.phone).first();
+  return live ? { sql: 'client_id = ?', bind: [id] }
+    : { sql: '(client_id IS NULL OR client_id NOT IN (SELECT id FROM clients WHERE member_phone = ?))', bind: [member.phone] };
+}
+async function findProject(env, member, clientId, name) {
+  const w = await inClient(env, member, clientId);
+  return env.DB.prepare(`SELECT ${PROJECT_COLS} FROM projects WHERE member_phone = ? AND ${w.sql} AND lower(name) = lower(?)`)
+    .bind(member.phone, ...w.bind, name).first();
+}
+
+async function listProjects(env, member) {
+  const { results } = await env.DB.prepare(
+    `SELECT ${PROJECT_COLS} FROM projects WHERE member_phone = ? ORDER BY updated_at DESC`
+  ).bind(member.phone).all();
+  return json({ projects: results || [] });
+}
+
+async function createProject(request, env, member) {
+  const body = await readJson(request);
+  const name = String(body.name || '').trim().slice(0, FILE_JOB_MAX);
+  if (!name) return json({ error: 'name_required' }, 400);
+  const clientId = await ownClientId(env, member, body.client_id);
+  if (clientId === undefined) return json({ error: 'invalid_client' }, 400);
+  const f = projectFields(body);
+  if (f.error) return json(f, 400);
+  const same = await findProject(env, member, clientId, name);
+  if (same) return json({ project: same, existed: true });
+  const c = await env.DB.prepare('SELECT COUNT(*) AS c FROM projects WHERE member_phone = ?').bind(member.phone).first();
+  if (c && c.c >= PROJECTS_MAX_PER_MEMBER) return json({ error: 'too_many_projects', limit: PROJECTS_MAX_PER_MEMBER }, 400);
+  const o = f.out;
+  const r = await env.DB.prepare(
+    'INSERT INTO projects (member_phone, client_id, name, stage, address, start_date, due_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).bind(member.phone, clientId, name, o.stage || 'enquiry', o.address || '', o.start_date || '', o.due_date || '', o.notes || '').run();
+  const row = await env.DB.prepare(`SELECT ${PROJECT_COLS} FROM projects WHERE id = ?`).bind(r.meta.last_row_id).first();
+  return json({ project: row }, 201);
+}
+
+async function updateProject(request, env, member, id) {
+  const cur = await env.DB.prepare(`SELECT ${PROJECT_COLS} FROM projects WHERE id = ? AND member_phone = ?`).bind(id, member.phone).first();
+  if (!cur) return json({ error: 'not_found' }, 404);
+  const body = await readJson(request);
+  const f = projectFields(body);
+  if (f.error) return json(f, 400);
+  const set = f.out;
+  let name = cur.name, clientId = cur.client_id;
+  if (body.name !== undefined) {
+    name = String(body.name || '').trim().slice(0, FILE_JOB_MAX);
+    if (!name) return json({ error: 'name_required' }, 400);
+  }
+  if (body.client_id !== undefined) {
+    clientId = await ownClientId(env, member, body.client_id);
+    if (clientId === undefined) return json({ error: 'invalid_client' }, 400);
+  }
+  const stmts = [];
+  if (name !== cur.name || clientId !== cur.client_id) {
+    const same = await findProject(env, member, clientId, name);
+    if (same && same.id !== id) return json({ error: 'project_exists' }, 409);
+    set.name = name; set.client_id = clientId;
+    const w = await inClient(env, member, cur.client_id);
+    for (const t of ['member_files', 'file_places']) {
+      stmts.push(env.DB.prepare(`UPDATE ${t} SET client_id = ?, job = ? WHERE member_phone = ? AND ${w.sql} AND lower(job) = lower(?)`)
+        .bind(clientId, name, member.phone, ...w.bind, cur.name));
+    }
+  }
+  const keys = Object.keys(set);
+  if (!keys.length) return json({ error: 'nothing_to_change' }, 400);
+  stmts.push(env.DB.prepare(`UPDATE projects SET ${keys.map((k) => k + ' = ?').join(', ')}, updated_at = datetime('now') WHERE id = ? AND member_phone = ?`)
+    .bind(...keys.map((k) => set[k]), id, member.phone));
+  await env.DB.batch(stmts);
+  const row = await env.DB.prepare(`SELECT ${PROJECT_COLS} FROM projects WHERE id = ?`).bind(id).first();
+  return json({ project: row });
+}
+
+// Removes the project only: its saves stay under the client, outside any project.
+async function deleteProject(env, member, id) {
+  const cur = await env.DB.prepare('SELECT id, client_id, name FROM projects WHERE id = ? AND member_phone = ?').bind(id, member.phone).first();
+  if (!cur) return json({ error: 'not_found' }, 404);
+  const w = await inClient(env, member, cur.client_id);
+  await env.DB.batch([
+    ...['member_files', 'file_places'].map((t) =>
+      env.DB.prepare(`UPDATE ${t} SET job = '' WHERE member_phone = ? AND ${w.sql} AND lower(job) = lower(?)`).bind(member.phone, ...w.bind, cur.name)),
+    env.DB.prepare('DELETE FROM projects WHERE id = ? AND member_phone = ?').bind(id, member.phone),
+  ]);
+  return json({ deleted: true });
 }
 
 // ── saved cutlists ─────────────────────────────────────────────────────

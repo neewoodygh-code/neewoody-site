@@ -708,7 +708,7 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
 </footer>
 
 <script src="js/concierge.js?v=20261113b"></script>
-<script src="js/my-files.js?v=20261123b"></script>
+<script src="js/my-files.js?v=20261224"></script>
 <script src="js/tool-bar.js?v=20261223"></script>
 <script>
 (function(){ var m = window.Concierge && Concierge.tokenAlive && Concierge.tokenAlive();
@@ -722,7 +722,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 <script src="js/smart/walkin.js?v=20261223b"></script>
 <script src="js/smart/furniture.js?v=20261224c"></script>
 <script src="js/smart/price.js?v=20261223b"></script>
-<script src="js/pricing-handoff.js?v=20261123"></script>
+<script src="js/pricing-handoff.js?v=20261224"></script>
 <script src="js/cutlist-3d.js?v=20261223b"></script>
 <script>
 (function () {
@@ -1238,7 +1238,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var rows = groupForShop(last.r.parts.map(function (p) { return { name: p.name, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: EB(p, sp.shop), fin: SmartEngine.finishOf ? SmartEngine.finishOf(p) : '' }; }), backCode, codeOf);
     var nm = last.fur ? (sp.name || 'Furniture') + ' (Smart Generator, check sizes)' : last.kit ? 'Kitchen, worktop ' + sp.worktop + ' (Smart Generator, check sizes)' : sp.title + ' (Smart Generator, check sizes)';
     rows.forEach(function (g) { delete g.units; });
-    var ok = put(HANDOFF, JSON.stringify({ from: 'smart-generator', at: Date.now(), name: nm, parts: rows, thick: sp.shop.thick }));
+    var ok = put(HANDOFF, JSON.stringify({ from: 'smart-generator', at: Date.now(), name: nm, parts: rows, thick: sp.shop.thick, project: inProject() }));
     if (!ok) { alert('Could not pass the list on: this browser is blocking storage.'); return; }
     location.href = '/cut-sheet.html#from-smart';
   };
@@ -1291,7 +1291,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       r.bought.forEach(function (b) { lines.push({ group: 'Fixtures', name: b, qty: 1, price: 0 }); });
       note = 'Smart Generator: ' + sp.title + '. ' + (WS.hd ? 'Door handles counted as ' + WS.hd + ' cm, ' : 'No door handles; ') + '30 cm on drawers; screws are an estimate.' + (r.bought.length ? ' Glass and mirrors have no price yet: fill them in.' : '');
     }
-    PricingHandoff.send({ from: 'Smart Generator', item: last.fur ? (sp.name || 'Furniture') : K ? 'Kitchen, worktop ' + sp.worktop : sp.title, note: note, lines: lines });
+    PricingHandoff.send({ from: 'Smart Generator', project: inProject(), item: last.fur ? (sp.name || 'Furniture') : K ? 'Kitchen, worktop ' + sp.worktop : sp.title, note: note, lines: lines });
   };
   $('doPrint').onclick = function print1() {
     if (!last || !acked() || !canPrint(print1)) return;
@@ -1712,6 +1712,13 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     }
     run();
   }
+  // started from a project page (Projects tab on Home, 2026-12-24): saves, cut lists and prices go to that project
+  var proj = null;
+  function inProject() {
+    if (!curFile) return proj;
+    var c = fileClients.filter(function (x) { return x.id === curFile.client_id; })[0];
+    return curFile.job ? { client_id: c ? c.id : null, client: c ? c.name : '', project: curFile.job } : null;
+  }
   function defaultName() { return mode === 'furniture' ? (FS && FS.name || 'Furniture') : mode === 'kitchen' ? (room === 'laundry' ? 'Laundry, ' : 'Kitchen, ') + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : last && last.w ? last.spec.title : 'Wardrobe'; }
   function showCur(note) {
     var c = curFile && fileClients.filter(function (x) { return x.id === curFile.client_id; })[0];
@@ -1747,7 +1754,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     Promise.all([MyFiles.clients(), MyFiles.list()]).then(function (r) {
       fileClients = r[0]; files = r[1].filter(function (f) { return f.tool === 'smart'; });
       return MyFiles.folderDialog({ title: curFile ? 'Save this design' : 'Save to My files', name: curFile ? curFile.name : defaultName(),
-        clientId: curFile && curFile.client_id, job: curFile && curFile.job, clients: fileClients, files: files,
+        clientId: curFile ? curFile.client_id : proj && proj.client_id, job: curFile ? curFile.job : proj && proj.project, clients: fileClients, files: files,
         primary: curFile ? 'Save over the open file' : 'Save', secondary: curFile ? 'Save as a new file' : null });
     }).then(function (r) {
       if (!r) return;
@@ -3509,6 +3516,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     setMode(start);
     if (fileHash) openFile(+fileHash[1]);
     if (oldId) openCutlist(+oldId[1]);
+    proj = window.MyFiles && MyFiles.takeProject ? MyFiles.takeProject('smart') : null;
+    if (proj) showCur('For ' + (proj.client ? proj.client + ' › ' : '') + proj.project + '. Save to My files puts the design in that project. If the design on screen is from another job, start a new one first.');
     if (fromPlanner) showCur('Your design from the wardrobe planner is loaded. Every part and the materials price are on this page: check the sizes against your room before you buy or cut.');
   }
   else { document.querySelector('.mode').hidden = true; drawTabs(); showTab(curTab.wardrobe || 'wsetup'); go(); }

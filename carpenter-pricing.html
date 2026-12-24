@@ -91,7 +91,8 @@
 <div id="root"></div>
 <script src="js/tool-settings.js?v=20261124"></script>
 <script src="js/tool-bar.js?v=20261223"></script>
-<script src="js/my-files.js?v=20261123b"></script>
+<script src="js/my-files.js?v=20261224"></script>
+<script src="js/quote-calc.js?v=20261224"></script>
 <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
@@ -109,58 +110,9 @@ const LOGIN_URL = '/concierge/login.html?next=/carpenter-pricing.html';
 const getToken = () => { try { return localStorage.getItem(CONCIERGE_TOKEN_KEY) || ''; } catch (e) { return ''; } };
 
 // ── Constants ─────────────────────────────────────────────────────────
-const DEFAULT_OVERHEAD = {
-  billableDays: 20,
-  ownerRate: 200,
-  labourRates: { supervisor:200, lead:150, hand:100, trainee:50 },
-  tierMults: { basic:1.35, standard:1.55, premium:1.80, luxury:2.00 },
-  addOnPcts: { rush:20, customDesign:12, cnc:18, remoteInstall:8 },
-  running: [
-    { id:'r01', name:'Workshop rent / space', amount:500,  hint:'Monthly rent or equivalent if owned' },
-    { id:'r02', name:'Electricity',           amount:200,  hint:'Workshop power — lights, machines, charging' },
-    { id:'r03', name:'Transport / fuel',      amount:300,  hint:'Material runs, site visits' },
-    { id:'r04', name:'Phone & internet',      amount:100,  hint:'Business calls, WhatsApp, data' },
-    { id:'r05', name:'Miscellaneous',         amount:150,  hint:'Small consumables, unexpected costs' },
-  ],
-  capital: [
-    { id:'c01', name:'Table saw',         cost:12000, lifeYears:7   },
-    { id:'c02', name:'Router(s)',         cost:3000,  lifeYears:3   },
-    { id:'c03', name:'Drills & drivers',  cost:5000,  lifeYears:4   },
-    { id:'c04', name:'Circular saw',      cost:2000,  lifeYears:4   },
-    { id:'c05', name:'Sander(s)',         cost:1500,  lifeYears:3   },
-    { id:'c06', name:'Other tools',       cost:5000,  lifeYears:3   },
-  ],
-};
+// The sums live in js/quote-calc.js (2026-12-24), shared with the Projects tab so both always show the same price.
+const { DEFAULT_OVERHEAD, TIERS, ADDONS, LABOUR_RATES, EXP_CATS, calcOverheadDay, tierMultFor, addOnPctFor, matTotal, calcQuote, calcActual } = window.QuoteCalc;
 
-function calcOverheadDay(cfg) {
-  const c = cfg || DEFAULT_OVERHEAD;
-  const running  = (c.running||[]).reduce((s,r) => s + (+r.amount||0), 0);
-  const capital  = (c.capital||[]).reduce((s,x) => s + (+x.cost||0) / (Math.max(1,+x.lifeYears||1) * 12), 0);
-  const days     = Math.max(1, +c.billableDays||20);
-  return Math.round((running + capital) / days);
-}
-
-const TIERS = [
-  { id:'basic',    label:'Basic Build',    sub:'Just the essentials',      mult:1.35 },
-  { id:'standard', label:'Standard Build', sub:'Functional & presentable', mult:1.55 },
-  { id:'premium',  label:'Premium',        sub:'We take our time',         mult:1.80 },
-  { id:'luxury',   label:'Luxury',         sub:'At your beck and call',    mult:2.00 },
-];
-
-const ADDONS = [
-  { id:'rush',         label:'Rush',          pct:20 },
-  { id:'customDesign', label:'Custom design', pct:12 },
-  { id:'cnc',          label:'CNC / carved',  pct:18 },
-  { id:'remoteInstall',label:'Remote install', pct:8 },
-];
-
-// Effective per-member multipliers: the member's saved config wins, else the
-// defaults above. Lets each carpenter price to their own market instead of
-// inheriting one fixed set of margins.
-const tierMultFor = (cfg, id) => { const d = TIERS.find(t => t.id === id); const dv = d ? d.mult : 1; return (cfg && cfg.tierMults && cfg.tierMults[id] != null) ? +cfg.tierMults[id] : dv; };
-const addOnPctFor = (cfg, id) => { const d = ADDONS.find(a => a.id === id); const dv = d ? d.pct : 0; return (cfg && cfg.addOnPcts && cfg.addOnPcts[id] != null) ? +cfg.addOnPcts[id] : dv; };
-
-const LABOUR_RATES = { supervisor:200, lead:150, hand:100, trainee:50 };
 const LABOUR_ROLES = [
   { id:'supervisor', label:'Supervisor'     },
   { id:'lead',       label:'Lead apprentice'},
@@ -193,7 +145,6 @@ const OPTIONAL_MATERIALS = [
   { id:'o04', name:'Glass'            },
 ];
 
-const EXP_CATS   = ['materials','labour','logistics','overhead','other'];
 const STATUS_META = {
   draft:    { label:'Draft',    color:'var(--muted)' },
   sent:     { label:'Sent',     color:'var(--warn)'  },
@@ -216,11 +167,6 @@ const makeMat = (def, jobType) => ({
   qty:1, unitPrice:0, expanded:false, subItems:[],
 });
 const makeOpt = def => ({ id:def.id, name:def.name, on:false, qty:1, unitPrice:0, expanded:false, subItems:[] });
-const matTotal = m => {
-  if (m.subItems?.length) return m.subItems.reduce((s,si)=>s+(si.qty||0)*(si.unitPrice||0), 0);
-  return (m.qty||0)*(m.unitPrice||0);
-};
-
 // ── Session ───────────────────────────────────────────────────────────
 const getSession   = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; } };
 const setSession   = s  => localStorage.setItem(SESSION_KEY, JSON.stringify(s));
@@ -301,37 +247,6 @@ async function apiAuth(identifier, pin) {
     body: JSON.stringify({ identifier: identifier.trim(), pin }),
   });
   return r.json();
-}
-
-// ── Pricing engine ────────────────────────────────────────────────────
-function calcQuote(q, overheadCfg) {
-  const tier        = TIERS.find(t=>t.id===q.tierId) || TIERS[1];
-  const totalDays   = (q.workshopDays||0) + (q.siteDays||0);
-  const contingency = q.contingencyPct || 0;
-  const effectiveDays = contingency > 0 ? Math.ceil(totalDays * (1 + contingency/100)) : totalDays;
-  const dayRate     = calcOverheadDay(overheadCfg);
-  const overhead    = dayRate * effectiveDays;
-  const rates       = overheadCfg?.labourRates || LABOUR_RATES;
-  let labour = 0;
-  (q.crew||[]).forEach(r => { labour += (rates[r.roleId]||0) * (r.count||0) * (r.days||effectiveDays); });
-  const ownerRate = overheadCfg?.ownerRate ?? DEFAULT_OVERHEAD.ownerRate;
-  if (q.includeOwner) labour += ownerRate * (q.ownerDays||effectiveDays);
-  const allMats  = [...(q.materials||[]), ...(q.optionals||[])];
-  const matAmt   = allMats.filter(m=>m.on).reduce((s,m)=>s+matTotal(m), 0);
-  const log      = q.logistics||{};
-  const logistics= (+log.primary||0) + (+log.secondary||0)*(log.secondaryReturn?2:1) + (+log.siteVisits||0)*(+log.siteVisitCost||0) + (+log.stayNights||0)*(+log.stayRooms||1)*(+log.stayRate||0);
-  const rawCost  = overhead + labour + matAmt + logistics;
-  let addOnMult  = 1;
-  Object.entries(q.addOns||{}).forEach(([id,on])=>{ if(on) addOnMult *= 1 + (addOnPctFor(overheadCfg,id)/100); });
-  const tMult        = tierMultFor(overheadCfg, tier.id);
-  const quotedPrice  = rawCost * tMult * addOnMult;
-  const grossMargin  = quotedPrice - rawCost;
-  const marginPct    = quotedPrice>0?(grossMargin/quotedPrice)*100:0;
-  return { overhead, labour, matAmt, logistics, rawCost, tier, tierMult:tMult, addOnMult, quotedPrice, grossMargin, marginPct, dayRate, effectiveDays };
-}
-
-function calcActual(exp=[]) {
-  return EXP_CATS.reduce((acc,cat)=>{ acc[cat]=exp.filter(e=>e.category===cat).reduce((s,e)=>s+(+e.amount||0),0); return acc; },{});
 }
 
 // ── Design tokens ─────────────────────────────────────────────────────
@@ -2292,10 +2207,13 @@ function App() {
       if (!res.ok) return; // carpFetch already redirected on 401
       const h = takeHandoff();
       if (h) { history.replaceState(null, '', location.pathname); fromHandoff(h, res.quotes, res.member); return; }
+      // "New quote" on a project page (Projects tab, 2026-12-24)
+      const p = window.MyFiles && MyFiles.takeProject('quote');
+      if (p) { fromProject(p, res.quotes, res.member); return; }
       // My files on Home links here as #quote=<id or reference>: open that quote
-      const qm = location.hash.match(/^#quote=(.+)$/);
+      const qm = location.hash.match(/^#quote=([^&]+)(?:&tab=(\w+))?$/);
       const hit = qm && res.quotes.find(q => q.id === decodeURIComponent(qm[1]) || q.refId === decodeURIComponent(qm[1]));
-      if (hit) { history.replaceState(null, '', location.pathname); setActiveId(hit.id); setScreen('editor'); return; }
+      if (hit) { history.replaceState(null, '', location.pathname); if (qm[2]) setEditorTab(qm[2]); setActiveId(hit.id); setScreen('editor'); return; }
       // Always land on the Dashboard — even first time in. It now explains
       // what's left to set up (via a welcome checklist) instead of forcing a
       // settings form on someone before they understand why they're there.
@@ -2364,10 +2282,20 @@ function App() {
     setScreen('editor');
   };
   // a job sent from a generator: new quote, Materials tab open (see takeHandoff)
-  const fromHandoff = (h, list, m) => {
+  const nextQuote = (list, m) => {
     const prefix = ((m.business_name || m.name || 'My Workshop').replace(/[^a-zA-Z]/g,'').slice(0,3).toUpperCase() || 'JOB');
     const used = list.map(q => parseInt((q.refId||'').split('-').pop()) || 0);
-    const q = applyHandoff(newQuote(used.length ? Math.max(0, ...used) + 1 : 1, prefix), h, list, m.role === 'admin');
+    return newQuote(used.length ? Math.max(0, ...used) + 1 : 1, prefix);
+  };
+  // a quote started from a project is filed in it at the first save (My files' own record; the quote is not marked)
+  const projectOf = useRef({});
+  const inProject = (q, p) => { if (!p || !p.project) return q; projectOf.current[q.id] = p; return { ...q, client: p.client || '', clientId: p.client_id || null }; };
+  const fromProject = (p, list, m) => {
+    const q = { ...inProject(nextQuote(list, m), p), item: p.project };
+    setQuotes(prev => [...prev, q]); setActiveId(q.id); setScreen('editor');
+  };
+  const fromHandoff = (h, list, m) => {
+    const q = inProject(applyHandoff(nextQuote(list, m), h, list, m.role === 'admin'), h.project);
     setQuotes(prev => [...prev, q]);
     setActiveId(q.id);
     setEditorTab('materials');
@@ -2378,6 +2306,12 @@ function App() {
     const stamped = { ...updated, updatedAt: new Date().toISOString() };
     const next = quotes.map(q => q.id===updated.id ? stamped : q);
     await saveQuotes(next);
+    const p = projectOf.current[updated.id];
+    if (p && (updated.clientId || null) === (p.client_id || null))   // moved to another client: leave it there
+      try {   // this page has its own API helper (no concierge.js); a failure is tried again at the next save
+        const r = await carpFetch('/places', 'PUT', { tool: 'quote', ref: updated.id, client_id: p.client_id || null, job: p.project });
+        if (r && r.ok) delete projectOf.current[updated.id];
+      } catch (e) {}
   };
 
   // ── Dashboard project-management actions ──

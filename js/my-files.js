@@ -31,6 +31,21 @@
     }
   };
 
+  // ---------- projects (2026-12-24): "New quote" and the like on a project page open the tool with the project filled in ----------
+  // p = {client_id, client, project}. The tool takes it once on load and, at the first save, files the save there with place().
+  var PKEY = 'nwd-project-handoff';
+  M.sendProject = function (tool, p) {
+    try { localStorage.setItem(PKEY, JSON.stringify({ tool: tool, at: Date.now(), p: p })); return true; } catch (e) { return false; }
+  };
+  M.takeProject = function (tool) {
+    try {
+      var h = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (!h || h.tool !== tool) return null;
+      localStorage.removeItem(PKEY);
+      return Date.now() - (h.at || 0) < 30 * 60 * 1000 && h.p && h.p.project ? h.p : null;
+    } catch (e) { return null; }
+  };
+  M.place = function (tool, ref, p) { return api('/places', { method: 'PUT', body: { tool: tool, ref: String(ref), client_id: p.client_id || null, job: p.project } }); };
+
   // ---------- download and upload ----------
   M.download = function (name, tool, data) {
     var blob = new Blob([JSON.stringify({ app: APP, v: 1, tool: tool, name: name, data: data }, null, 1)], { type: 'application/json' });
@@ -86,7 +101,7 @@
         cl.map(function (c) { return '<option value="' + c.id + '"' + (+o.clientId === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') +
         '<option value="new">New client…</option></select>' +
         '<div id="mf-newwrap" hidden><label for="mf-new">New client name</label><input id="mf-new" maxlength="80"></div>' +
-        '<label for="mf-job">Job (a folder inside the client)</label><input id="mf-job" maxlength="80" list="mf-jobs" placeholder="e.g. Kitchen, Laundry" value="' + esc(o.job || '') + '">' +
+        '<label for="mf-job">' + esc(o.jobLabel || 'Project (a folder inside the client)') + '</label><input id="mf-job" maxlength="80" list="mf-jobs" placeholder="e.g. Kitchen, Laundry" value="' + esc(o.job || '') + '">' +
         '<datalist id="mf-jobs">' + Object.keys(jobs).map(function (j) { return '<option value="' + esc(j) + '">'; }).join('') + '</datalist>' +
         '<div class="mf-acts"><button type="button" class="mf-go" data-a="primary">' + esc(o.primary || 'Save') + '</button>' +
         (o.secondary ? '<button type="button" data-a="secondary">' + esc(o.secondary) + '</button>' : '') +
@@ -102,6 +117,7 @@
           var nameEl = d.querySelector('#mf-name'), name = nameEl ? nameEl.value.trim() : '';
           if (nameEl && !name) { msg.textContent = 'Give it a name.'; nameEl.focus(); return; }
           var job = d.querySelector('#mf-job').value.trim();
+          if (o.needJob && !job) { msg.textContent = 'Give the project a name.'; d.querySelector('#mf-job').focus(); return; }
           if (sel.value === 'new') {
             var cn = d.querySelector('#mf-new').value.trim();
             if (!cn) { msg.textContent = 'Type the new client\'s name.'; return; }

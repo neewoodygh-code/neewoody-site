@@ -1,4 +1,4 @@
-# Projects tab and My business tab: advice on record (2026-12-23, nothing built, owner to approve)
+# Projects tab and My business tab: advice on record (2026-12-23; step 1 built 2026-12-24)
 
 Owner's request: turn Clients into a project management tab where each client opens into everything made for them (pricing, cut lists, 3D files, 2D sketches, invoices), with a client file to download for early talks; and a business management tab (materials and prices, vendors, policies, profile, catalogues, portfolio photos, vendor products, overheads and expenses) where jobs' actual costs come back to show profit over time.
 
@@ -22,7 +22,7 @@ Profile and letterhead, Money (overheads, day rates, tiers), Price list, Supplie
 - A job counts in Results only once it is marked finished, so half-entered costs do not look like profit.
 
 ## Order
-1. Projects tab over what is already saved. 2. 2D drawings and the client pack. 3. My business: gather what exists, add policies and suppliers. 4. Price list (after the owner's answers to materials-list.md). 5. Costs by item, and Results. 6. Work photos, portfolio, catalogue. 7. Vendor products into the price list.
+1. Projects tab over what is already saved (**built 2026-12-24**, owner: "Yes, go ahead and build the Projects tab"; details in `docs/concierge-build-log.md`). 2. 2D drawings and the client pack. 3. My business: gather what exists, add policies and suppliers. 4. Price list (after the owner's answers to materials-list.md). 5. Costs by item, and Results. 6. Work photos, portfolio, catalogue. 7. Vendor products into the price list.
 
 ## Stage gate
-Client logins, client approval and client payments stay parked (`docs/project-management-plan.md`, Gate 2). This plan is for members only: no client logs in and no client money passes through. It is still new feature work before Gate 1 has passed, so it needs the owner's decision.
+Client logins, client approval and client payments stay parked (`docs/project-management-plan.md`, Gate 2). This plan is for members only: no client logs in and no client money passes through. It is still new feature work before Gate 1 has passed, so it needs the owner's decision (given for step 1 on 2026-12-24).
