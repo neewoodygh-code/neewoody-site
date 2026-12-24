@@ -328,6 +328,17 @@ Owner: "Yes please do, then let's finish up their bed as well. Same order."
 
 Tests: `node scripts/test-bed.mjs` (both beds) and `node scripts/test-furniture-page.mjs [folder] [pictures]` (packs, reload, Cut Sheet, phone; writes the design files and PDFs). The client's files are in `_inbox/quotes/bunk-and-bed/`.
 
+### 9f. Both beds redrawn the owner's way (2026-12-24)
+
+The owner spotted that the queen bed's platform tops (one 18 mm board, one middle divider, 908 span) would bend, and set out how he wants both beds built. This supersedes the drawer and platform sizes in 9d and the structure in 9e.
+
+**Queen bed (101 pieces, 11 boards):** 3 bays a side (587), mid divs doubled (36), side-mount runners (ADD undermounts would not arrive in time; at 560 wide side mounts do not rack), base grid 70 instead of 100. **No handles (client):** an L profile runs the length of the box right under the top, let into the sides and mid divs. The bed side has ONE long hole (1834 x 244), three fronts 608 x 207 share it, their joints land on the mid divs, so no carcass shows. Finger gap 35. Boxes 560 x 550, sides 162. The doubling strip is glued to the platform top as well as screwed: that stiffens the front edge.
+
+**Bunk (129 pieces, 17 boards, hardwood on its own list):** four 2x5 posts (planed 36 x 120, owner's measurement 2026-12-24) stand flat inside 72 thick end walls (18 + 36 + 18). The 2x5 beams sit on shoulders cut in the posts, facing the room; the back post at the stairs stops under its beam so the way in stays clear. Seven 36 x 75 cross rails lie on 36 x 45 ledgers (2x3 on a ledger instead of 2x5: no joints to cut, same finished depth). Lower bed = front platform like the queen's + a plain grid behind, 1930 x 1146; upper 1012. Bookshelf in two units, 300 deep: a closed base in line with the bed side, and shelves on top facing the end of the room, divider in the middle. 2974 long.
+- Settled by the owner 2026-12-24: it stands on the 3550 wall (576 left beside the shelf); three drawer fronts, with the lower bookshelf unit's front blank; the L profile is 58 x 26.
+
+**New in the engine:** box `divLayers` (2 = doubled dividers), `profile: 'L'` (settings `profH` 58, `profD` 26, `finger` 35), `hole: 'one'` (one long opening in the panel over it; warns if a joint misses a divider). Block kind `timber` {w, h, d, n, span, notchY, notchH, notchD}: in the 3D and the clash check, never in the cut list. `build()` returns `loose` (timber and profiles), shown under the cut list, in the assembly pack and sent unpriced to Job Pricing. Panel `openGap`. A mattress on a box whose bays are over 700 warns that the top will bend. Fixed: `cutOut` lost the first strip of a part that starts at 0.
+
 ## 10. Wardrobes and walk-ins (built 2026-12-23)
 
 Owner: "remove wardrobe cutlist altogether and focus on smart generator... ability to build more than a single standing wardrobe. Like with kitchens, ability to select orientation at the start. Built in, standalone, L, U, L with Island (Showcase Island) as well as ability to add dresser integrations."

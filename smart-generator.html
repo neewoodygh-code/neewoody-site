@@ -176,6 +176,10 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
 @media (max-width: 560px) { .ku-det { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } .ku-det .wide { grid-column: 1 / -1; } }
 .ku .fixed { display: block; font-size: var(--t-small); color: var(--stone); padding: .4rem 0; }
 #hw h3 { font-size: var(--t-small); font-weight: 600; margin: 1.1rem 0 .4rem; }
+#hw h3 span { font-weight: 400; color: var(--stone, #554d43); }
+#hw .loose { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
+#hw .loose th, #hw .loose td { padding: .35rem .4rem; border-bottom: 1px solid rgba(23,19,15,.14); text-align: left; vertical-align: top; }
+#hw .loose .n { text-align: right; white-space: nowrap; }
 #hw ul { font-size: var(--t-small); margin-left: 1.1rem; }
 #hw li + li { margin-top: .15rem; }
 .print-only { display: none; }
@@ -484,7 +488,7 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
             <div class="card">
               <h2>Start from</h2>
               <div class="row2">
-                <div class="f"><label for="fStarter">Starter</label><select id="fStarter"><option value="bed">Bed with drawers (Ghana queen)</option><option value="bunk">Bunk bed with stairs and shelves</option><option value="box">One box</option><option value="empty">Nothing (empty)</option></select></div>
+                <div class="f"><label for="fStarter">Starter</label><select id="fStarter"><option value="bed">Bed with drawers (Ghana queen)</option><option value="bunk">Bunk bed with stairs and bookshelf</option><option value="box">One box</option><option value="empty">Nothing (empty)</option></select></div>
                 <div class="f"><span class="lbl" aria-hidden="true">&nbsp;</span><button type="button" class="mini" id="fLoad">Use this starter</button></div>
               </div>
               <p class="hint" id="fName"></p>
@@ -497,6 +501,7 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
                 <button type="button" class="mini" data-fadd="grid">Add a grid</button>
                 <button type="button" class="mini" data-fadd="deck">Add a deck</button>
                 <button type="button" class="mini" data-fadd="panel">Add a panel</button>
+                <button type="button" class="mini" data-fadd="timber">Add timber (post, beam, rail)</button>
                 <button type="button" class="mini" data-fadd="stairs">Add stairs</button>
                 <button type="button" class="mini" data-fadd="curve">Add a curved end</button>
                 <button type="button" class="mini" data-fadd="contents">Add contents (mattress, TV…)</button>
@@ -588,6 +593,9 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
           <div class="row2" style="margin-top:.7rem">
             <div class="f"><label for="f-gap">Drawer front gap (mm)</label><input id="f-gap" type="number" inputmode="decimal" step="0.5" value="2"></div>
             <div class="f"><label for="f-rungap">Side-mount runner gap (mm)</label><input id="f-rungap" type="number" inputmode="numeric" value="27"></div>
+            <div class="f"><label for="f-profh">L profile height (mm)</label><input id="f-profh" type="number" inputmode="numeric" value="58"></div>
+            <div class="f"><label for="f-profd">L profile depth (mm)</label><input id="f-profd" type="number" inputmode="numeric" value="26"></div>
+            <div class="f"><label for="f-finger">Finger gap over the fronts (mm)</label><input id="f-finger" type="number" inputmode="numeric" value="35"></div>
           </div>
           <div class="f" style="margin-top:.7rem"><label for="f-runner">Drawer runners</label><select id="f-runner"><option value="side">Side mount (standard)</option><option value="under">Undermount, concealed (premium; ADD, 18 mm sides)</option></select></div>
           <p class="hint">Saved with the furniture design, so it opens the same on any device. Every part size follows the board thickness. Front gap = clearance round each drawer front and between fronts. Side mount is the standard; undermount is the premium choice. Side-mount runner gap = opening less the drawer box width (both sides together). Undermount boxes follow the ADD sheet for 18 mm sides: inside width = opening less 49, bottom and back raised 11, runner = the longest that fits the depth (250 to 550). Order runners made for 18 mm sides: those for 16 mm sides will not fit.</p>
@@ -720,10 +728,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 <script src="js/smart/size-units.js?v=20261223"></script>
 <script src="js/smart/engine.js?v=20261224"></script>
 <script src="js/smart/walkin.js?v=20261223b"></script>
-<script src="js/smart/furniture.js?v=20261224c"></script>
+<script src="js/smart/furniture.js?v=20261224d"></script>
 <script src="js/smart/price.js?v=20261223b"></script>
 <script src="js/pricing-handoff.js?v=20261224"></script>
-<script src="js/cutlist-3d.js?v=20261223b"></script>
+<script src="js/cutlist-3d.js?v=20261224"></script>
 <script>
 (function () {
   'use strict';
@@ -1152,7 +1160,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     setWarns(w.length ? '<div class="warns' + (hard ? '' : ' ok') + '"><b>' + (hard ? 'Check these:' : 'No clashes found. Notes to check:') + '</b><ul><li>' + w.join('</li><li>') + '</li></ul></div>'
       : '<div class="warns ok">No clashes found: every part fits without running into another. Still check the sizes yourself.</div>', hard);
     drawList(r.parts, sp.shop, kit);
-    if (fur) fShowContents(r.contents || []);
+    if (fur) { fShowContents(r.contents || []); $('hw').innerHTML = r.loose.length ? '<h3>Timber and profiles (not on the cut sheet)</h3>' + looseTable(r.loose) : ''; }
     if (kit) {
       var hk = Object.keys(r.hardware || {});
       $('hw').innerHTML = hk.length ? '<h3>Hardware and bought items (not on the cut list)</h3><ul>' + hk.map(function (k) { return '<li>' + esc(buyAs(k, r.hardware[k], r).label) + '</li>'; }).join('') + '</ul>' : '';
@@ -1285,7 +1293,11 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         r.parts.forEach(function (p) { var m = /^Drawer Box Front/.test(p.name) && String(p.note).match(/(\d+) mm undermount runners/); if (m) um[m[1]] = (um[m[1]] || 0) + p.qty; });
         Object.keys(um).forEach(function (L) { lines.push({ group: 'Fixtures', name: 'Undermount runners ' + L + ' mm, 18 mm side version, pair', qty: um[L], price: 0 }); });
       }
-      note = 'Smart Generator: ' + (sp.name || 'furniture') + '. Boards, backs, edge band, screws (estimate) and drawer runners (undermount runners have no price yet: fill it in). Add handles, hinges and any timber.';
+      looseGroups(r.loose || []).forEach(function (g) {
+        if (/^L profile/.test(g.name)) lines.push({ group: 'Fixtures', name: 'L profile handle, 3 m length', qty: parseInt(g.sum, 10), price: 0 });
+        else g.sum.replace(/, before waste$/, '').split(', ').forEach(function (x) { var q = x.split(': '); lines.push({ group: 'Fixtures', name: 'Hardwood ' + q[0] + ' mm planed, per metre', qty: Math.ceil(parseFloat(q[1])), price: 0 }); });
+      });
+      note = 'Smart Generator: ' + (sp.name || 'furniture') + '. Boards, backs, edge band, screws (estimate) and drawer runners (undermount runners have no price yet: fill it in). Hardwood and profiles have no price yet: fill them in. Add handles and hinges.';
     } else {
       lines = PricingHandoff.fromMaterials(wMaterials());
       r.bought.forEach(function (b) { lines.push({ group: 'Fixtures', name: b, qty: 1, price: 0 }); });
@@ -1454,6 +1466,23 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function wSec(name) { var m = String(name).match(/\(Sec (\d+)/); return m ? +m[1] : 0; }
   function wDrawerOrder(p) { var n = p.name.toLowerCase(); return /chest/.test(n) ? 0 : /drawer front/.test(n) ? 2 : 1; }
   // screws, hinges and runners of a set of parts, from the same counts the price uses (screws are an estimate)
+  // furniture: hardwood and L profile, in the order they are used. Never on the machine shop's cut sheet.
+  function looseGroups(list) {
+    var by = {}, order = [];
+    list.forEach(function (x) { if (!by[x.group]) { by[x.group] = []; order.push(x.group); } by[x.group].push(x); });
+    return order.map(function (g) {
+      var xs = by[g], sum = '';
+      if (/^L profile/.test(g)) { var nb = profileBars([].concat.apply([], xs.map(function (x) { return Array(x.qty).fill(x.len); }))); sum = nb + ' bar' + (nb > 1 ? 's' : '') + ' of 3 m'; }
+      else { var m = {}; xs.forEach(function (x) { m[x.size] = (m[x.size] || 0) + x.qty * x.len / 1000; }); sum = Object.keys(m).map(function (k) { return k + ': ' + m[k].toFixed(1) + ' m'; }).join(', ') + ', before waste'; }
+      return { name: g, sum: sum, rows: xs };
+    });
+  }
+  function looseTable(list, tick) {
+    return looseGroups(list).map(function (g) {
+      return '<h3 class="pk-board">' + esc(g.name) + ' <span>' + esc(g.sum) + '</span></h3><table class="' + (tick ? 'pk-t' : 'loose') + '"><thead><tr>' + (tick ? '<th></th>' : '') + '<th>Part</th><th class="n">Length</th><th class="n">Section</th><th class="n">Qty</th></tr></thead><tbody>' +
+        g.rows.map(function (x) { return '<tr>' + (tick ? '<td>' + tick + '</td>' : '') + '<td>' + esc(x.name) + (x.note ? '<div class="' + (tick ? 'pk-note' : 'hint') + '">' + esc(x.note) + '</div>' : '') + '</td><td class="n">' + x.len + '</td><td class="n">' + x.size + '</td><td class="n">' + x.qty + '</td></tr>'; }).join('') + '</tbody></table>';
+    }).join('');
+  }
   function wHwLines(ps) {
     var out = [], m = WardrobePrice.materials(ps.map(function (p) { return { name: p.name, tag: p.tag, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: {} }; }), {});
     m.lines.forEach(function (l) {
@@ -1634,12 +1663,13 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
             Object.keys(g.units).map(function (u) { return '<span><b>' + esc(u) + '</b> × ' + g.units[u] + '</span>'; }).join('') + '</td></tr>';
         }).join('') + '</tbody></table>';
     });
+    if ((r.loose || []).length) h += '<p class="pk-sub" style="margin-top:1rem">Not from the machine shop:</p>' + looseTable(r.loose, tick);
     h += '</section>';
     var jobs = [{ boxes: vb }], done = {};
     steps.forEach(function (s, i) {
       var ps = inStep(s), last1 = null, said = {}, say = (FS.steps && FS.steps[s]) || [], hw = wHwLines(ps).filter(function (x) { return boxy(s) || !/screws/.test(x); }); done[s] = 1;
       var solid = vb.filter(function (b) { return b.kind !== 'contents'; }), soFar = solid.filter(function (b) { return done[st(b)]; }), mine = solid.filter(function (b) { return st(b) === s; });
-      h += '<section class="pk-page"><p class="pk-k">Step ' + (i + 2) + '</p><h2>' + esc(s) + '<span>' + pcs(ps) + ' pieces</span></h2><div class="pk-pics"><figure><img data-pic="' + jobs.length + '" alt="The piece so far, ' + esc(s) + ' in brass"><figcaption>So far: this step in brass</figcaption></figure>';
+      h += '<section class="pk-page"><p class="pk-k">Step ' + (i + 2) + '</p><h2>' + esc(s) + '<span>' + pcs(ps) + (pcs(ps) === 1 ? ' piece' : ' pieces') + '</span></h2><div class="pk-pics"><figure><img data-pic="' + jobs.length + '" alt="The piece so far, ' + esc(s) + ' in brass"><figcaption>So far: this step in brass</figcaption></figure>';
       jobs.push({ boxes: soFar, mark: function (b) { return st(b) === s; }, tint: true });
       if (mine.length > 1) { h += '<figure><img data-pic="' + jobs.length + '" alt="' + esc(s) + ' pulled apart"><figcaption>This step on its own, pulled apart</figcaption></figure>'; jobs.push({ boxes: mine, explode: .35 }); }
       h += '</div>' + (say.length ? '<ol class="pk-how">' + say.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' : '') +
@@ -1647,7 +1677,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         '<table class="pk-t"><thead><tr><th></th><th>Part</th><th class="n">Size</th><th class="n">Qty</th><th>Edge band</th></tr></thead><tbody>' + ps.map(function (p) {
           var bk = blockOf[p.name], hd = bk !== last1 ? '<tr class="pk-st"><td colspan="5">' + esc(bk) + '</td></tr>' : '', nt = p.note && !said[p.note] ? (said[p.note] = 1, p.note) : ''; last1 = bk;
           return hd + '<tr><td>' + tick + '</td><td>' + esc(bare(p.name)) + (nt ? '<div class="pk-note">' + esc(nt) + '</div>' : '') + '</td><td class="n">' + Math.max(p.a, p.b) + ' × ' + Math.min(p.a, p.b) + '</td><td class="n">' + p.qty + '</td><td class="nw">' + ebText(EB(p, shop)) + '</td></tr>';
-        }).join('') + '</tbody></table></section>';
+        }).join('') + '</tbody></table>' + looseTable((r.loose || []).filter(function (x) { return stepOfB[x.block] === s; }), tick) + '</section>';
     });
     return { html: h, jobs: jobs, check: { total: total, inSteps: steps.reduce(function (a, s) { return a + pcs(inStep(s)); }, 0), steps: steps.length, sorted: pcs(rows), sortedToSteps: rows.reduce(function (a, g) { return a + Object.keys(g.units).reduce(function (b, u) { return b + g.units[u]; }, 0); }, 0) } };
   }
@@ -2400,10 +2430,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
    * Curves, rounded corners and routed openings stay workshop jobs (owner 2026-12-21): they go in a block's note. */
   var FOK = !!window.SmartFurniture, FKEY = 'nwd-smart-furniture', FS = null;
   var FGROUPS = { carcass: 'Boxes', shelf: 'Shelves', drawer: 'Drawers', frame: 'Grids and base rails', deck: 'Decks', panel: 'Panels', back: 'Backs' };
-  var FKIND = { box: 'Box', grid: 'Grid', deck: 'Deck', panel: 'Panel', stairs: 'Stairs', curve: 'Curved end', contents: 'Contents' };
-  var FKINDS = [['box', 'Box'], ['grid', 'Grid'], ['deck', 'Deck'], ['panel', 'Panel'], ['stairs', 'Stairs'], ['curve', 'Curved end (kerfed skins on a core)'], ['contents', 'Contents (what must fit)']];
+  var FKIND = { box: 'Box', grid: 'Grid', deck: 'Deck', panel: 'Panel', timber: 'Timber', stairs: 'Stairs', curve: 'Curved end', contents: 'Contents' };
+  var FKINDS = [['box', 'Box'], ['grid', 'Grid'], ['deck', 'Deck'], ['panel', 'Panel'], ['timber', 'Timber (post, beam, rail)'], ['stairs', 'Stairs'], ['curve', 'Curved end (kerfed skins on a core)'], ['contents', 'Contents (what must fit)']];
   var FFACE = [['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']];
-  function fCons() { return { thick: num('f-thick', 18), backThick: num('f-bthick', 3), gap: num('f-gap', 2), runGap: num('f-rungap', 27), runner: $('f-runner').value === 'under' ? 'under' : 'side' }; }
+  function fCons() { return { thick: num('f-thick', 18), backThick: num('f-bthick', 3), gap: num('f-gap', 2), runGap: num('f-rungap', 27), profH: num('f-profh', 58), profD: num('f-profd', 26), finger: num('f-finger', 35), runner: $('f-runner').value === 'under' ? 'under' : 'side' }; }
   function fStarter(k) {
     if (k === 'empty') return { name: 'New furniture', blocks: [], cons: fCons() };
     var st = SmartFurniture.STARTERS[k](); return { name: st.name, blocks: st.blocks, steps: st.steps, cons: fCons() };
@@ -2413,6 +2443,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var c = FS.cons || {};
     $('f-thick').value = c.thick != null ? c.thick : 18; $('f-bthick').value = c.backThick != null ? c.backThick : 3;
     $('f-gap').value = c.gap != null ? c.gap : 2; $('f-rungap').value = c.runGap != null ? c.runGap : 27;
+    $('f-profh').value = c.profH != null ? c.profH : 58; $('f-profd').value = c.profD != null ? c.profD : 26; $('f-finger').value = c.finger != null ? c.finger : 35;
     $('f-runner').value = c.runner === 'under' ? 'under' : 'side';
     FS.cons = fCons();
   }
@@ -2470,19 +2501,22 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     h += fF(i, 'facing', 'Front faces', b.facing || 'front', FFACE) +
       (b.kind === 'stairs' ? fF(i, 'w', 'Width (mm)', b.w) + fF(i, 'h', 'Climbs to (deck height)', b.h) + fF(i, 'steps', 'Treads', b.steps) + fF(i, 'going', 'Tread depth (mm)', b.going) + fF(i, 'drawers', 'Drawers, from the bottom step up', b.drawers || 0) :
        b.kind === 'deck' ? fF(i, 'w', 'Across (mm)', b.w) + fF(i, 'd', 'Front to back (mm)', b.d)
-        : fF(i, 'w', 'Length (mm)', b.w) + fF(i, 'h', b.kind === 'grid' ? 'Rail height (mm)' : 'Height (mm)', b.h) + (b.kind === 'panel' ? '' : fF(i, 'd', b.kind === 'grid' ? 'Width (mm)' : b.kind === 'curve' ? 'Depth = corner radius' : 'Depth (mm)', b.d))) +
+        : fF(i, 'w', b.kind === 'timber' ? 'Across (mm)' : 'Length (mm)', b.w) + fF(i, 'h', b.kind === 'grid' ? 'Rail height (mm)' : 'Height (mm)', b.h) + (b.kind === 'panel' ? '' : fF(i, 'd', b.kind === 'grid' || b.kind === 'timber' ? 'Front to back (mm)' : b.kind === 'curve' ? 'Depth = corner radius' : 'Depth (mm)', b.d))) +
       fF(i, 'x', 'From the left', b.x) + fF(i, 'y', 'From the floor', b.y) + fF(i, 'z', 'From the front', b.z);
     if (b.kind === 'box') h += fF(i, 'base', 'Base', b.base || 'none', [['grid', 'Grid, sides to the floor'], ['none', 'None']]) +
       (b.base === 'grid' ? fF(i, 'baseH', 'Base height', b.baseH) + fF(i, 'cross', 'Cross rails', b.cross) : '') +
-      fF(i, 'bays', 'Bays', b.bays) + fF(i, 'shelves', 'Shelves a bay', b.shelves) + fF(i, 'drawers', 'Drawers a bay', b.drawers || 0) +
-      (b.drawers > 0 ? fF(i, 'fronts', 'Drawer fronts', b.fronts || 'inset', [['inset', 'Inset, flush with the box'], ['overlay', 'Over the box face']]) : '') +
+      fF(i, 'bays', 'Bays', b.bays) + fF(i, 'divLayers', 'Dividers', b.divLayers || 1, [[1, 'One board'], [2, 'Doubled']]) + fF(i, 'shelves', 'Shelves a bay', b.shelves) + fF(i, 'drawers', 'Drawers a bay', b.drawers || 0) +
+      (b.drawers > 0 ? fF(i, 'fronts', 'Drawer fronts', b.fronts || 'inset', [['inset', 'Inset, flush with the box'], ['overlay', 'Over the box face']]) +
+        fF(i, 'profile', 'Opened by', b.profile || '', [['', 'Handles or push'], ['L', 'L profile under the top']]) +
+        fF(i, 'hole', 'Opening in the panel over it', b.hole || '', [['', 'One for each bay'], ['one', 'One long opening, dividers hidden']]) : '') +
       fF(i, 'back', 'Back', b.back || 'none', [['none', 'None'], ['thin', 'Thin back, nailed on'], ['board', 'Board, screwed on']]);
     if (b.kind === 'grid') h += fF(i, 'cross', 'Cross rails', b.cross) + fF(i, 'ends', 'Rails at the ends', b.ends === false || b.ends === 'no' ? 'no' : 'yes', [['yes', 'Yes'], ['no', 'No, something closes them']]);
     if (b.kind === 'deck') h += fF(i, 'band', 'Edge band', b.band || 'none', [['none', 'None (hidden)'], ['front', 'Front edge'], ['all', 'All round']]);
     if (b.kind === 'panel') h += fF(i, 'layers', 'Layers', b.layers || 1, [[1, '1'], [2, '2'], [3, '3']]) + fF(i, 'dbl', 'Doubled top (mm, 0 = none)', b.dbl || 0) +
       fF(i, 'band', 'Edge band', b.band || 'all', [['all', 'All round'], ['top', 'Top edge'], ['none', 'None (hidden)']]) +
       fF(i, 'cutFrom', 'Cut-outs from the box behind', b.cutFrom || '', fBoxOpts(b.cutFrom), 'wide');
-    if (b.kind === 'panel') h += fF(i, 'openN', 'Openings in it', b.openN || 0) + (b.openN > 0 ? fF(i, 'openW', 'Opening width', b.openW) + fF(i, 'openH', 'Opening height', b.openH) + fF(i, 'openY', 'Up from its bottom', b.openY) + fF(i, 'openX', 'From its left (blank = even)', b.openX) : '');
+    if (b.kind === 'panel') h += fF(i, 'openN', 'Openings in it', b.openN || 0) + (b.openN > 0 ? fF(i, 'openW', 'Opening width', b.openW) + fF(i, 'openH', 'Opening height', b.openH) + fF(i, 'openY', 'Up from its bottom', b.openY) + fF(i, 'openX', 'From its left (blank = even)', b.openX) + fF(i, 'openGap', 'Between openings (blank = even)', b.openGap) : '');
+    if (b.kind === 'timber') h += fF(i, 'n', 'How many', b.n || 1) + fF(i, 'span', 'Spread evenly over (if more than one)', b.span || 0) + fF(i, 'notchH', 'Notch in its front: height (0 = none)', b.notchH || 0) + fF(i, 'notchD', 'Notch depth', b.notchD || 0) + fF(i, 'notchY', 'Notch, up from its bottom', b.notchY || 0);
     if (b.kind === 'curve') h += fF(i, 'deckH', 'Core height (deck)', b.deckH) + fF(i, 'studs', 'Core studs', b.studs);
     h += fF(i, 'step', 'Assembly step (optional)', b.step, null, '', 'text') + fF(i, 'skip', 'Cut list', b.skip ? 'skip' : '', [['', 'Cut it'], ['skip', 'Leave out: made in the workshop or bought']], 'wide') +
       fF(i, 'note', 'Workshop note (curves, routed openings…)', b.note, null, 'full', 'text') + '</div>' +
@@ -2513,7 +2547,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     $('fBlocks').innerHTML = FS.blocks.length ? FS.blocks.map(fBlockHtml).join('') : '<p class="hint">No blocks yet. Add one below or use a starter.</p>';
   }
   function fUniq(base) { var n = base, k = 2; while (FS.blocks.some(function (b) { return b.name === n; })) n = base + ' ' + k++; return n; }
-  var NUMK = ['x', 'y', 'z', 'w', 'h', 'd', 'baseH', 'cross', 'bays', 'shelves', 'drawers', 'layers', 'dbl', 'radius', 'clear', 'cornerR', 'steps', 'going', 'openN', 'openW', 'openH', 'openY', 'openX', 'deckH', 'studs'];
+  var NUMK = ['x', 'y', 'z', 'w', 'h', 'd', 'baseH', 'cross', 'bays', 'shelves', 'drawers', 'layers', 'dbl', 'radius', 'clear', 'cornerR', 'steps', 'going', 'openN', 'openW', 'openH', 'openY', 'openX', 'openGap', 'deckH', 'studs', 'n', 'span', 'notchY', 'notchH', 'notchD', 'divLayers'];
   // remember a name before it is typed over, so panels that point at it can follow the new name
   $('fBlocks').addEventListener('focusin', function (e) { if (e.target.dataset.fk === 'name') e.target.dataset.was = e.target.value; });
   function fOnInput(e) {
@@ -2583,7 +2617,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (FS.blocks.length && !confirm('Replace the furniture on screen with this starter? Save it to My files or download it first if you want to keep it.')) return;
     FS = fStarter($('fStarter').value); fDraw(); fSave(); run();
   };
-  ['f-thick', 'f-bthick', 'f-gap', 'f-rungap', 'f-runner'].forEach(function (id) { $(id).addEventListener('input', function () { if (!FS) return; FS.cons = fCons(); fSave(); run(); }); });
+  ['f-thick', 'f-bthick', 'f-gap', 'f-rungap', 'f-profh', 'f-profd', 'f-finger', 'f-runner'].forEach(function (id) { $(id).addEventListener('input', function () { if (!FS) return; FS.cons = fCons(); fSave(); run(); }); });
   if (FOK) fLoad();
 
   /* ---------------- Tabs (2026-12-16, owner: "move to a tab system instead of a long scroll"). Kitchen: Setup, Runs,

@@ -19,17 +19,18 @@ const pieces = p => p.locator('#sum b').first().textContent().then(Number);
 const shot = (p, n) => pics ? p.screenshot({ path: `${pics}/${n}.png` }) : null;
 const axe = async (p, n) => { if (!AXE) return; await p.evaluate(await readFile(AXE, 'utf8')); const v = await p.evaluate(() => axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'] }).then(r => r.violations.map(v => v.id + ' ' + v.nodes[0].html.slice(0, 120)))); ok(!v.length, n + ': accessibility ' + v.join(' | ')); };
 await Promise.all([
-  ...[['bunk', 136, 'Bunk bed'], ['bed', 83, 'Laminate bed']].map(async ([k, want, file]) => {
+  ...[['bunk', 129, 'Bunk bed'], ['bed', 101, 'Laminate bed']].map(async ([k, want, file]) => {
     const p = await page('#furniture'); await p.evaluate(() => { window.__packNoPrint = 1; localStorage.setItem('nwd-cutlist-print', '1'); });
     await p.selectOption('#fStarter', k); await p.click('#fLoad'); await p.waitForTimeout(700); await p.check('#ack', { force: true });
     const n = await pieces(p); ok(n === want, `${k}: ${n} pieces`);
     ok(!/Check these|Fix these|run into/.test(await p.locator('#p-list .warns').first().textContent().catch(() => '')), k + ': nothing to fix');
+    const lo = await p.locator('#hw').textContent(); ok(k === 'bed' ? /2 bars of 3 m/.test(lo) && !/Hardwood/.test(lo) : /36 × 120: \d/.test(lo) && /1 bar of 3 m/.test(lo), k + ': timber and profiles listed: ' + (lo.match(/(36 × |\d+ bar)[^,]*?(m\b)/g) || []).join(' | '));
     await axe(p, k + ' desktop');
     if (out) await writeFile(`${out}/${file}.nwd.json`, JSON.stringify({ app: 'neewoody-files', v: 1, tool: 'smart', name: file, data: { mode: 'furniture', design: JSON.parse(await p.evaluate(() => localStorage.getItem('nwd-smart-furniture'))) } }));   // the format of Download file (members only)
-    await p.click('[data-tab="3d"]'); await p.waitForTimeout(1500); await shot(p, k + '-3d');
+    await p.click('[data-tab="3d"]'); await p.waitForTimeout(1500); if (pics) await p.locator('#v3d').screenshot({ path: `${pics}/${k}-3d.png` });
     await p.evaluate(() => document.getElementById('doPack').click()); await p.waitForFunction(() => document.body.classList.contains('pk'), null, { timeout: 60000 });
     const c = await p.evaluate(() => window.__pack); ok(c.total === n && c.inSteps === n && c.sorted === n && c.sortedToSteps === n, `${k}: pack adds up ${JSON.stringify(c)}`);
-    const order = await p.evaluate(() => [...document.querySelectorAll('#pack h2')].map(h => h.firstChild.textContent)); ok(order.join() === (k === 'bed' ? 'Sorting sheet,Platforms,Middle,Bed sides and headboard,Footboard' : 'Sorting sheet,Base,End panels,Beams and guard rails,Upper deck,Shelf tower,Stairs'), k + ': steps in building order: ' + order);
+    const order = await p.evaluate(() => [...document.querySelectorAll('#pack h2')].map(h => h.firstChild.textContent)); ok(order.join() === (k === 'bed' ? 'Sorting sheet,Platforms,Middle,Bed sides and headboard,Footboard' : 'Sorting sheet,End walls,Platforms,Beams and rails,Upper deck and guards,Bed side and drawers,Bookshelf,Stairs'), k + ': steps in building order: ' + order);
     if (out) await p.pdf({ path: `${out}/${file} - assembly pack.pdf`, preferCSSPageSize: true, printBackground: true });
     await p.evaluate(() => document.body.classList.remove('pk'));
     const st = await p.evaluate(() => localStorage.getItem('nwd-smart-furniture')); await p.reload(); await p.waitForTimeout(500); ok(await pieces(p) === n && await p.evaluate(() => localStorage.getItem('nwd-smart-furniture')) === st, k + ': the same after a reload');
@@ -45,6 +46,7 @@ await Promise.all([
     ok(await p.evaluate(() => document.activeElement.id) === 'fb2-openN', 'cursor stays when the opening boxes appear');
     await p.fill('#fb2-openW', '300'); await p.fill('#fb2-openH', '100'); await p.fill('#fb2-openY', '200'); await p.waitForTimeout(300);
     ok(/2 openings 300 × 100/.test(await p.locator('#p-list').textContent()), 'openings noted in the cut list');
+    await p.click('[data-fadd=timber]'); await p.waitForTimeout(300); ok(/36 × 120/.test(await p.locator('#hw').textContent()), 'a timber block is listed on its own');
     ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 375, 'phone: no sideways scroll'); await axe(p, 'phone');
   })(),
 ]);

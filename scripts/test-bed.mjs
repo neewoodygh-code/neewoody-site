@@ -2,6 +2,7 @@
 // blocks by js/smart/furniture.js must give HIS cut list part for part (his green sheet, cm turned into mm) plus the
 // middle he described (backers, supports, grid, top), with no parts running into each other.
 // The curved footboard is cut as rectangles and bent in the workshop (2026-12-23).
+// Changed 2026-12-24 (owner): 3 bays, mid divs doubled, side mounts, L profile and one long hole; the bunk on hardwood posts.
 // Run: node scripts/test-bed.mjs
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -15,10 +16,10 @@ const EXPECT = [
   // the owner's green sheet
   ['Top', 600, 1870, 2],
   ['Bottom', 600, 1834, 2],
-  ['Divider', 214, 600, 2],
+  ['Divider', 244, 600, 8],
   ['Side', 332, 600, 4],
-  ['Base Long Rail', 100, 1834, 4],
-  ['Base Cross Rail', 100, 564, 10],
+  ['Base Long Rail', 70, 1834, 4],
+  ['Base Cross Rail', 70, 564, 10],
   ['Panel', 450, 1870, 2],            // bed sides
   ['Doubling Strip', 100, 1870, 2],   // their top 10 cm doubled
   ['Panel', 1200, 1927, 2],           // headboard, two layers
@@ -28,12 +29,12 @@ const EXPECT = [
   ['Grid Long Rail', 100, 1870, 2],
   ['Grid Cross Rail', 100, 619, 7],
   ['Deck', 655, 1870, 1],
-  // step 2: one drawer in each of the 4 bays, inset 18 mm fronts in the bed sides' openings (2 mm clear all round),
-  // side-mount boxes (the standard, owner 2026-12-21) = opening 908 - 27, sides 214 - 24 high, on 550 (22") runners
-  ['Drawer Front', 210, 904, 4],
-  ['Drawer Base', 550, 881, 4],
-  ['Drawer Box Front/Back', 190, 881, 8],
-  ['Drawer Box Side', 190, 514, 8],
+  // one drawer in each of the 6 bays (587 wide): boxes 587 - 27, under the 58 profile (244 - 58 - 24 high), 550 runners;
+  // fronts share the 1834 hole with 2 between them, 35 finger gap over them
+  ['Drawer Front', 207, 608, 6],
+  ['Drawer Base', 550, 560, 6],
+  ['Drawer Box Front/Back', 162, 560, 12],
+  ['Drawer Box Side', 162, 514, 12],
   // the curved footboard, 96 deep, as rectangles (plan 9d)
   ['Core Plate', 60, 1855, 2], ['Core Stud', 60, 314, 7], ['Corner Former', 60, 60, 4], ['Inner Skin', 450, 2010, 1], ['Outer Skin', 450, 2070, 1],
 ];
@@ -69,26 +70,32 @@ const strips = r.boxes.filter(b => /Doubling Strip/.test(b.name)).sort((a, b) =>
 const inside = Math.round(strips[1].x - (strips[0].x + strips[0].w));
 if (inside !== 1855) { failed++; console.log('FAIL inside the rims ' + inside + ', want 1855'); } else console.log('inside the rims 1855 (mattress 1829)');
 
-// step 2: the openings routed in each bed side are the platform's bays, 214 x 908, and the fronts sit flush in them
+// one long opening in each bed side, the fronts flush in it, every joint over a doubled mid div, the finger gap clear
 for (const side of ['Left', 'Right']) {
   const row = r.parts.find(p => p.name === 'Panel (' + side + ' bed side)');
-  if (!row || !/2 openings 908 × 214 routed/.test(row.note)) { failed++; console.log('FAIL ' + side + ' bed side openings: ' + (row && row.note)); }
-  else console.log(side + ' bed side: 2 openings 908 x 214 routed after fixing');
   const panel = r.boxes.filter(b => b.name === 'Panel (' + side + ' bed side)');
-  const fronts = r.boxes.filter(b => b.name === 'Drawer Front (' + side + ' platform)');
-  const flush = fronts.every(f => f.w === 18 && f.x === panel[0].x);
-  if (!flush || fronts.length !== 2) { failed++; console.log('FAIL ' + side + ' fronts not flush with the bed side'); } else console.log(side + ' fronts: 18 mm, flush with the bed side face');
+  const fronts = r.boxes.filter(b => b.name === 'Drawer Front (' + side + ' platform)').sort((a, b) => a.z - b.z);
+  const divs = r.boxes.filter(b => b.name === 'Divider (' + side + ' platform)');
+  const joints = fronts.slice(1).every((f, i) => divs.some(d => d.z <= fronts[i].z + fronts[i].d && divs.some(e => e.z + e.d >= f.z && Math.abs(e.z - d.z) <= 18.1)));
+  const good = row && /1 opening 1834 × 244, cut on the bench/.test(row.note) && fronts.length === 3 && fronts.every(f => f.w === 18 && f.x === panel[0].x && Math.abs(332 - f.y - f.h - 35) < .1) && joints;
+  const gaps = fronts.slice(1).map((f, i) => f.z - fronts[i].z - fronts[i].d);
+  if (!good || gaps.some(g => g < 2 || g > 3)) { failed++; console.log('FAIL ' + side + ' bed side: ' + (row && row.note) + ' joints ' + joints + ' gaps ' + gaps); } else console.log(side + ' bed side: one opening 1834 x 244, 3 fronts flush, joints over the mid divs, 35 finger gap');
+  const prof = r.boxes.find(b => b.name === 'L profile (' + side + ' platform)'), dbx = r.boxes.filter(b => b.block === side + ' platform' && b.tag === 'drawer' && b.kind !== 'front');
+  if (!prof || Math.max(...dbx.map(b => b.y + b.h)) > prof.y - 2) { failed++; console.log('FAIL ' + side + ': a drawer box meets the profile'); } else console.log(side + ' drawer boxes pass under the L profile');
 }
+const two = F.STARTERS.bed(); two.blocks.filter(b => b.kind === 'box').forEach(b => { b.bays = 2; b.divLayers = 1; b.hole = ''; });
+const r2 = F.build({ shop: {}, blocks: two.blocks });
+if (r2.warnings.filter(w => /spans 908 mm on one board/.test(w)).length !== 2) { failed++; console.log('FAIL the old 908 span is not flagged ' + r2.warnings); } else console.log('the old 2-bay platform is flagged: spans 908, will bend');
 const runners = new Set(r.parts.filter(p => p.name.startsWith('Drawer Base')).map(p => (p.note.match(/(\d+) mm runners/) || [])[1]));
 if (runners.size !== 1 || !runners.has('550')) { failed++; console.log('FAIL runners ' + [...runners]); } else console.log('runners 550 (22") side mount in the 600 deep platforms');
-// the premium option: ADD concealed undermount, 18 mm side version: inside = 908 - 49 = 859, outside 895, 550 runners,
-// inside length 540, sides 214 - 17 - 7 = 190, bottom and back raised 11, at least 27.5 floor to drawer bottom
+// the premium option: ADD concealed undermount, 18 mm side version: inside = 587 - 49 = 538, outside 574, 550 runners,
+// inside length 540, sides 186 - 17 - 7 = 162, bottom and back raised 11, at least 27.5 floor to drawer bottom
 const ru = F.build({ type: 'furniture', shop: { thick: 18, runner: 'under' }, blocks: st.blocks });
 const has = (n, a, b, q) => ru.parts.filter(p => p.name.startsWith(n) && Math.min(p.a, p.b) === a && Math.max(p.a, p.b) === b).reduce((t, p) => t + p.qty, 0) === q;
-const umOk = has('Drawer Box Front', 190, 895, 4) && has('Drawer Box Back', 179, 895, 4) && has('Drawer Box Side', 190, 540, 8) && has('Drawer Bottom, raised', 540, 859, 4) && !ru.clashes.length;
+const umOk = has('Drawer Box Front', 162, 574, 6) && has('Drawer Box Back', 151, 574, 6) && has('Drawer Box Side', 162, 540, 12) && has('Drawer Bottom, raised', 538, 540, 6) && !ru.clashes.length;
 const plat = ru.boxes.find(b => b.name === 'Bottom (Left platform)'), dbot = ru.boxes.filter(b => b.name === 'Drawer Bottom, raised (Left platform)');
 const clear = Math.min(...dbot.map(b => b.y)) - (plat.y + plat.h);
-if (!umOk || clear < 27.5) { failed++; console.log('FAIL undermount option (floor clearance ' + clear + ')'); } else console.log('undermount option: boxes 895 / 859 inside, 550 runners, ' + clear + ' floor to drawer bottom, no clashes');
+if (!umOk || clear < 27.5) { failed++; console.log('FAIL undermount option (floor clearance ' + clear + ')'); } else console.log('undermount option: boxes 574 / 538 inside, 550 runners, ' + clear + ' floor to drawer bottom, no clashes');
 
 // step 3, the contents rule: the Ghana queen mattress (72 x 75 in = 1829 x 1905, R30 corners) inside the rims and
 // between the footboard's skins (made in the workshop, left out of the cut list) and the headboard: 1855 x 1930,
@@ -113,12 +120,22 @@ yes(bk.contents.every(c => c.fits && c.play.every(v => v == null || v >= 20)), '
 const all = bk.boxes.filter(q => q.kind !== 'contents'), ext = (a, d) => Math.max(...all.map(q => q[a] + q[d])) - Math.min(...all.map(q => q[a]));
 yes(ext('x', 'w') <= 3550 && 3000 - bb('Upper mattress').y - 152 >= 900, `fits the client's room: ${ext('x', 'w')} long of 3550, ${ext('z', 'd')} out at the stairs, ${3000 - bb('Upper mattress').y - 152} to sit up under a 3000 ceiling`);
 yes(bb('Upper mattress').d === 36 && bb('Lower mattress').d === 42, 'single on top, one and a half below');
-const fg = bb('Front beam and guard'), hi = bb('Head end inner layer'), um = bb('Upper mattress');
-yes(hi.y + hi.h === fg.y && bb('Foot end inner layer').y + 1150 === fg.y, 'the beams stand on the end panels');
+const bx = n => bk.boxes.filter(q => q.block === n), um = bb('Upper mattress'), fg = bb('Front guard');
+// every beam end rests on a post: some post part whose top is the beam's underside, under each end
+for (const n of ['Front beam', 'Back beam']) {
+  const bm = bx(n)[0], posts = bk.boxes.filter(q => / post, /.test(q.name));
+  const rest = [bm.x, bm.x + bm.w - 36].every(x => posts.some(q => Math.abs(q.y + q.h - bm.y) < .1 && q.x === x && q.z <= bm.z && q.z + q.d >= bm.z + bm.d));
+  yes(rest, n + ' sits on a post at both ends, 36 of bearing');
+}
+yes(bk.boxes.filter(q => / post, /.test(q.name) && q.y === 0).length === 4, 'four posts stand on the floor');
+const rails = bx('Cross rail'), led = [bx('Front ledger')[0], bx('Back ledger')[0]], dk = bx('Upper deck')[0];
+yes(rails.length === 7 && rails.every(q => led.every(l => Math.abs(l.y + l.h - q.y) < .1 && Math.min(q.z + q.d, l.z + l.d) - Math.max(q.z, l.z) > 35) && q.y + q.h === dk.y), 'seven cross rails lie on both ledgers, under the deck');
+yes(rails.slice(1).every((q, i) => q.x - rails[i].x - 36 < 300), 'under 300 between the rails');
+yes(!bk.parts.some(p => /post|beam|ledger|cross rail \(|^end rail/i.test(p.name.replace(/ \(.*/, ''))) && bk.loose.reduce((a, l) => a + l.qty, 0) === 18, 'timber and profile stay off the cut list, listed on their own');
 yes(fg.y + fg.h - (um.y + um.h * 25.4) >= 130, 'guard rail ' + Math.round(fg.y + fg.h - um.y - um.h * 25.4) + ' over the mattress (130 at least)');
-yes(fg.openH <= 75 && bb('Head end').openW <= 380, 'slots 70 high, way in 380 wide');
-const under = bk.boxes.filter(q => /^Side \(Drawer base\)/.test(q.name)).map(q => q.x);
-yes(under.includes(bb('Head end').x) && under.includes(bb('Foot end').x), 'end panels stand over the base uprights');
+yes(fg.openH <= 75 && bb('Outer lining, stairs end').openW - 18 <= 380, 'slots 70 high, way in 380 wide');
+const inWay = bk.boxes.filter(q => q.kind !== 'contents' && q.x < 681 && q.x + q.w > 600 && q.y + q.h > 1690 && q.y < 2000 && q.z + q.d > 1410 && q.z < 1775);
+yes(!inWay.length, 'nothing stands in the way in from the stairs ' + inWay.map(q => q.name));
 const tr = bk.boxes.filter(q => /^Tread \(/.test(q.name)), sd = bk.boxes.filter(q => /^Stair Side/.test(q.name));
 yes(tr.length === 8 && tr.every(q => sd.filter(s => s.z === q.z && Math.abs(s.y + s.h - q.y) < .01).length === 2), 'every tread sits on both sides, ' + (1686 / 9).toFixed(1) + ' a step');
 yes(Math.abs(tr.at(-1).z + tr.at(-1).d - 1800) < 1, 'the last tread ends at the wall, beside the way in');

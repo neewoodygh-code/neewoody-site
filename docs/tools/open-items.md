@@ -27,7 +27,10 @@ Tick an item off here when it is settled, with the date. Prices go in `js/smart/
 - [ ] Wardrobes: chest of drawers 850 high × 500 deep; dressing table 760 high; island 900 high; smallest corner door opening 500; corner filler 80; wall filler 30 (cut 20 wider); ceiling gap 50. (Owner 2026-12-23: "looks good" about the release as a whole; not taken as a yes to each size.)
 - [ ] Furniture: 2 mm gap round inset fronts
 - [x] Bunk bed: mattresses (single over one and a half), room height 3000 and width 3550 (client, 2026-12-23)
-- [ ] Bunk bed: is 3550 the wall it stands on, the room the other way, window and door positions, upper mattress 6 in thick at most
+- [x] Beds: hardwood planes to 36 x 120, L profile is 58 x 26 (owner, 2026-12-24)
+- [ ] Beds: prices for planed hardwood per metre and the L profile per 3 m bar
+- [x] Bunk bed: three drawer fronts, blank under the bookshelf; stands on the 3550 wall (owner, 2026-12-24)
+- [ ] Bunk bed: the room the other way, window and door positions, upper mattress 6 in thick at most
 - [ ] Curved footboard: kerf spacing 10 / 8 mm with a 2 mm skin, until a test piece is bent
 - [ ] Kitchen: appliance spaces 600 (slimline dishwasher 450); sink pipes at least 50 mm inside the unit
 - [ ] Amina: island walkways 897 and 887, under the 900 minimum (left as is)
