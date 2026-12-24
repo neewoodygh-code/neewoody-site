@@ -457,15 +457,15 @@
       { kind: 'contents', name: 'Mattress', unit: 'in', x: 49, y: 350, z: 48, w: 72, d: 75, h: 8, radius: 30, clear: 20, open: 'none', cornerR: 60, corners: 'front', note: 'Ghana queen, 8 or 10 in thick' }
     ] };
   }
-  /* BUNK (owner 2026-12-23, from a client's render with no sizes; ours until the room is measured). Lower mattress 54 x 75 in,
-   * upper 42 x 75 x 6 in. x: stairs 0-600, bed 600-2602, shelf tower to 2938. z: front of the stairs 0, the wall 1800.
+  /* BUNK (owner 2026-12-23, from a client's render). Mattresses and room from the client 2026-12-23: lower one and a half 42 x 75 in,
+   * upper single 36 x 75 x 6 in, room 3000 high, 3550 wide. x: stairs 0-600, bed 600-2602, shelf tower to 2938. z: front of the stairs 0, the wall 1800.
    * Weight goes down by bearing, screws only hold: the beams stand on the end panels' inner layers, the end panels on the base
    * straight over its uprights, the deck grid on a panel that lies on ledgers. The beam and its guard rail are one panel with
    * slots. Guard 162 over a 6 in mattress; slots 70 high; way in from the stairs 380 wide. */
   function bunk() {
     var P = function (step, name, facing, x, y, z, w, h, o) { var p = { kind: 'panel', step: step, name: name, facing: facing, x: x, y: y, z: z, w: w, h: h, layers: 1, dbl: 0, band: 'all', note: '' }; for (var k in o) p[k] = o[k]; return p; };
     var S1 = 'Base', S2 = 'End panels', S3 = 'Beams and guard rails', S4 = 'Upper deck', S5 = 'Shelf tower', S6 = 'Stairs';
-    var X = 600, W = 2002, T = 336, ZF = 400, ZU = 636, DU = 1164, wall = 1800;
+    var X = 600, W = 2002, T = 336, wall = 1800, D = 1095, ZF = wall - D, DU = 1012, ZU = wall - DU, UD = DU - 72;   // D lower bed depth, DU upper bed over its beams, UD deck
     var slots = { layers: 2, openN: 3, openW: 540, openH: 70, openY: 350 };
     var steps = {};
     steps[S1] = ['Build the drawer box and the small tower box, stand them in line, level them and bolt them together.', 'Stand the back grids behind them, level with the boxes less one board, and screw the tops down. Everything must finish at 350.', 'Fit the drawers last, when the bed is standing.'];
@@ -477,10 +477,10 @@
     return { name: 'Bunk bed with stairs and shelves', steps: steps, blocks: [
       { kind: 'box', step: S1, name: 'Drawer base', facing: 'front', x: X, y: 0, z: ZF, w: W, h: 350, d: 600, base: 'grid', baseH: 100, cross: 5, bays: 3, shelves: 0, drawers: 1, fronts: 'inset', back: 'none', note: '' },
       { kind: 'box', step: S1, name: 'Tower base', facing: 'front', x: X + W, y: 0, z: ZF, w: T, h: 350, d: 600, base: 'grid', baseH: 100, cross: 1, bays: 1, shelves: 0, drawers: 1, fronts: 'inset', back: 'none', note: '' },
-      { kind: 'grid', step: S1, name: 'Back base grid', facing: 'front', x: X, y: 0, z: ZF + 600, w: W, h: 332, d: 800, cross: 7, ends: true, note: '' },
-      { kind: 'deck', step: S1, name: 'Back base top', facing: 'front', x: X, y: 332, z: ZF + 600, w: W, d: 800, band: 'none', note: 'flush with the drawer base' },
-      { kind: 'grid', step: S1, name: 'Tower back grid', facing: 'front', x: X + W, y: 0, z: ZF + 600, w: T, h: 332, d: 800, cross: 2, ends: true, note: '' },
-      { kind: 'deck', step: S1, name: 'Tower back top', facing: 'front', x: X + W, y: 332, z: ZF + 600, w: T, d: 800, band: 'none', note: '' },
+      { kind: 'grid', step: S1, name: 'Back base grid', facing: 'front', x: X, y: 0, z: ZF + 600, w: W, h: 332, d: D - 600, cross: 7, ends: true, note: '' },
+      { kind: 'deck', step: S1, name: 'Back base top', facing: 'front', x: X, y: 332, z: ZF + 600, w: W, d: D - 600, band: 'none', note: 'flush with the drawer base' },
+      { kind: 'grid', step: S1, name: 'Tower back grid', facing: 'front', x: X + W, y: 0, z: ZF + 600, w: T, h: 332, d: D - 600, cross: 2, ends: true, note: '' },
+      { kind: 'deck', step: S1, name: 'Tower back top', facing: 'front', x: X + W, y: 332, z: ZF + 600, w: T, d: D - 600, band: 'none', note: '' },
       P(S2, 'Head end', 'left', X, 350, ZU, DU, 1650, { openN: 1, openW: 380, openH: 314, openY: 1336, openX: 56, note: 'the opening is the way in from the stairs' }),
       P(S2, 'Head end inner layer', 'left', X + 18, 350, ZU, DU, 1150, { note: 'the beams sit on its top edge' }),
       P(S2, 'Foot end inner layer', 'right', X + W - 36, 350, ZU, DU, 1150, { note: 'the beams sit on its top edge' }),
@@ -490,14 +490,14 @@
       P(S3, 'Back beam and guard', 'back', X + 18, 1500, wall - 36, W - 36, 500, slots),
       P(S4, 'Front ledger', 'front', X + 18, 1500, ZU + 36, W - 36, 50, { band: 'top' }),
       P(S4, 'Back ledger', 'back', X + 18, 1500, wall - 54, W - 36, 50, { band: 'top' }),
-      { kind: 'deck', step: S4, name: 'Ceiling panel', facing: 'front', x: X + 18, y: 1550, z: ZU + 36, w: W - 36, d: 1092, band: 'none', note: 'lies on the ledgers, good face down' },
-      { kind: 'grid', step: S4, name: 'Deck grid', facing: 'front', x: X + 18, y: 1568, z: ZU + 36, w: W - 36, h: 100, d: 1092, cross: 7, ends: true, note: '' },
-      { kind: 'deck', step: S4, name: 'Upper deck', facing: 'front', x: X + 18, y: 1668, z: ZU + 36, w: W - 36, d: 1092, band: 'none', note: 'drill a few 25 mm holes so the mattress can breathe' },
-      P(S4, 'Foot packing', 'right', X + W - 54, 1686, ZU + 36, 1092, 164, { layers: 2 }),
+      { kind: 'deck', step: S4, name: 'Ceiling panel', facing: 'front', x: X + 18, y: 1550, z: ZU + 36, w: W - 36, d: UD, band: 'none', note: 'lies on the ledgers, good face down' },
+      { kind: 'grid', step: S4, name: 'Deck grid', facing: 'front', x: X + 18, y: 1568, z: ZU + 36, w: W - 36, h: 100, d: UD, cross: 7, ends: true, note: '' },
+      { kind: 'deck', step: S4, name: 'Upper deck', facing: 'front', x: X + 18, y: 1668, z: ZU + 36, w: W - 36, d: UD, band: 'none', note: 'drill a few 25 mm holes so the mattress can breathe' },
+      P(S4, 'Foot packing', 'right', X + W - 54, 1686, ZU + 36, UD, 164, { layers: 2 }),
       { kind: 'box', step: S5, name: 'Shelf tower', facing: 'front', x: X + W, y: 350, z: ZU, w: T, h: 1650, d: 350, base: 'none', baseH: 0, cross: 0, bays: 1, shelves: 4, drawers: 0, fronts: 'inset', back: 'board', note: '' },
       { kind: 'stairs', step: S6, name: 'Stairs', facing: 'front', x: 0, y: 0, z: 0, w: 600, h: 1686, steps: 8, going: 225, drawers: 3, note: '' },
-      { kind: 'contents', name: 'Lower mattress', unit: 'in', x: X + 49, y: 350, z: 405, w: 75, d: 54, h: 8, radius: 30, clear: 20, open: 'front', cornerR: 0, corners: 'front', note: '54 × 75 in' },
-      { kind: 'contents', name: 'Upper mattress', unit: 'in', x: X + 30, y: 1686, z: ZU + 48, w: 75, d: 42, h: 6, radius: 30, clear: 20, open: 'none', cornerR: 0, corners: 'front', note: '42 × 75 in, 6 in thick at most: a thicker one makes the guard rail too low' }
+      { kind: 'contents', name: 'Lower mattress', unit: 'in', x: X + 49, y: 350, z: ZF + 5, w: 75, d: 42, h: 8, radius: 30, clear: 20, open: 'front', cornerR: 0, corners: 'front', note: 'one and a half, 42 × 75 in' },
+      { kind: 'contents', name: 'Upper mattress', unit: 'in', x: X + 30, y: 1686, z: ZU + 49, w: 75, d: 36, h: 6, radius: 30, clear: 20, open: 'none', cornerR: 0, corners: 'front', note: 'single, 36 × 75 in, 6 in thick at most: a thicker one makes the guard rail too low' }
     ] };
   }
   function boxOnly() {

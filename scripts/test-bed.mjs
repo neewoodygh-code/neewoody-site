@@ -110,6 +110,9 @@ const bs = F.STARTERS.bunk(), bk = F.build({ type: 'furniture', shop: {}, blocks
 const yes = (c, m) => { if (!c) { failed++; console.log('FAIL bunk: ' + m); } else console.log('bunk: ' + m); };
 yes(!bk.clashes.length && !bk.warnings.length, 'no clashes or warnings, ' + bk.parts.reduce((a, p) => a + p.qty, 0) + ' pieces ' + bk.clashes.slice(0, 3) + bk.warnings.slice(0, 3));
 yes(bk.contents.every(c => c.fits && c.play.every(v => v == null || v >= 20)), 'both mattresses fit with 25 play');
+const all = bk.boxes.filter(q => q.kind !== 'contents'), ext = (a, d) => Math.max(...all.map(q => q[a] + q[d])) - Math.min(...all.map(q => q[a]));
+yes(ext('x', 'w') <= 3550 && 3000 - bb('Upper mattress').y - 152 >= 900, `fits the client's room: ${ext('x', 'w')} long of 3550, ${ext('z', 'd')} out at the stairs, ${3000 - bb('Upper mattress').y - 152} to sit up under a 3000 ceiling`);
+yes(bb('Upper mattress').d === 36 && bb('Lower mattress').d === 42, 'single on top, one and a half below');
 const fg = bb('Front beam and guard'), hi = bb('Head end inner layer'), um = bb('Upper mattress');
 yes(hi.y + hi.h === fg.y && bb('Foot end inner layer').y + 1150 === fg.y, 'the beams stand on the end panels');
 yes(fg.y + fg.h - (um.y + um.h * 25.4) >= 130, 'guard rail ' + Math.round(fg.y + fg.h - um.y - um.h * 25.4) + ' over the mattress (130 at least)');

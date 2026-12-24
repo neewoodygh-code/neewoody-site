@@ -313,12 +313,12 @@ Bed side: single below 350, doubled above; the doubling's bottom edge sits on th
 
 Owner: "Yes please do, then let's finish up their bed as well. Same order."
 
-**Bunk starter** (`bunk()` in `js/smart/furniture.js`, 136 pieces since the stair drawers). From a client's render with no sizes, so **every size is ours until the room is measured**: lower mattress 54 x 75 in, upper 42 x 75 x 6 in; 2938 long, 1800 deep at the stairs (bed 1400), 2000 high.
+**Bunk starter** (`bunk()` in `js/smart/furniture.js`, 136 pieces since the stair drawers). From a client's render with no sizes, so the sizes were ours. **Client's sizes 2026-12-23 (applied 2026-12-24):** single on top (36 x 75 in), one and a half below (42 x 75 in), room 3000 high and 3550 wide (written "300m" and "355m", read as cm). Now 2938 long, 2000 high, bed 1095 deep (was 1400), upper bed 1012 over its beams, stairs still 1800 out from the wall, so they stand 705 in front of the bed. Still ours: everything else.
 - Weight goes down by bearing: beams (two layers, one panel with the guard rail, three 540 x 70 slots) stand on the end panels' inner layers at 1500; the end panels stand on the base right over its uprights; the deck grid lies on a ceiling panel on two ledgers; deck at 1686.
 - Guard 162 above a 6 in mattress (130 is the least in 16 CFR 1213), slots 70, way in 380 wide. A thicker upper mattress makes the guard too low.
 - Stairs 600 wide, 8 treads of 225, 187.3 a step, two boxes. Steel handrail made separately.
 - **Drawers under the first three steps** (owner 2026-12-23, side-mount runners): `stairs.drawers` = how many from the bottom. The front takes the riser's place, the box runs back inside the first stair box (runners 550, 550, 400; boxes 537 wide), the tread above is doubled because it lost its riser and bearer, and a floor panel holds the box square. Flush pulls only. Steps without the depth are refused with a warning. Always side mount, whatever Settings says.
-- To ask the client: room length, ceiling height (about 2750 needed), window position (locked or barred beside the top bunk), both mattress sizes. Fix to the wall; not for under-6s.
+- To ask the client: which wall it stands on (is 3550 that wall?), the room the other way, window and door positions (a window locked or barred beside the top bunk), upper mattress no thicker than 6 in. Fix to the wall; not for under-6s.
 
 **New blocks:** `stairs` {w, h = deck height, steps, going}: treads sit on stepped sides, split into boxes that fit a board; flags steps over 220. `curve` {w, h, d = outside radius, deckH, studs}: two kerfed skins on a core; cut as rectangles (`cut` differs from the drawn size, corners drawn as slices marked `arc`). `panel` takes its own openings: openN, openW, openH, openY, openX.
 
