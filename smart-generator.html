@@ -720,7 +720,7 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
 
 <script src="js/concierge.js?v=20261113b"></script>
 <script src="js/my-files.js?v=20261230"></script>
-<script src="js/room.js?v=20261230"></script>
+<script src="js/room.js?v=20261230b"></script>
 <script src="js/tool-bar.js?v=20261229"></script>
 <script>
 (function(){ var m = window.Concierge && Concierge.tokenAlive && Concierge.tokenAlive();
@@ -1790,6 +1790,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     } else {
       var cons = kCurCons(); KS = blankKitchen(); KS.cons = cons; KS.from = h.room; jobOnly = false; curRun = 0;
       KS.setup.layout = su.layout; KS.setup.walls = su.walls; KS.setup.windows = (su.windows || []).map(function (w) { return Object.assign({ over: false }, w); });
+      if (su.ceil) KS.setup.ceil = su.ceil;
       Object.keys(su.svc).forEach(function (k) { Object.assign(KS.setup.svc[k], su.svc[k]); });
       if (su.tallTop) KS.tallTop = su.tallTop;
       bad = Object.keys(setupErrors(KS.setup)).length; if (!bad) applySetup(); kSave(); kTop(); drawRuns(); drawTabs(); run();
@@ -2763,11 +2764,25 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   // cabinets over a window (owner 2026-12-23): shorter ones, WINGAP above it, with the same top line as the rest
   function overRise(su, o) { return +o.top + WINGAP - su.wallBottom; }
   function overFits(su, o) { return su.wallHeight - overRise(su, o) >= 200; }
+  // Carry on above (2026-12-28, owner: it "didnt fill the space above the window"): 720 high cabinets stop at 2220, which
+  // leaves nothing over an ordinary 2100 window. So choosing it makes the wall cabinets high enough for a 300 mm cabinet
+  // there, less (never under 200) below a low measured ceiling; su.whAuto = { was, now } puts the height back afterwards.
+  function fitOver(su) {
+    var a = su.whAuto, h = a && a.now === su.wallHeight ? a.was : su.wallHeight, most = su.ceil ? su.ceil - 50 - su.wallBottom : 2300, want = h;
+    if (su.wallCabs) winList(su).forEach(function (o) {
+      if (!o.over || !(+o.top > +o.sill)) return; var r = overRise(su, o);
+      if (+o.top > su.wallBottom && +o.sill < su.wallBottom + h && h - r < 200 && most - r >= 200) want = Math.max(want, Math.min(Math.ceil((r + 300) / 10) * 10, Math.floor(most)));
+    });
+    if (want > h) su.whAuto = { was: h, now: want }; else delete su.whAuto;
+    su.wallHeight = want;
+  }
   function overHint(su, o) {
+    if (KS.edited && winBlocks(su, o)) return 'You have changed the runs by hand, so a change here does not move them. Press Rebuild the runs from this setup to bring it in.';
     if (!o.over || !su.wallCabs || !(+o.top > 0)) return '';
     if (!winBlocks(su, o)) return 'This window does not reach the wall cabinets, so they carry on as normal.';
     var top = su.wallBottom + su.wallHeight;
-    return overFits(su, o) ? 'Cabinets above this window: ' + (su.wallHeight - overRise(su, o)) + ' mm high, from ' + (+o.top + WINGAP) + ' to ' + top + ' mm off the floor.'
+    return overFits(su, o) ? 'Cabinets above this window: ' + (su.wallHeight - overRise(su, o)) + ' mm high, from ' + (+o.top + WINGAP) + ' to ' + top + ' mm off the floor.' + (su.whAuto && su.whAuto.now === su.wallHeight ? ' To make room, all the wall cabinets are now ' + su.wallHeight + ' mm high instead of ' + su.whAuto.was + ' mm, so their tops line up.' + (su.ceil ? '' : ' Check that ' + top + ' mm is under your ceiling.') : '')
+      : su.ceil && su.ceil - 50 - su.wallBottom - overRise(su, o) < 200 ? 'The measured ceiling is ' + su.ceil + ' mm, so there is no room for a cabinet above this window. The space is left open.'
       : 'No room above this window: the wall cabinets stop at ' + top + ' mm. Make them at least ' + (overRise(su, o) + 200) + ' mm high to fit a 200 mm cabinet over it. Until then the space is left open.';
   }
   function hoodOf(su) { var h = su.hood; return room === 'kitchen' && su.svc.hob.on && h && !h.old && h.type !== 'none' ? h : null; }
@@ -3195,6 +3210,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function onSetup(field) {
     var su = KS.setup, before = KS.runs.map(fitOf);
     readSetup();
+    if (/^su-win($|-\d+-over$|-\d+-top!$)/.test(field)) fitOver(su);
     KS.roomW = su.walls.back;
     var errs = setupErrors(su);
     drawSetup(errs);
@@ -3216,6 +3232,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function drawSetup(errs) {
     if (!KS || !KS.setup) return;
     var su = KS.setup, used = usedWalls(su); errs = errs || setupErrors(su);
+    // another kitchen is open now: the boxes for pipes and windows still hold the last one's sizes, and would be read into this one
+    if (drawSetup.of !== su) { drawSetup.of = su; drawSetup.svKey = drawUp.key = ''; $('su-svcs').innerHTML = $('su-ups').innerHTML = ''; }
     document.querySelectorAll('.lay').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lay === su.layout ? 'true' : 'false'); });
     $('su-island').checked = !!su.island;
     var lau = room === 'laundry';
@@ -3292,6 +3310,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   $('p-setup').addEventListener('change', function (e) {
     var id = e.target.id || '';
     if (/^(su-|sv-)/.test(id) && (e.target.type === 'checkbox' || e.target.tagName === 'SELECT')) onSetup(id);
+    if (/^su-win-\d+-top$/.test(id)) onSetup(id + '!');   // the box is finished, not still being typed
     if (id === 'k-wt' && !KS.edited && KS.runs.length && (KS.setup.island || hoodOf(KS.setup))) applySetup();   // the island top and the cabinet over a hood follow the worktop
   });
   $('su-next').onclick = function () { if (!this.disabled) showTab('runs'); };

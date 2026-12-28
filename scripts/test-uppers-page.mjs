@@ -64,7 +64,16 @@ await Promise.all([
     ok(u[i - 1].type === 'panel' && !u[i - 1].rise && u[i + o.length].type === 'panel', 'full-height end panel each side'); ok(!/covers the window/.test(t), 'no warning');
     ok(/550 mm high, from 2150 to 2700/.test(await p.locator('#su-win-0-hint').textContent()), 'Setup says how high they are');
     ok(/Over window 1/.test(await p.locator('#p-list').textContent()), 'in the cut list'); await p.click('[data-tab="3d"]'); await p.waitForTimeout(1500); await shot(p, 'over-3d'); }),
-  kase('Over, no room', { lay: 'straight', svc: { sink: base.sink }, win: [['back', 1500, 1000, 1050, 2100, 1]] }, async (s, p, t) => { ok(uppers(s, 'back').some(u => u.name === 'window' && u.type === 'gap'), 'left open'); ok(/at least 850 mm high/.test(await p.locator('#su-win-0-hint').textContent()), 'says 850 is needed'); }),
+  kase('Over an ordinary window', { lay: 'straight', svc: { sink: base.sink }, win: [['back', 1500, 1000, 1050, 2100, 1]] }, async (s, p) => {   // owner 2026-12-28: it did not fill the space
+    const r = () => state(p).then(k => k.runs.find(q => q.kind === 'wall').height), hint = () => p.locator('#su-win-0-hint').textContent();
+    ok(await r() === 950 && uppers(s, 'back').some(u => u.rise === 650) && !solid(uppers(s, 'back')).every(u => !u.rise), 'filled: 300 mm cabinets above it'); ok(/now 950 mm high instead of 720 mm/.test(await hint()), 'and says all of them are higher');
+    await p.fill('#su-win-0-top', '2200'); await p.locator('#su-win-0-top').blur(); await p.waitForTimeout(400); ok(await r() === 1050, 'a higher window: higher again');
+    await p.selectOption('#su-win-0-over', ''); await p.waitForTimeout(400); ok(await r() === 720 && uppers(await state(p), 'back').some(u => u.name === 'window'), 'Stop each side puts the height back');
+    await p.evaluate(() => { const k = JSON.parse(localStorage['nwd-smart-kitchen']); k.setup.ceil = 2400; k.edited = false; localStorage['nwd-smart-kitchen'] = JSON.stringify(k); }); await p.reload(); await p.waitForTimeout(500); await p.click('[data-tab=setup]');
+    await p.selectOption('#su-win-0-over', '1'); await p.waitForTimeout(400); ok(await r() === 720 && /measured ceiling is 2400 mm, so there is no room/.test(await hint()), 'no room under a low ceiling: says why');
+    await p.fill('#su-win-0-top', '2090'); await p.locator('#su-win-0-top').blur(); await p.waitForTimeout(400); ok(await r() === 850, 'just enough under the ceiling: goes no higher than 50 mm below it');
+    await p.evaluate(() => { const k = JSON.parse(localStorage['nwd-smart-kitchen']); k.edited = true; localStorage['nwd-smart-kitchen'] = JSON.stringify(k); }); await p.reload(); await p.waitForTimeout(500); await p.click('[data-tab=setup]'); ok(/changed the runs by hand/.test(await hint()), 'hand-changed runs: says to rebuild');
+  }),
   kase('Over, back corner', { lay: 'Lleft', high: 1200, svc: {}, win: [['back', 100, 1400, 1050, 2100, 1]] }, s => { const u = uppers(s, 'back'), l = uppers(s, 'left'); ok(u[0].type === 'blind' && u[0].rise === 650 && l[0].type === 'panel' && !l[0].rise, 'raised corner cabinet; the side run is finished with an end panel'); }),
   kase('Over, side corner', { lay: 'U', high: 1200, svc: {}, win: [['left', 100, 1200, 1050, 2100, 1]] }, s => { const l = uppers(s, 'left'); ok(uppers(s, 'back')[0].type === 'blind' && !uppers(s, 'back')[0].rise && l[0].type === 'filler' && l[0].rise === 650, 'full corner cabinet, raised filler and cabinets on the side'); }),
   kase('Over to the wall', { lay: 'straight', high: 1200, svc: {}, win: [['back', 3200, 900, 1050, 2100, 1]] }, s => { const u = uppers(s, 'back'); ok(u.at(-1).rise === 650 && u.at(-1).b === 4300, 'the narrow strip by the wall joins the raised cabinets'); }),
@@ -100,5 +109,11 @@ await Promise.all([
     ok(await pieces(p) === n && !/over the hob and starts/.test(await warns(p)), 'an older saved kitchen rebuilds with the same pieces and no new warning');
   })(),
 ]);
+{ // a measured room opened while another kitchen is on screen: its own sizes stay (2026-12-28, the old boxes were read back in)
+  const p = await page(); await setup(p, { lay: 'straight', svc: { sink: base.sink }, win: [['back', 900, 800, 1000, 1900]] });
+  await p.evaluate(() => { const r = RoomPlan.blank(), w = r.walls[0], add = (t, o) => w.items.push(Object.assign(RoomPlan.newItem(t), o)); r.h = 2700; w.len = 4000; add('window', { at: 1400, w: 1200, sill: 1050, top: 2100 }); add('sink', { at: 2100, h: 450 }); const h = RoomPlan.handover(r, { kind: 'kitchen', walls: [0] }); localStorage.setItem('nwd-room-handoff', JSON.stringify({ at: Date.now(), setup: h.setup, room: { file: 0, name: 'T', mark: 'x', notes: h.notes } })); });
+  await p.reload(); await p.waitForTimeout(500); await p.selectOption('#su-win-0-over', '1'); await p.waitForTimeout(400); const s = (await state(p)).setup, o = s.windows[0];
+  ok(o.at === 1400 && o.w === 1200 && o.top === 2100 && s.svc.sink.at === 2100 && s.ceil === 2700, 'a measured room keeps its own window and pipes ' + JSON.stringify([o, s.svc.sink])); ok(uppers(await state(p), 'back').some(u => u.rise === 650), 'and the space above its window is filled'); await shot(p, 'from-room'); await p.context().close();
+}
 ok(!errors.length, 'no script errors ' + [...new Set(errors)].join(' | '));
 await b.close(); server.close(); console.log(bad ? bad + ' FAILED' : 'All upper cabinet checks passed'); process.exit(bad ? 1 : 0);

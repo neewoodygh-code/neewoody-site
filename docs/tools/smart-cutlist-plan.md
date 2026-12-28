@@ -355,6 +355,8 @@ Owner: "remove wardrobe cutlist altogether and focus on smart generator... abili
 
 ## 11. Kitchen wall cabinets with their own layout (built 2026-12-23)
 
+**Changed 2026-12-28** (owner: "clicking carry on above window didnt fill the space above the window"): 720 high cabinets on a 1500 bottom stop at 2220, so nothing fitted over an ordinary 2100 window. Choosing Carry on above now raises the height of all the wall cabinets enough for a 300 mm cabinet there (first guess, owner to confirm; never under 200; at most 50 under a measured ceiling, `setup.ceil`), says so under the window, and Stop each side puts the old height back (`setup.whAuto`). Hand-changed runs are still never moved: the window says to press Rebuild. Same day, a worse fault fixed: the Setup boxes were not redrawn when another kitchen replaced the one on screen (measured room, My files, uploaded file, new kitchen), so the first change read the old window and pipe sizes into the new design. `drawSetup.of` now tells one setup from another.
+
 Owner: "Some runs are separated by windows, some by extractors, some runs don't follow the same placement as the base. Base can be U while uppers are in L."
 
 - **Setup card 4** (wall cabinets, windows and extractor). `KS.setup.up[wall] = { m: all | part | none, from, to }`, `KS.setup.windows = [{ wall, at, w, sill, top }]` (at = near edge from the corner, sill and top off the floor), `KS.setup.hood = { type: chimney | built | none, fuel, clr, h }`.

@@ -210,6 +210,7 @@
       if (!o.ceil && full) notes.push('The ceiling is ' + H + ' mm, so the wardrobe goes up to it.');
     } else if (H < 2750) { su.tallTop = Math.max(1200, H - 50); notes.push('The ceiling is ' + H + ' mm, so tall units are set to ' + su.tallTop + ' mm.'); if (H < 2240) notes.push('Wall cabinets normally reach 2220 mm: lower them in Setup.'); }
     else notes.push('Ceiling ' + H + ' mm.');
+    if (!ward) su.ceil = H;   // how high the wall cabinets may go
     return { stop: stop, ask: ask, notes: notes, setup: su, roles: R };
   }
   // changes when a measurement changes, not when only the notes do
