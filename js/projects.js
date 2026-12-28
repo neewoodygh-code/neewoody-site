@@ -5,6 +5,10 @@
  * A project IS a My files job folder (client + job name); /api/projects only adds stage, address, dates and notes, so a
  * job folder nobody has opened here still shows. Prices come from js/quote-calc.js, the same sums as Job Pricing.
  * Addresses: #projects · #project=<id> · #project=c<client id>/<name> (no record yet) · #client=<id> · #client=t/<name>
+ * File tools (2026-12-28, owner: "move, remove and whatever handy thing you can think of"): a More menu on every save, tick
+ * several to move, take out, download or delete them together, upload into a project, copy a whole project. Designs and
+ * measured rooms (r.file, /api/files) can be renamed, copied, downloaded and deleted here; the older tools' saves only
+ * change folder, their own data is never written. Everything that moves or deletes has Undo.
  * Needs concierge.js, my-files.js and quote-calc.js. The page calls Projects.init(...) once and Projects.render() after a load. */
 (function () {
   'use strict';
@@ -101,7 +105,7 @@
     }).join('') + '</nav>';
   }
   function saveRow(r, extra, left) {
-    var link = r.file ? '/smart-generator.html#file=' + r.file.id : O.openHref(r);
+    var link = O.openHref(r);
     return '<div class="frow">' + (left || '') + '<span class="ftool' + (r.file ? '' : ' old') + '">' + E(O.tools[r.tool] || r.tool) + '</span>' +
       '<span class="fmain"><a class="fname" href="' + E(link) + '">' + E(r.name) + '</a><span class="fpath">Saved ' + E(O.date(r.date)) + '</span></span>' + (extra || '') + '</div>';
   }
@@ -156,14 +160,21 @@
   }
 
   // ---------- one project ----------
-  var NEW = { smart: 'New design', cutsheet: 'New cut list', quote: 'New quote', invoice: 'New invoice' };
+  var NEW = { room: 'Measure a room', smart: 'New design', cutsheet: 'New cut list', quote: 'New quote', invoice: 'New invoice' };
   function section(title, rows, btns, empty) {
     return '<section class="pj-sec"><div class="pj-sh"><h3>' + title + '</h3><span>' + btns + '</span></div>' + (rows ? '<div class="flist">' + rows + '</div>' : '<p class="fempty">' + empty + '</p>') + '</section>';
   }
   function drawProject(p) {
     var r0 = p.rec || {}, s = sums(p), g = { cid: p.cid, name: p.client }, c = O.state().clients.filter(function (x) { return x.id === p.cid; })[0], st = stageOf(p);
     var newB = function (t) { return '<button type="button" class="pbtn" data-start="' + t + '">' + NEW[t] + '</button>'; };
-    var out = function (r) { return r.file || r.ref ? '<button type="button" class="pj-out" data-out="' + O.state().rows.indexOf(r) + '" aria-label="Take ' + E(r.name) + ' out of this project">Take out</button>' : ''; };
+    var row = function (r, extra) {   // a save with its tick box and More menu
+      var i = O.state().rows.indexOf(r); if (!r.file && !r.ref) return saveRow(r, extra);
+      var b = function (k, t, c) { return '<button type="button" data-do="' + k + '" data-r="' + i + '"' + (c ? ' class="' + c + '"' : '') + '>' + t + '</button>'; };
+      return saveRow(r, (extra || '') + '<details class="fmore"><summary aria-label="More for ' + E(r.name) + '">More</summary><div>' +
+        (r.file ? b('rename', 'Rename') + b('copy', 'Duplicate') : '') + b('move', 'Move to another project') + (r.file ? b('down', 'Download') : '') +
+        '<button type="button" data-out="' + i + '">Take out of this project</button>' + (r.file ? b('del', 'Delete', 'del') : '') + '</div></details>',
+        '<input type="checkbox" data-tick="' + i + '" aria-label="Choose ' + E(r.name) + '">');
+    };
     var of = function (f) { return p.rows.filter(f).sort(function (a, b) { return b.t - a.t; }); };
     var h = crumbs([['All projects', '#projects'], [p.client || 'No client', clientHref(g)], [p.name, '']]);
     h += '<div class="pj-head"><h2>' + E(p.name) + '</h2><span class="pj-links">' + (late(p) ? '<span class="pj-late">Late</span>' : '') +
@@ -179,14 +190,15 @@
       tile(cedis(s.spent), 'Spent so far', s.used.length ? 'Planned cost ' + cedis(s.planned) : 'No quote to compare with') + '</div>';
     if (s.other) h += '<p class="fsum">' + plural(s.other, 'invoice') + ' in another currency not counted above.</p>';
 
-    h += section('Design', of(function (r) { return r.tool === 'smart' || r.tool === 'cutlist'; }).map(function (r) { return saveRow(r, out(r)); }).join(''), newB('smart'), 'No design yet.');
-    h += section('Cut lists', of(function (r) { return r.tool === 'cutsheet'; }).map(function (r) { return saveRow(r, out(r)); }).join(''), newB('cutsheet'), 'No cut list yet.');
+    h += section('Measurements', of(function (r) { return r.tool === 'room'; }).map(function (r) { return row(r); }).join(''), newB('room'), 'No room measured yet. Press this on site and go round the room wall by wall.');
+    h += section('Design', of(function (r) { return r.tool === 'smart' || r.tool === 'cutlist'; }).map(function (r) { return row(r); }).join(''), newB('smart'), 'No design yet.');
+    h += section('Cut lists', of(function (r) { return r.tool === 'cutsheet'; }).map(function (r) { return row(r); }).join(''), newB('cutsheet'), 'No cut list yet.');
     h += section('Price', of(function (r) { return r.q; }).map(function (r) {
-      return saveRow(r, '<span class="pj-amt">' + cedis(Q.calcQuote(r.q, O.state().config).quotedPrice) + '<small>' + E(QSTAT[r.q.status] || 'Draft') + '</small></span>' + out(r));
+      return row(r, '<span class="pj-amt">' + cedis(Q.calcQuote(r.q, O.state().config).quotedPrice) + '<small>' + E(QSTAT[r.q.status] || 'Draft') + '</small></span>');
     }).join(''), newB('quote'), 'No quote yet.');
     h += section('Invoices and payments', of(function (r) { return r.inv; }).map(function (r) {
       var v = invoice(r.inv), k = kind(r.inv);
-      return saveRow(r, '<span class="pj-amt">' + E(money(v, v.total)) + (k === 'invoice' ? '<small>' + (v.paid >= v.total && v.total ? 'Paid in full' : v.paid ? 'Paid ' + E(money(v, v.paid)) : 'Nothing paid yet') + '</small>' : '') + '</span>' + out(r));
+      return row(r, '<span class="pj-amt">' + E(money(v, v.total)) + (k === 'invoice' ? '<small>' + (v.paid >= v.total && v.total ? 'Paid in full' : v.paid ? 'Paid ' + E(money(v, v.paid)) : 'Nothing paid yet') + '</small>' : '') + '</span>');
     }).join(''), (s.accepted ? '<button type="button" class="pbtn" data-act="invoiceQuote">Invoice the agreed price</button>' : '') + newB('invoice'), 'No invoice yet.');
     var qs = of(function (r) { return r.q; });
     h += '<section class="pj-sec"><div class="pj-sh"><h3>Costs</h3></div>' + (qs.length ? '<p class="fnote">What you really spent is entered on each quote, under Actual Costs.</p><div class="flist">' + qs.map(function (r) {
@@ -198,7 +210,8 @@
       '<label for="pjAddr">Site address</label><input id="pjAddr" maxlength="200" value="' + E(r0.address || '') + '">' +
       '<div class="pj-two"><div><label for="pjStart">Start date</label><input id="pjStart" type="date" value="' + E(r0.start_date || '') + '"></div><div><label for="pjDue">Promised date</label><input id="pjDue" type="date" value="' + E(r0.due_date || '') + '"></div></div>' +
       '<label for="pjNotes">Notes</label><textarea id="pjNotes" maxlength="4000" rows="5">' + E(r0.notes || '') + '</textarea><button type="submit" class="pbtn">Save details</button></form></section>';
-    h += '<p class="pj-act"><button type="button" class="pbtn" data-act="rename">Rename or change client</button> <button type="button" class="pbtn del" data-act="remove">Remove this project</button></p>';
+    h += '<p class="pj-act"><button type="button" class="pbtn" data-act="rename">Rename or change client</button> <button type="button" class="pbtn" data-act="upload">Upload a file</button> <button type="button" class="pbtn" data-act="copyAll">Copy this project</button> <button type="button" class="pbtn del" data-act="remove">Remove this project</button></p>';
+    h += '<div class="pj-bar" role="group" aria-label="With the ticked saves" hidden><b></b><button type="button" class="pbtn" data-do="move">Move</button><button type="button" class="pbtn" data-do="takeout">Take out</button><button type="button" class="pbtn" data-do="down">Download</button><button type="button" class="pbtn del" data-do="del">Delete</button><button type="button" class="pbtn" data-do="none">Clear</button></div>';
     return h;
   }
 
@@ -227,7 +240,8 @@
   // ---------- changes ----------
   var busy = false;
   async function run(fn) {
-    if (busy) return; busy = true; note = '';   // a message stays until the next change or link host.setAttribute('aria-busy', 'true');
+    if (busy) return; busy = true; note = '';   // a message stays until the next change or link
+    host.setAttribute('aria-busy', 'true');
     try { await fn(); } catch (e) { alert(message(e)); }
     busy = false; host.removeAttribute('aria-busy');
   }
@@ -253,6 +267,76 @@
     if (r.file) return F.update(r.file.id, { client_id: cid || null, job: job });
     return C.api('/places', { method: 'PUT', body: { tool: r.tool, ref: r.ref, client_id: cid || null, job: job } });
   }
+  // put saves back where they were: a file in its old folder, an older tool's save in its old place or its tool's own client
+  function back(list) {
+    var was = list.map(function (r) { return { r: r, f: r.file ? { client_id: r.file.client_id || null, job: r.file.job || '' } : null, p: r.place || null }; });
+    return function () { return run(async function () {
+      await each(was, function (w) {
+        if (w.f) return F.update(w.r.file.id, w.f);
+        return C.api('/places', { method: 'PUT', body: { tool: w.r.tool, ref: w.r.ref, client_id: w.p ? w.p.client_id || null : null, job: w.p ? w.p.job || '' : '', reset: !w.p } });
+      });
+      note = 'Put back.'; await O.reload();
+    }); };
+  }
+  async function each(list, fn) {   // five at a time; how many failed
+    var bad = 0; for (var i = 0; i < list.length; i += 5) await Promise.all(list.slice(i, i + 5).map(function (x) { return fn(x).catch(function () { bad++; }); })); return bad;
+  }
+  function what(rows) { return rows.length === 1 ? '"' + rows[0].name + '"' : plural(rows.length, 'save'); }
+  function short(bad) { return bad ? ' ' + bad + ' could not be done: check your connection and try again.' : ''; }
+  async function keepRec() { if (!cur.id) await save(cur, { stage: 'enquiry' }); }   // a project keeps its page when its last save leaves
+  async function act(k, rows) {
+    var files = rows.filter(function (r) { return r.file; }), left = rows.length - files.length, bad;
+    if (k === 'rename') {
+      var n = prompt('New name', rows[0].name); if (n == null || !(n = n.trim()) || n === rows[0].name) return;
+      await F.update(rows[0].file.id, { name: n.slice(0, 80) }); await O.reload(); F.toast('Renamed.'); return;
+    }
+    if (k === 'move') {
+      var d = await F.folderDialog({ title: 'Move ' + what(rows), askName: false, clientId: cur.cid, job: '', clients: O.state().clients, files: O.state().rows, primary: 'Move', jobLabel: 'Project name', needJob: true }); if (!d) return;
+      if (d.newClient) O.state().clients.push(d.newClient);
+      if ((d.client_id || 0) === cur.cid && low(d.job) === low(cur.name)) { alert('That is the project you are in.'); return; }
+      await keepRec(); var undo = back(rows); bad = await each(rows, function (r) { return file(r, d.client_id, d.job); });
+      await O.reload(); F.toast(what(rows) + ' moved to ' + d.job + '.' + short(bad), undo); return;
+    }
+    if (k === 'takeout') {
+      await keepRec(); var un = back(rows); bad = await each(rows, function (r) { return file(r, cur.cid, ''); });
+      await O.reload(); F.toast(what(rows) + (rows.length === 1 ? ' is' : ' are') + ' out of this project, still under ' + (cur.client || 'No client') + '.' + short(bad), un); return;
+    }
+    if (!files.length) { alert('Cut lists, quotes and invoices are ' + (k === 'del' ? 'deleted' : 'downloaded') + ' in their own tool: open one and press Files. Here you can move them or take them out of the project.'); return; }
+    var skipped = left ? ' ' + plural(left, 'save') + ' from the other tools left as ' + (left === 1 ? 'it was' : 'they were') + '.' : '';
+    if (k === 'copy') { await F.copy(files[0].file); await O.reload(); F.toast('Copied.'); return; }
+    if (k === 'down') { for (var i = 0; i < files.length; i++) { var f = await F.get(files[i].file.id); F.download(f.name, f.tool, f.data); } F.toast(plural(files.length, 'file') + ' downloaded.' + skipped); return; }
+    if (k === 'del') {
+      if (files.length > 1 && !confirm('Delete ' + plural(files.length, 'file') + '?')) return;
+      await keepRec(); var g = await F.removeUndo(files.map(function (r) { return r.file; }));
+      await O.reload(); F.toast(plural(g.done, 'file') + ' deleted.' + short(g.failed) + skipped, g.done ? function () { run(async function () { await g.undo(); await O.reload(); }); } : null);
+    }
+  }
+  function ticked() { return [].slice.call(host.querySelectorAll('[data-tick]:checked')).map(function (x) { return O.state().rows[+x.dataset.tick]; }); }
+  function bar() { var b = host.querySelector('.pj-bar'), n = ticked().length; if (b) { b.hidden = !n; b.querySelector('b').textContent = n + ' ticked'; } }
+  function upload() {
+    var i = document.createElement('input'), at = { client_id: cur.cid || null, job: cur.name }; i.type = 'file'; i.accept = '.json,application/json'; i.multiple = true; i.hidden = true; document.body.appendChild(i);
+    i.onchange = function () { var l = [].slice.call(i.files); i.remove(); if (l.length) run(async function () {
+      var ok = 0, bad = [];
+      for (var k = 0; k < l.length; k++) try {
+        var o = await F.readUpload(l[k]); if (o.tool !== 'smart' && o.tool !== 'room') throw new Error('it is a file for ' + (O.tools[o.tool] || 'another tool') + ', open it from Files in that tool');
+        await F.create({ tool: o.tool, name: String(o.name || 'File').slice(0, 80), client_id: at.client_id, job: at.job, data: o.data }); ok++;
+      } catch (e) { bad.push(l[k].name + ': ' + (e.data ? F.err(e) : e.message)); }
+      if (ok) { await O.reload(); F.toast(plural(ok, 'file') + ' added to ' + at.job + '.'); }
+      if (bad.length) alert('Not added:\n\n' + bad.join('\n'));
+    }); };
+    i.click();
+  }
+  // the same job again (a second apartment, another block): its designs and measured rooms copied into a new project
+  async function copyAll() {
+    var rows = cur.rows.filter(function (r) { return r.file; }), left = cur.rows.length - rows.length, notes = cur.rec && cur.rec.notes;
+    var d = await dialog('Copy "' + cur.name + '"', 'Make the copy', cur.cid, (cur.name.slice(0, 75) + ' copy')); if (!d) return;
+    if (d.newClient) O.state().clients.push(d.newClient);
+    var r = await C.api('/projects', { method: 'POST', body: { client_id: d.client_id, name: d.job, notes: notes || '' } });
+    if (r.existed) { alert('That client already has a project called "' + d.job + '". Choose another name.'); return; }
+    put(r.project); var bad = await each(rows, function (x) { return F.copy(x.file, { name: x.name, client_id: d.client_id || null, job: d.job }); });
+    await O.reload(); go('#project=' + r.project.id);
+    F.toast(plural(rows.length - bad, 'file') + ' copied.' + short(bad) + (left ? ' Cut lists, quotes and invoices stay with the first project.' : ''));
+  }
   async function clientId(g) { return g.cid || (g.name ? (await F.ensureClient(g.name)).id : 0); }
   function dialog(title, primary, cid, name) {
     return F.folderDialog({ title: title, askName: false, clientId: cid, job: name || '', clients: O.state().clients, files: [], primary: primary, jobLabel: 'Project name', needJob: true });
@@ -270,15 +354,17 @@
   function onClick(e) {
     if (e.target.closest('a')) note = '';
     var b = e.target.closest('button'); if (!b || !host.contains(b)) return;
+    var menu = b.closest('.fmore'); if (menu) menu.open = false;
     if (b.dataset.stage) return run(async function () {
       var s = b.dataset.stage; await save(cur, { stage: s }); note = 'Stage saved: ' + LABEL[s] + '.'; render();
       var on = host.querySelector('[data-stage="' + s + '"]'); if (on) on.focus({ preventScroll: true });
     });
     if (b.dataset.start) return start(b.dataset.start);
-    if (b.dataset.out) return run(async function () {
-      var r = O.state().rows[+b.dataset.out]; await save(cur, { stage: stageOf(cur) || 'enquiry' });   // keep the project if this was its last save
-      await file(r, cur.cid, ''); note = r.name + ' is out of this project. It is still under ' + (cur.client || 'No client') + '.'; await O.reload();
-    });
+    if (b.dataset.out) return run(function () { return act('takeout', [O.state().rows[+b.dataset.out]]); });
+    if (b.dataset.do === 'none') { host.querySelectorAll('[data-tick]:checked').forEach(function (x) { x.checked = false; }); bar(); return; }
+    if (b.dataset.do) return run(function () { return act(b.dataset.do, b.dataset.r ? [O.state().rows[+b.dataset.r]] : ticked()); });
+    if (b.dataset.act === 'upload') return upload();
+    if (b.dataset.act === 'copyAll') return run(copyAll);
     var a = b.dataset.act;
     if (a === 'new') return run(async function () { var p = await create(curClient); if (p) go('#project=' + p.id); });
     if (a === 'put') return run(async function () {
@@ -310,7 +396,7 @@
       start('invoice');
     }
   }
-  var URL_OF = { smart: '/smart-generator.html', cutsheet: '/cut-sheet.html', quote: '/carpenter-pricing.html', invoice: '/invoice-generator.html' };
+  var URL_OF = { room: '/concierge/measure.html', smart: '/smart-generator.html', cutsheet: '/cut-sheet.html', quote: '/carpenter-pricing.html', invoice: '/invoice-generator.html' };
   function start(tool) {
     if (!F.sendProject(tool, { client_id: cur.cid || null, client: cur.client, project: cur.name })) { alert('This browser is blocking storage, so the project could not be passed on.'); return; }
     location.href = URL_OF[tool];
@@ -339,7 +425,7 @@
         if (e.target.id !== 'pjQ') return; view.q = e.target.value; var at = e.target.selectionStart; render();
         var i = document.getElementById('pjQ'); i.focus(); try { i.setSelectionRange(at, at); } catch (x) {}
       });
-      host.addEventListener('change', function (e) { if (e.target.id === 'pjStage') { view.stage = e.target.value; render(); document.getElementById('pjStage').focus(); } });
+      host.addEventListener('change', function (e) { if (e.target.dataset.tick != null) return bar(); if (e.target.id === 'pjStage') { view.stage = e.target.value; render(); document.getElementById('pjStage').focus(); } });
       o.newBtn.addEventListener('click', function () { run(async function () { var p = await create(curClient); if (p) go('#project=' + p.id); }); });
     },
     render: render,

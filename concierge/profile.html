@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow" />
 <title>Home · Carpentry Concierge</title>
 <link rel="icon" href="/images/concierge/cc-mark.svg" type="image/svg+xml"><link rel="icon" href="/images/concierge/cc-icon-64.png" type="image/png"><link rel="apple-touch-icon" href="/images/concierge/cc-icon-180.png">
-<link rel="stylesheet" href="../css/app.css?v=20261117">
+<link rel="stylesheet" href="../css/app.css?v=20261229">
 <style>
 /* My profile (2026-11-23, owner: "separate directory and member profiles"). The form and its script were moved
    from directory.html unchanged; it saves through the same PUT /api/me. My files will live on this page too. */
@@ -231,7 +231,8 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
 .pj-sh{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem .8rem; margin-bottom:.5rem; }
 .pj-sh h3{ font-size:1rem; font-weight:600; } .pj-sh span{ display:flex; flex-wrap:wrap; gap:.4rem; }
 .pj-amt{ font-weight:600; font-size:.92rem; text-align:right; font-variant-numeric:tabular-nums; margin-left:auto; } .pj-amt small{ display:block; font-weight:400; font-size:.75rem; color:var(--muted); }
-.pj-out{ font:inherit; font-size:.78rem; color:var(--muted); background:none; border:none; text-decoration:underline; text-underline-offset:2px; cursor:pointer; padding:.35rem .2rem; }
+.pj-bar{ position:sticky; bottom:.5rem; z-index:6; display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; margin-top:1.2rem; padding:.6rem .8rem; background:#fff; border:1.5px solid var(--navy); border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.15); } .pj-bar b{ font-weight:600; font-size:.9rem; margin-right:.3rem; } .pj-bar[hidden]{ display:none; }
+.pj-sec .pj-amt + .fmore{ margin-left:0; }
 .frow input[type=checkbox]{ width:20px; height:20px; flex:none; padding:0; }
 .pj-put{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.7rem; } .pj-put select{ width:auto; flex:1 1 12rem; }
 .pcard form.pj-form{ padding:0; } .pj-form .pbtn{ margin-top:1rem; }
@@ -458,10 +459,10 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
 <aside id="railTips" aria-label="Your membership"></aside>
 </div>
 <script src="../js/concierge.js?v=20261113b"></script>
-<script src="../js/my-files.js?v=20261224"></script>
+<script src="../js/my-files.js?v=20261229"></script>
 <script src="../js/quote-calc.js?v=20261224"></script>
-<script src="../js/projects.js?v=20261224"></script>
-<script src="../js/whats-new.js?v=20261228"></script>
+<script src="../js/projects.js?v=20261229"></script>
+<script src="../js/whats-new.js?v=20261229"></script>
 <script>
 (function () {
   'use strict';
@@ -801,11 +802,12 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
   // ── My files (2026-11-23): every tool's saves, in folders by client. Smart Generator files live in /api/files and are
   // managed here; the older tools (cutlist, Cut Sheet, Job Pricing, invoices) keep their own storage and are only listed.
   // the wardrobe cutlist was retired 2026-12-23: its saves stay in /api/cutlists and open in the Smart Generator
-  var TOOL = { smart: 'Smart Generator', cutlist: 'Wardrobe cut list', cutsheet: 'Cut Sheet', quote: 'Job Pricing', invoice: 'Invoice' };
+  var TOOL = { room: 'Measured room', smart: 'Smart Generator', cutlist: 'Wardrobe cut list', cutsheet: 'Cut Sheet', quote: 'Job Pricing', invoice: 'Invoice' };
   var OPEN = { cutlist: '/smart-generator.html?m=wardrobe', cutsheet: '/cut-sheet.html', quote: '/carpenter-pricing.html', invoice: '/invoice-generator.html' };
   // each tool opens the exact item from these (2026-11-24): #cutlist=<id>, #project=<id>, #quote=<id>, #invoice=<savedId>
   var DEEP = { cutlist: 'cutlist', cutsheet: 'project', quote: 'quote', invoice: 'invoice' };
-  function openHref(r) { return OPEN[r.tool] + (r.ref && DEEP[r.tool] ? '#' + DEEP[r.tool] + '=' + encodeURIComponent(r.ref) : ''); }
+  var FILE_AT = { room: '/concierge/measure.html#room=', smart: '/smart-generator.html#file=' };
+  function openHref(r) { return r.file ? (FILE_AT[r.tool] || FILE_AT.smart) + r.file.id : OPEN[r.tool] + (r.ref && DEEP[r.tool] ? '#' + DEEP[r.tool] + '=' + encodeURIComponent(r.ref) : ''); }
   var OPENIN = { cutlist: 'the Smart Generator', cutsheet: 'the Cut Sheet', quote: 'Job Pricing', invoice: 'Invoices' };
   var fState = { files: [], clients: [] };
   function fdate(v) {
@@ -880,11 +882,11 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
     function row(r, withPath) {
       var f = r.file, path = [r.folder || 'No client', r.job].filter(Boolean).join(' › ');
       return '<div class="frow"><span class="ftool' + (f ? '' : ' old') + '">' + E(TOOL[r.tool] || r.tool) + '</span>' +
-        '<span class="fmain"><a class="fname" href="' + (f ? '/smart-generator.html#file=' + f.id : openHref(r)) + '">' + E(r.name) + '</a>' +
+        '<span class="fmain"><a class="fname" href="' + openHref(r) + '">' + E(r.name) + '</a>' +
         (withPath ? '<span class="fpath">' + E(path) + (f ? '' : ', opens in ' + E(OPENIN[r.tool])) + '</span>' : (f ? '' : '<span class="fpath">Opens in ' + E(OPENIN[r.tool]) + '</span>')) + '</span>' +
         '<span class="fdate">' + E(fdate(r.date)) + '</span>' +
         (f ? '<details class="fmore"><summary aria-label="More for ' + E(r.name) + '">More</summary><div>' +
-          '<button type="button" data-f="move" data-id="' + f.id + '">Move or rename</button><button type="button" data-f="down" data-id="' + f.id + '">Download</button>' +
+          '<button type="button" data-f="move" data-id="' + f.id + '">Move or rename</button><button type="button" data-f="copy" data-id="' + f.id + '">Duplicate</button><button type="button" data-f="down" data-id="' + f.id + '">Download</button>' +
           '<button type="button" class="del" data-f="del" data-id="' + f.id + '">Delete</button></div></details>'
           : r.ref ? '<details class="fmore"><summary aria-label="More for ' + E(r.name) + '">More</summary><div>' +
           '<button type="button" data-p="' + fState.rows.indexOf(r) + '">Move to a folder</button></div></details>' : '') + '</div>';
@@ -929,7 +931,7 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
         h += '<p class="fhead">Recent</p><div class="flist">' + recent.map(function (r) { return row(r, true); }).join('') + '</div>';
         h += '<p class="fhead">Clients</p>' + tiles(group(all, 'folder'), 'folder');
       }
-      h += '<p class="fsum" style="margin-top:1rem">' + plural(all.length, 'saved item') + '. Smart Generator files: ' + (fState.files || []).length + ' of 300.</p>';
+      h += '<p class="fsum" style="margin-top:1rem">' + plural(all.length, 'saved item') + '. Designs and measured rooms: ' + (fState.files || []).length + ' of 300.</p>';
     } else {
       var inF = all.filter(function (r) { return r.folder === fView.folder; });
       if (fView.job == null) {
@@ -1213,9 +1215,10 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
     try {
       if (b.dataset.f === 'down') { var full = await MyFiles.get(f.id); MyFiles.download(f.name, f.tool, full.data); return; }
       if (b.dataset.f === 'del') {
-        if (!confirm('Delete "' + f.name + '"?\n\nThis cannot be undone. Download it first if you may want it again.')) return;
-        await MyFiles.remove(f.id); await loadFiles(); return;
+        var gone = await MyFiles.removeUndo([f]); if (!gone.done) throw new Error('Could not delete that file. Check your connection and try again.');
+        await loadFiles(); MyFiles.toast('Deleted "' + f.name + '".', function () { gone.undo().then(loadFiles); }); return;
       }
+      if (b.dataset.f === 'copy') { var cp = await MyFiles.copy(f); await loadFiles(); MyFiles.toast('Copied as "' + cp.name + '".'); return; }
       var r = await MyFiles.folderDialog({ title: 'Move or rename', name: f.name, clientId: f.client_id, job: f.job, clients: fState.clients, files: fState.files, primary: 'Save' });
       if (!r) return;
       await MyFiles.update(f.id, { name: r.name, client_id: r.client_id, job: r.job });
@@ -1227,7 +1230,7 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
     var file = this.files[0]; this.value = '';
     try {
       var o = await MyFiles.readUpload(file);
-      if (o.tool !== 'smart') throw new Error('Only Smart Generator files can be uploaded here for now.');
+      if (!FILE_AT[o.tool]) throw new Error('Only Smart Generator designs and measured rooms can be uploaded here. Open a cut list, quote or invoice file from Files in its own tool.');
       var r = await MyFiles.folderDialog({ title: 'Save the uploaded file', name: o.name, clients: fState.clients, files: fState.files, primary: 'Save to My files' });
       if (!r) return;
       await MyFiles.create({ tool: o.tool, name: r.name, client_id: r.client_id, job: r.job, data: o.data });

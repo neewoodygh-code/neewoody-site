@@ -89,3 +89,15 @@ Owner: "Yes, go ahead and build the Projects tab" (step 1 of `docs/projects-and-
 - **Test:** `node scripts/test-projects.mjs` against a local Worker with two throwaway members (set-up at the top of the file): 49 checks, about half a minute.
 - **Also fixed:** the membership card on Home showed "Since: Invalid Date" for dates saved with a time zone mark.
 - **Not built:** client pack, 2D drawings, photos, results across jobs (steps 2 to 7).
+
+## Measure a room, and file tools on the project page (2026-12-28)
+
+Owner: "the ability to use the concierge platform to draw walls and spaces while on a callout for measurements, this would automatically handover to smart generator if inputs are done right", then "build it while expanding on the projects page with file management tools".
+
+- **How it is drawn:** no freehand. Face a wall from inside, type its length, say which way the next wall turns, go round to the right. Tap a wall to add a door, window, pipes, gas line or cooker switch, dryer, socket, pillar, beam or anything else, measured from either corner. Extra measurements per wall: width at three heights (the smallest is used), ceiling at each end, diagonal to the end of the next wall (mm out of square over 600). The last one or two walls can be worked out from the others and are marked as not measured.
+- **Checks on site** (`RoomPlan.check`): walls that do not meet (20 mm allowed), something past the end of its wall, overlaps, a window whose top is under its bottom, anything over the ceiling, missing figures.
+- **Saving:** on the phone first (`nwd-rooms-<phone>`), then `/api/files` as tool `room`. Each copy carries a `stamp`; if the account's copy changed on another device since, this one is saved as "(second copy)" and nothing is overwritten. The page itself opens offline after one visit with signal.
+- **Handover** (`RoomPlan.handover`): kitchen, laundry or wardrobe, up to three walls that meet (or two facing). Side walls are turned round so positions run from the back corner; units on a side wall stop at its door; one wall with a door uses the longest clear stretch. What the generator cannot allow for (pillars, beams, sockets, out of square, doors in the back wall) goes with the design as notes. If the room is measured again the design says so.
+- **Project page:** Measurements section; More menu (rename, duplicate, move, download, take out, delete); tick boxes with one bar for several; Undo on move, take out and delete; Upload a file; Copy this project (designs and rooms only). Older tools' saves only change folder. My files: Duplicate, and Delete now has Undo.
+- **Fixed on the way:** the Settings gear pushed the header past the screen on phones for logged-in members (`css/app.css`).
+- **Not built:** wall photos, an intake form, client-side approval (Gate 2). First guesses to confirm with the owner: 20 mm closing allowance, 100 mm spread before a wall is called wrong.

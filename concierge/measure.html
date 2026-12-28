@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Measure a room | Carpentry Concierge</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" href="/images/favicon.ico" />
+<script>
+if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('script'); ga.async = true; ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-ZP77WR6BNH'; document.head.appendChild(ga); window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-ZP77WR6BNH'); }
+</script>
+<link rel="stylesheet" href="/css/app.css?v=20261229" />
+<style>
+/* Measure a room (2026-12-28). Used standing up, on a phone, often with no signal: big boxes, one wall at a time.
+   Sums are in js/room.js. Rules: --t-* sizes only, one label style, no animations. */
+.mr { max-width: 1180px; margin: 0 auto; padding: 1.25rem clamp(1rem, 4vw, 2.5rem) 3rem; }
+.mr h1 { font-size: var(--t-h3); font-weight: 600; line-height: 1.2; }
+.mr h2 { font-size: var(--t-body); font-weight: 600; line-height: 1.3; }
+.crumb { display: flex; flex-wrap: wrap; gap: .45rem; font-size: var(--t-small); color: var(--stone); margin-bottom: .8rem; }
+.crumb a { text-decoration: underline; text-underline-offset: 2px; }
+.lede, .hint { color: var(--stone); font-size: var(--t-small); line-height: 1.55; } .lede { margin: .4rem 0 1.2rem; max-width: 60ch; }
+.hint { margin-top: .5rem; }
+.card { background: #f7f3ec; border: 1px solid var(--hair); border-radius: 8px; padding: 1rem; margin-top: 1rem; min-width: 0; }
+.f { min-width: 0; } .f label, .lab { display: block; font-size: var(--t-small); font-weight: 500; color: var(--stone); margin-bottom: .3rem; }
+.mr input[type=text], .mr input[type=number], .mr select, .mr textarea { width: 100%; font: 400 var(--t-body) var(--sans); color: var(--espresso); background: #fff; border: 1px solid #b9ae9d; border-radius: 6px; padding: .7rem .75rem; min-height: 48px; }
+.mr textarea { min-height: 5rem; } .mr input.bad { border-color: var(--err); box-shadow: 0 0 0 1px var(--err); }
+.mr .big input { font-size: var(--t-lead); font-weight: 600; }
+.row2, .row3 { display: grid; gap: .8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: .8rem; align-items: end; } .row3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+.b { font: 600 var(--t-small)/1.3 var(--sans); color: var(--navy); background: #fff; border: 1.5px solid var(--navy); border-radius: 6px; padding: .65rem .95rem; min-height: 46px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }
+.b:hover { background: var(--bone-2); } .b.go { background: var(--navy); color: #fff; } .b.go:hover { background: #2c3f70; } .b:disabled { opacity: .5; cursor: default; }
+.b.del { color: var(--err); border-color: var(--err); } .acts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+.head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: end; justify-content: space-between; } .head .f { flex: 1 1 15rem; }
+.where { font-size: var(--t-small); color: var(--stone); margin-top: .5rem; } .where button { font: inherit; color: var(--navy); background: none; border: 0; padding: .3rem .1rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.saved { font-size: var(--t-small); font-weight: 600; } .saved.off { color: var(--walnut); } .saved.ok { color: var(--ok); } .saved.err { color: var(--err); }
+.cols { display: grid; gap: 0 1.2rem; align-items: start; }
+@media (min-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .planbox { position: sticky; top: .5rem; } }
+.plan svg, .front svg { display: block; width: 100%; height: auto; max-height: 46vh; } .plan .wl { cursor: pointer; } .plan .wl:focus-visible { outline: none; } .plan .wl:focus-visible .hit { stroke: rgba(196, 148, 85, .45); }
+.pills { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; } .pills .b { min-width: 48px; padding: .5rem .7rem; } .pills .b[aria-pressed=true] { background: var(--navy); color: #fff; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; } .seg .b { flex-direction: column; font-weight: 500; } .seg .b[aria-pressed=true] { background: var(--navy); color: #fff; } .seg svg { width: 34px; height: 26px; }
+.tick { display: flex; gap: .6rem; align-items: center; font-size: var(--t-small); margin-top: .8rem; min-height: 40px; cursor: pointer; } .tick input { width: 22px; height: 22px; flex: none; }
+.mr details { margin-top: .9rem; } .mr summary { cursor: pointer; font-size: var(--t-small); font-weight: 600; color: var(--navy); padding: .4rem 0; }
+.item { border-top: 1px solid var(--hair); padding: .9rem 0 .2rem; margin-top: .9rem; } .item-h { display: flex; justify-content: space-between; align-items: center; gap: .5rem; } .item-h b { font-weight: 600; }
+.adds { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; } .adds .b { font-weight: 500; padding: .5rem .7rem; }
+.chk { list-style: none; margin-top: .6rem; } .chk li { padding: .5rem 0 .5rem .8rem; border-left: 3px solid var(--brass); margin-top: .4rem; font-size: var(--t-small); line-height: 1.5; } .chk li.bad { border-color: var(--err); } .chk li.good { border-color: var(--ok); }
+.chk button { font: inherit; text-align: left; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.list { list-style: none; margin-top: .6rem; } .list li { border-top: 1px solid var(--hair); } .list button { width: 100%; text-align: left; background: none; border: 0; font: inherit; color: inherit; padding: .8rem .2rem; cursor: pointer; } .list button:hover b { text-decoration: underline; } .list b { display: block; font-weight: 600; } .list small { font-size: var(--t-small); color: var(--stone); }
+.mr [hidden] { display: none !important; }
+</style>
+</head>
+<body class="app" data-tool="measure">
+
+<header class="app-head navy">
+  <div class="lockup">
+    <a class="lockup-nw" href="/" aria-label="Neewoody Custom Woodwork, home"><img src="/images/brand/logo-light.png" alt="" width="1000" height="333"></a>
+    <span class="lockup-rule" aria-hidden="true"></span>
+    <a class="lockup-cc" href="/concierge/profile.html" aria-label="Carpentry Concierge"><img src="/images/concierge/cc-mark.svg" alt="" width="40" height="40"><span>Carpentry<br>Concierge</span></a>
+    <span class="lockup-rule lockup-sec-rule" aria-hidden="true"></span><span class="lockup-sec">Measure a room</span>
+  </div>
+  <nav aria-label="Site"><a href="/concierge/directory.html#tools">Member tools</a></nav>
+</header>
+
+<main class="mr">
+  <nav class="crumb" aria-label="Breadcrumb"><a href="/concierge/profile.html">Home</a><span aria-hidden="true">›</span><a href="/concierge/profile.html#projects" id="crumbP">Projects</a><span aria-hidden="true">›</span><span aria-current="page">Measure a room</span></nav>
+  <h1>Measure a room</h1>
+  <p class="lede">Go round the room wall by wall while you are on site. The plan draws itself, tells you what does not add up, and opens in the Smart Generator when it is ready.</p>
+
+  <section id="start" hidden>
+    <button type="button" class="b go" id="newRoom">Measure a new room</button>
+    <div class="card"><h2>Your rooms</h2><ul class="list" id="rooms"></ul></div>
+  </section>
+
+  <section id="room" hidden>
+    <div class="card" style="margin-top:0">
+      <div class="head"><div class="f"><label for="rName">Room</label><input type="text" id="rName" maxlength="80" autocomplete="off"></div><div id="unitSw"></div></div>
+      <p class="where"><span id="rWhere"></span> <button type="button" id="rMove">Change</button></p>
+      <p class="saved" id="rSaved" role="status"></p>
+    </div>
+    <div class="cols">
+      <div class="planbox">
+        <div class="card"><h2>The plan</h2><div class="plan" id="plan"></div><div class="pills" id="pills" role="group" aria-label="Walls"></div>
+          <div class="acts"><button type="button" class="b" id="undo" disabled>Undo</button><button type="button" class="b" id="finish" hidden>Work out the missing walls</button></div></div>
+      </div>
+      <div>
+        <div class="card" id="wall"></div>
+        <div class="card"><h2>The room</h2>
+          <div class="f" style="margin-top:.8rem"><label for="rH">Ceiling height (mm)</label><input type="number" inputmode="numeric" id="rH" data-size></div>
+          <p class="hint">Measure it in more than one place. If a wall is different, enter it under that wall's extra measurements.</p>
+          <div class="f" style="margin-top:.8rem"><label for="rNotes">Notes</label><textarea id="rNotes" maxlength="4000" placeholder="Floor not level, who has the key, what the client asked for"></textarea></div>
+        </div>
+        <div class="card"><h2>Check before you leave</h2><ul class="chk" id="checks" aria-live="polite"></ul></div>
+        <div class="card"><h2>Design this room</h2>
+          <div class="f" style="margin-top:.8rem"><label for="dKind">What goes in it?</label><select id="dKind"><option value="kitchen">Kitchen</option><option value="laundry">Laundry</option><option value="wardrobe">Wardrobe or walk-in</option></select></div>
+          <div class="f" id="dCeilRow" style="margin-top:.8rem"><label for="dCeil">How high?</label><select id="dCeil"><option value="">2400 high</option><option value="1">Up to the ceiling</option></select></div>
+          <fieldset style="border:0;margin-top:.8rem"><legend class="lab">Which walls get units? Up to three that meet.</legend><div id="dWalls"></div></fieldset>
+          <ul class="chk" id="ready" aria-live="polite"></ul>
+          <div class="acts"><button type="button" class="b go" id="design">Open in the Smart Generator</button></div>
+          <p class="hint">Check every size on the design before you cut. This room stays saved as you measured it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <p id="gone" class="lede" hidden></p>
+</main>
+
+<footer class="app-foot">
+  <a href="/concierge/profile.html">Home</a><a href="/privacy">Privacy</a><a href="/terms">Terms of use</a>
+  <span class="copy">&copy; 2015&ndash;<span id="footer-year"></span> Neewoody Custom Woodwork, Accra. All rights reserved. The tools may not be copied or resold.</span>
+</footer>
+
+<script src="/js/concierge.js?v=20261113b"></script>
+<script src="/js/my-files.js?v=20261229"></script>
+<script src="/js/tool-bar.js?v=20261229"></script>
+<script src="/js/smart/size-units.js?v=20261223"></script>
+<script src="/js/room.js?v=20261229"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.Concierge, F = window.MyFiles, RP = window.RoomPlan, SU = window.SizeUnits, E = F.esc, $ = function (id) { return document.getElementById(id); };
+  $('footer-year').textContent = new Date().getFullYear();
+  if (!F.member()) { location.replace('/concierge/login.html?next=' + encodeURIComponent('/concierge/measure.html' + location.hash)); return; }
+  var me = ''; try { me = atob(localStorage.getItem('nwd-concierge-token').split('.')[0]).split('.')[0]; } catch (e) {}
+
+  /* ---------- Rooms are kept on this phone first, then in the account ----------
+   * A room here: { key, id: its file in My files, name, client_id, client, project, base: the stamp of the copy in the
+   * account it started from, stamp: of this copy, dirty, moved: name or folder changed here, at, data }. */
+  var KEY = 'nwd-rooms-' + me, store = {}, R = null, sel = 0, clients = null, hist = [];
+  try { store = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+  function stamp() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function keep() {   // everything not yet in the account, and the 30 latest of the rest
+    var l = Object.keys(store).sort(function (a, b) { return store[b].at - store[a].at; }), k = 0;
+    l.forEach(function (id) { if (!store[id].dirty && ++k > 30 && (!R || R.key !== id)) delete store[id]; });
+    try { localStorage.setItem(KEY, JSON.stringify(store)); return true; } catch (e) { return false; }
+  }
+  function status(t, c) { $('rSaved').textContent = t; $('rSaved').className = 'saved ' + (c || ''); }
+  var timer = null, syncing = false;
+  function changed(moved) {
+    R.stamp = stamp(); R.dirty = true; R.at = Date.now(); if (moved) R.moved = true; store[R.key] = R;
+    if (!keep()) { status('This phone is out of storage, so the room is NOT being kept. Free some space, or write the sizes down.', 'err'); return; }
+    status(navigator.onLine ? 'Saved on this phone. Saving to your account…' : 'Saved on this phone. It goes to your account when there is signal.', 'off');
+    clearTimeout(timer); timer = setTimeout(sync, 1500);
+  }
+  function empty(d) { return !d.data.walls.some(function (w) { return RP.num(w.len) || w.items.length; }) && !d.data.notes && !d.data.h; }
+  function lost(e) { return e.status === 404; }   // the file is gone; with no signal status is 0
+  function body(d) { return Object.assign({}, d.data, { stamp: d.stamp }); }
+  async function push(d) {
+    var was = d.stamp, moved = d.moved, f, full = { name: d.name, client_id: d.client_id || null, job: d.project || '', data: body(d) };
+    if (d.id) {
+      var cur = null; try { cur = await F.get(d.id); } catch (e) { if (!lost(e)) throw e; }
+      if (!cur) d.id = null;   // deleted somewhere else: keep this copy as a new file
+      else if (cur.data && cur.data.stamp && cur.data.stamp !== d.base && cur.data.stamp !== d.stamp) { d.id = null; d.name = (d.name + ' (second copy)').slice(0, 80); full.name = d.name; if (R === d) $('rName').value = d.name; alert('This room was also changed on another device. Your copy here is saved as "' + d.name + '", so nothing is lost.'); }
+    }
+    f = d.id ? await F.update(d.id, moved ? full : { data: full.data }) : await F.create(Object.assign({ tool: 'room' }, full));
+    d.id = f.id; d.base = was; if (d.stamp === was) { d.dirty = false; d.moved = false; }
+    if (R === d) history.replaceState(null, '', '#room=' + d.id);
+  }
+  async function sync() {
+    clearTimeout(timer); if (syncing) { timer = setTimeout(sync, 800); return; } if (!navigator.onLine) return;
+    syncing = true; var bad = null;
+    var l = Object.keys(store).map(function (k) { return store[k]; }).filter(function (d) { return d.dirty && !empty(d); });
+    for (var i = 0; i < l.length; i++) try { await push(l[i]); } catch (e) { bad = e; }
+    syncing = false; keep();
+    if (!R) return;
+    if (!R.dirty) status('Saved to your account.', 'ok');
+    else if (bad) status('Saved on this phone, but not in your account yet: ' + (bad.status ? F.err(bad) : 'no connection. It tries again when there is signal.'), 'off');
+    else if (!empty(R)) timer = setTimeout(sync, 1500);
+  }
+  window.addEventListener('online', sync);
+  window.addEventListener('offline', function () { if (R && R.dirty) status('Saved on this phone. It goes to your account when there is signal.', 'off'); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) sync(); });
+
+  // ---------- opening ----------
+  function open(d) {
+    R = d; sel = 0; hist = []; store[d.key] = d; keep();
+    $('start').hidden = $('gone').hidden = true; $('room').hidden = false;
+    $('rName').value = d.name; $('rNotes').value = d.data.notes; $('rH').value = d.data.h; where();
+    history.replaceState(null, '', d.id ? '#room=' + d.id : '#draft=' + d.key);
+    status(d.dirty && !empty(d) ? 'Saved on this phone.' : d.id ? 'Saved to your account.' : 'Nothing measured yet. It saves by itself as you go.', d.dirty ? 'off' : d.id ? 'ok' : '');
+    pick = null; kindFor(); draw(); if (d.dirty) sync();
+  }
+  function fresh(p) {
+    p = p || {};
+    open({ key: stamp(), id: null, name: p.project ? p.project : 'Room, ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), client_id: p.client_id || null, client: p.client || '', project: p.project || '', base: '', stamp: '', dirty: false, moved: false, at: Date.now(), data: RP.blank() });
+  }
+  async function names() { if (!clients) clients = await F.clients(); return clients; }
+  function cname(id) { var c = (clients || []).filter(function (x) { return x.id === id; })[0]; return c ? c.name : ''; }
+  async function openFile(id) {
+    var mine = Object.keys(store).map(function (k) { return store[k]; }).filter(function (d) { return d.id === id; })[0];
+    if (mine && mine.dirty) return open(mine);
+    try {
+      var r = await Promise.all([F.get(id), names().catch(function () {})]), f = r[0];
+      if (f.tool !== 'room') throw new Error('That file is not a measured room.');
+      open({ key: mine ? mine.key : stamp(), id: f.id, name: f.name, client_id: f.client_id, client: cname(f.client_id), project: f.job || '', base: f.data.stamp || '', stamp: f.data.stamp || '', dirty: false, moved: false, at: Date.now(), data: RP.clean(f.data) });
+    } catch (e) {
+      if (mine && !lost(e)) { open(mine); return; }   // no signal: the copy on this phone
+      $('gone').textContent = 'Could not open that room. ' + (lost(e) ? 'It is not in your account any more.' : e.status === 0 ? 'There is no signal, and it is not on this phone.' : e.message); $('gone').hidden = false; home();
+    }
+  }
+  function home() {
+    R = null; history.replaceState(null, '', location.pathname); $('room').hidden = true; $('start').hidden = false; list();
+    F.list().then(function (l) { return names().then(function () { if (!R) list(l.filter(function (f) { return f.tool === 'room'; })); }); }).catch(function () {});
+  }
+  function list(files) {
+    var ids = {}, l = Object.keys(store).map(function (k) { return store[k]; }).filter(function (d) { return !empty(d) && (!files || d.dirty || files.some(function (f) { return f.id === d.id; })); }).map(function (d) { ids[d.id] = 1; return { d: d.key, name: d.name, w: [d.client, d.project].filter(Boolean).join(' › '), t: d.at, off: d.dirty }; });
+    (files || []).forEach(function (f) { if (!ids[f.id]) l.push({ f: f.id, name: f.name, w: [cname(f.client_id), f.job].filter(Boolean).join(' › '), t: +new Date(f.updated_at.replace(' ', 'T') + 'Z') }); });
+    l.sort(function (a, b) { return b.t - a.t; });
+    $('rooms').innerHTML = l.length ? l.map(function (r) { return '<li><button type="button" ' + (r.d ? 'data-d="' + E(r.d) + '"' : 'data-f="' + r.f + '"') + '><b>' + E(r.name) + '</b><small>' + E([r.w, r.off ? 'on this phone only, not in your account yet' : 'saved ' + new Date(r.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })].filter(Boolean).join(', ')) + '</small></button></li>'; }).join('') : '<li class="hint" style="padding:.8rem 0">No rooms yet.</li>';
+  }
+  $('rooms').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var d = b.dataset.d && store[b.dataset.d]; if (d && (d.dirty || !d.id)) open(d); else openFile(d ? d.id : +b.dataset.f); };
+  $('newRoom').onclick = function () { fresh(); };
+  function where() {
+    $('rWhere').textContent = R.client || R.project ? 'In ' + [R.client || 'No client', R.project].filter(Boolean).join(' › ') + '.' : 'Not in a project yet.';
+    $('crumbP').href = '/concierge/profile.html' + (R.project ? '#project=c' + (R.client_id || 0) + '/' + encodeURIComponent(R.project) : '#projects');
+  }
+  $('rMove').onclick = async function () {
+    try {
+      await names(); var r = await F.folderDialog({ title: 'Which project is this room for?', name: R.name, clientId: R.client_id, job: R.project, clients: clients, files: await F.list().catch(function () { return []; }), primary: 'Save' }); if (!r) return;
+      if (r.newClient) clients.push(r.newClient); R.name = r.name; R.client_id = r.client_id; R.client = cname(r.client_id); R.project = r.job; $('rName').value = r.name; where(); changed(true);
+    } catch (e) { alert(e.status ? F.err(e) : 'Choosing a project needs signal. The room is safe on this phone; do it when you are back online.'); }
+  };
+
+  // ---------- drawing ----------
+  function walls() { return R.data.walls; }
+  function fmt(v) { return String(SU.n(v)); }
+  var INK = '#17130f', LINE = '#554d43', BR = '#c49455', NV = '#1f2f58', RED = '#9b3426';
+  function txt(x, y, s, t, o) { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + s + '" text-anchor="' + (o.a || 'middle') + '" dominant-baseline="central" fill="' + (o.c || INK) + '"' + (o.b ? ' font-weight="700"' : '') + (o.r ? ' transform="rotate(' + o.r + ' ' + x + ' ' + y + ')"' : '') + '>' + E(t) + '</text>'; }
+  function planSvg() {
+    var W = walls(), l = RP.lines(R.data), xs = [0], ys = [0]; l.forEach(function (o) { xs.push(o.x2); ys.push(o.y2); });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), S = Math.max(x1 - x0, y1 - y0, 1000), u = S / 100, pad = u * 13, c = RP.closing(R.data);
+    var h = '<svg viewBox="' + [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, Math.max(y1 - y0, u * 8) + 2 * pad].join(' ') + '" role="group" aria-label="Plan of the room. Choose a wall to work on it.">';
+    if (c.closed) h += '<polygon points="' + l.map(function (o) { return o.x1 + ',' + o.y1; }).join(' ') + '" fill="#fff"/>';
+    if (c.round && !c.closed) h += '<path d="M' + c.dx + ' ' + c.dy + 'L0 0" stroke="' + RED + '" stroke-width="' + u * .8 + '" stroke-dasharray="' + u * 2 + '"/>';
+    l.forEach(function (o, i) {
+      var w = W[i], L = RP.num(w.len), D = RP.DIR[o.d], I = RP.DIR[(o.d + 1) % 4], on = i === sel, P = function (a, off) { return [o.x1 + D[0] * a + I[0] * off, o.y1 + D[1] * a + I[1] * off]; }, seg = function (a, b, off) { return 'M' + P(a, off || 0) + 'L' + P(b, off || 0); };
+      var m = P(L / 2, -u * 6), vert = o.d % 2, g = '<g class="wl" data-w="' + i + '" tabindex="0" role="button" aria-label="Wall ' + (i + 1) + (L ? ', ' + fmt(L) + ' ' + SU.unit() : ', no length yet') + '"><path class="hit" d="' + seg(0, L) + '" stroke="transparent" stroke-width="' + u * 9 + '"/>';
+      g += '<path d="' + seg(0, L) + '" stroke="' + (on ? BR : INK) + '" stroke-width="' + u * (on ? 2.6 : 1.8) + '" stroke-linecap="square"' + (w.open ? ' stroke-dasharray="' + u * 3 + ' ' + u * 3 + '"' : '') + '/>';
+      w.items.forEach(function (it) {
+        if (it.at === '' || !L) return; var a = Math.max(0, RP.leftOf(w, it)), b = Math.min(L, RP.rightOf(w, it)), z = RP.num(it.d); if (a > L) return;
+        if (it.t === 'door') g += '<path d="' + seg(a, b) + '" stroke="#f7f3ec" stroke-width="' + u * 3.2 + '"/><path d="' + seg(a, b) + '" stroke="' + LINE + '" stroke-width="' + u * .6 + '" stroke-dasharray="' + u * 1.6 + '"/>';
+        else if (it.t === 'window') g += '<path d="' + seg(a, b) + '" stroke="#fff" stroke-width="' + u * 1.4 + '"/><path d="' + seg(a, b) + '" stroke="' + NV + '" stroke-width="' + u * .5 + '"/>';
+        else if ((it.t === 'pillar' || it.t === 'beam') && z) g += '<polygon points="' + [P(a, 0), P(b, 0), P(b, z), P(a, z)].join(' ') + '" fill="' + (it.t === 'pillar' ? LINE : 'none') + '" stroke="' + LINE + '" stroke-width="' + u * .5 + '"' + (it.t === 'beam' ? ' stroke-dasharray="' + u * 1.6 + '"' : '') + '/>';
+        else if (RP.TYPES[it.t][1]) { var q = P((a + b) / 2, u * 4.5); g += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + u * 2.7 + '" fill="' + NV + '"/>' + txt(q[0], q[1], u * 3.4, RP.TYPES[it.t][1], { c: '#fff', b: 1 }); }
+      });
+      if (L) g += txt(m[0], m[1], u * 4.4, (i + 1) + ': ' + fmt(L), { b: on, r: vert ? (o.d === 1 ? 90 : -90) : 0 });
+      h += g + '</g>';
+    });
+    if (!l.some(function (o) { return o.x1 !== o.x2 || o.y1 !== o.y2; })) h += txt((x0 + x1) / 2, (y0 + y1) / 2 + u * 4, u * 4.4, 'Enter the first wall and it appears here', { c: LINE });
+    return h + '</svg>';
+  }
+  function frontSvg(w) {
+    var L = RP.num(w.len), H = RP.lowest(R.data, w) || 2700; if (!L) return '';
+    var hl = RP.num(w.hl) || RP.num(R.data.h) || H, hr = RP.num(w.hr) || RP.num(R.data.h) || H, M = Math.max(hl, hr), u = Math.max(L, M * 1.4) / 100, y = function (v) { return M - v; };
+    var h = '<svg viewBox="' + [-u * 3, -u * 3, L + u * 6, M + u * 11].join(' ') + '" role="img" aria-label="The wall seen from inside the room"><path d="M0 ' + M + 'V' + y(hl) + 'L' + L + ' ' + y(hr) + 'V' + M + 'Z" fill="#fff" stroke="' + INK + '" stroke-width="' + u * .7 + '"/>';
+    w.items.forEach(function (it) {
+      if (it.at === '') return; var a = RP.leftOf(w, it), b = RP.rightOf(w, it), top, bot; if (a > L || b < 0) return;
+      if (it.t === 'door') { top = RP.num(it.top); bot = 0; } else if (it.t === 'window') { top = RP.num(it.top); bot = RP.num(it.sill); } else if (it.t === 'pillar') { top = M; bot = 0; } else if (it.t === 'beam') { top = M; bot = RP.num(it.under); }
+      if (top > bot && b > a) h += '<rect x="' + a + '" y="' + y(top) + '" width="' + (b - a) + '" height="' + (top - bot) + '" fill="' + (it.t === 'window' ? '#dfe5f1' : it.t === 'door' ? '#efe9df' : '#d5cbbb') + '" stroke="' + LINE + '" stroke-width="' + u * .5 + '"/>';
+      else if (RP.TYPES[it.t][1]) { var cy = y(Math.max(u * 3, Math.min(M - u * 3, RP.num(it.h) || u * 3))); h += '<circle cx="' + (a + b) / 2 + '" cy="' + cy + '" r="' + u * 2.7 + '" fill="' + NV + '"/>' + txt((a + b) / 2, cy, u * 3.4, RP.TYPES[it.t][1], { c: '#fff', b: 1 }); }
+    });
+    return h + txt(L / 2, M + u * 5, u * 4.2, fmt(L) + ' wide, ' + (hl === hr ? fmt(hl) : fmt(hl) + ' to ' + fmt(hr)) + ' high') + '</svg>';
+  }
+
+  // ---------- the wall being measured ----------
+  function box(id, label, v, o) { o = o || {}; return '<div class="f' + (o.big ? ' big' : '') + '"><label for="' + id + '">' + label + (o.text ? '' : ' (mm)') + '</label><input ' + (o.text ? 'type="text" maxlength="60"' : 'type="number" inputmode="numeric" data-size') + ' id="' + id + '" value="' + E(v) + '"' + (o.end ? ' enterkeyhint="next"' : '') + '></div>'; }
+  var TURN = { r: '<svg viewBox="0 0 34 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 5h26v18"/></svg>', l: '<svg viewBox="0 0 34 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 21h24V3"/></svg>' };
+  function wallHtml() {
+    var w = walls()[sel], last = sel === walls().length - 1, extra = [w.mid, w.top, w.hl, w.hr, w.diag].some(function (v) { return v !== ''; });
+    var h = '<h2 tabindex="-1" id="wTitle">Wall ' + (sel + 1) + (w.calc ? ' (worked out, not measured)' : '') + '</h2><p class="hint" style="margin:.2rem 0 .8rem">' + (sel ? 'The next wall to the right. Face it from inside the room.' : 'Stand inside the room and face any wall. You will go round to the right.') + '</p>' +
+      box('w-len', 'Length, left to right at the floor', w.len, { big: 1, end: 1 }) +
+      '<div style="margin-top:.9rem"><span class="lab" id="turnL">At its right hand end, the next wall</span><div class="seg" role="group" aria-labelledby="turnL"><button type="button" class="b" data-turn="r" aria-pressed="' + (w.turn !== 'l') + '">' + TURN.r + 'Comes towards you</button><button type="button" class="b" data-turn="l" aria-pressed="' + (w.turn === 'l') + '">' + TURN.l + 'Goes away from you</button></div></div>' +
+      '<label class="tick"><input type="checkbox" id="w-open"' + (w.open ? ' checked' : '') + '> There is no wall here, the room is open on this side</label>' +
+      '<div class="acts"><button type="button" class="b go" id="wNext">' + (last ? 'Add the next wall' : 'Go to wall ' + (sel + 2)) + '</button></div>' +
+      '<details id="wMore"' + (extra || more ? ' open' : '') + '><summary>Extra measurements for this wall</summary><p class="hint" style="margin-top:0">Walls here are often not straight. For a built-in, measure the width at three heights: the smallest is used.</p><div class="row2">' + box('w-mid', 'Width half way up', w.mid) + box('w-top', 'Width at the top', w.top) + '</div><div class="row2">' + box('w-hl', 'Ceiling, left end', w.hl) + box('w-hr', 'Ceiling, right end', w.hr) + '</div>' +
+      (w.turn === 'l' ? '' : '<div style="margin-top:.8rem">' + box('w-diag', 'Diagonal: from the left end of this wall to the far end of the next one', w.diag) + '</div><p class="hint">The diagonal shows if the corner is square.</p>') + '</details>' +
+      '<h2 style="margin-top:1.2rem">On this wall</h2>' + w.items.map(function (it, k) { return itemHtml(it, k); }).join('') +
+      '<div class="adds" role="group" aria-label="Add to this wall">' + Object.keys(RP.TYPES).map(function (t) { return '<button type="button" class="b" data-add="' + t + '">+ ' + RP.TYPES[t][0] + '</button>'; }).join('') + '</div>' +
+      '<div class="front" id="front" style="margin-top:1rem"></div>' +
+      '<div class="acts"><button type="button" class="b" id="wIns">Put a wall in after this one</button>' + (walls().length > 1 ? '<button type="button" class="b del" id="wDel">Remove wall ' + (sel + 1) + '</button>' : '') + '</div>';
+    return h;
+  }
+  function itemHtml(it, k) {
+    var p = 'i' + k + '-', t = RP.TYPES[it.t], end = it.from === 'r' ? 'right' : 'left';
+    return '<div class="item" data-i="' + k + '"><div class="item-h"><b>' + t[0] + '</b><button type="button" class="b del" data-rm="' + k + '" aria-label="Remove ' + t[0].toLowerCase() + '">Remove</button></div><div class="row2"><div class="f"><label for="' + p + 'from">Measure from the</label><select id="' + p + 'from"><option value="l">Left corner</option><option value="r"' + (it.from === 'r' ? ' selected' : '') + '>Right corner</option></select></div>' +
+      box(p + 'at', RP.wide(it.t) ? 'To its nearest edge' : 'To its middle', it.at) + '</div><div class="row3">' + t[2].map(function (q) { return box(p + q, RP.FIELDS[q], it[q], { text: q === 'note' }); }).join('') + '</div></div>';
+  }
+  var more = false;
+  function drawWall() { $('wall').innerHTML = wallHtml(); $('wMore').addEventListener('toggle', function () { more = this.open; }); }
+  function draw() { drawWall(); light(); }
+  function light() {   // all but the boxes being typed in
+    var act = document.activeElement, fw = act && act.closest && act.closest('.wl') ? act.closest('.wl').dataset.w : null;
+    $('plan').innerHTML = planSvg(); $('front').innerHTML = frontSvg(walls()[sel]);
+    if (fw != null) { var g = $('plan').querySelector('[data-w="' + fw + '"]'); if (g) g.focus({ preventScroll: true }); }
+    $('pills').innerHTML = walls().map(function (w, i) { return '<button type="button" class="b" data-w="' + i + '" aria-pressed="' + (i === sel) + '" aria-label="Wall ' + (i + 1) + '">' + (i + 1) + '</button>'; }).join('');
+    $('undo').disabled = !hist.length; $('finish').hidden = !RP.finish(R.data);
+    var c = RP.check(R.data), end = RP.closing(R.data);
+    $('checks').innerHTML = c.map(function (x) { return '<li class="' + (x.bad ? 'bad' : '') + '">' + (x.wall == null ? E(SU.t(x.text)) : '<button type="button" data-w="' + x.wall + '">' + E(SU.t(x.text)) + '</button>') + '</li>'; }).join('') +
+      (end.closed ? '<li class="good">The walls meet all the way round.</li>' : !end.round ? '<li>Only part of the room is drawn. That is fine if you only need these walls; measuring all round catches mistakes.</li>' : '');
+    design();
+  }
+  function snap() { var s = JSON.stringify([R.data, sel]); if (hist[hist.length - 1] !== s) hist.push(s); if (hist.length > 60) hist.shift(); }
+  function go(i, focus) { sel = Math.max(0, Math.min(walls().length - 1, i)); draw(); if (focus) { $('w-len').focus({ preventScroll: true }); $('wall').scrollIntoView({ block: 'start' }); } }
+  function wallAt(e) { var g = e.target.closest('[data-w]'); if (g) go(+g.dataset.w, false); return g; }
+  $('plan').addEventListener('click', wallAt); $('plan').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { if (e.target.closest('[data-w]')) { e.preventDefault(); wallAt(e); } } });
+  $('pills').addEventListener('click', function (e) { var g = wallAt(e); if (g) $('pills').querySelector('[data-w="' + sel + '"]').focus({ preventScroll: true }); });
+  $('checks').addEventListener('click', function (e) { if (wallAt(e)) { $('wall').scrollIntoView({ block: 'start' }); $('wTitle').focus({ preventScroll: true }); } });
+  $('undo').onclick = function () { var s = JSON.parse(hist.pop()); R.data = s[0]; sel = Math.min(s[1], R.data.walls.length - 1); $('rNotes').value = R.data.notes; $('rH').value = R.data.h; changed(); draw(); };
+  $('finish').onclick = function () { var l = RP.finish(R.data); if (!l) return; snap(); R.data.walls = walls().concat(l); changed(); draw(); };
+  function val(el) { if (el.type === 'text') return el.value; var v = parseFloat(el.value); return isFinite(v) ? Math.max(0, v) : ''; }
+  $('wall').addEventListener('focusin', function (e) { if (/INPUT|SELECT/.test(e.target.tagName)) snap(); });
+  $('wall').addEventListener('input', function (e) {
+    var id = e.target.id, w = walls()[sel], m = id.match(/^i(\d+)-(\w+)$/);
+    if (m) w.items[+m[1]][m[2]] = m[2] === 'from' ? e.target.value : val(e.target);
+    else if (id === 'w-open') w.open = e.target.checked;
+    else if (/^w-/.test(id)) { w[id.slice(2)] = val(e.target); if (id === 'w-len') delete w.calc; } else return;
+    changed(); light();
+  });
+  function next() {
+    var last = sel === walls().length - 1;
+    if (last && !RP.num(walls()[sel].len)) { $('w-len').focus(); $('w-len').classList.add('bad'); return; }
+    if (last && RP.closing(R.data).closed && !confirm('The walls already meet all the way round. Add another wall anyway?')) return;
+    if (last) { snap(); walls().push(RP.newWall()); changed(); } go(sel + 1, true);
+  }
+  $('wall').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'w-len') { e.preventDefault(); next(); } });
+  $('wall').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var w = walls()[sel];
+    if (b.id === 'wNext') return next();
+    if (b.id === 'wIns') { snap(); walls().splice(sel + 1, 0, RP.newWall()); changed(); return go(sel + 1, true); }
+    if (b.id === 'wDel') { snap(); walls().splice(sel, 1); changed(); go(Math.max(0, sel - 1)); $('undo').focus({ preventScroll: true }); ToolBar.toast('Wall removed. Undo is under the plan.'); return; }
+    if (b.dataset.turn) { snap(); w.turn = b.dataset.turn; if (w.turn === 'l') w.diag = ''; changed(); draw(); $('wall').querySelector('[data-turn="' + w.turn + '"]').focus({ preventScroll: true }); return; }
+    if (b.dataset.add) { snap(); w.items.push(RP.newItem(b.dataset.add)); changed(); draw(); $('i' + (w.items.length - 1) + '-at').focus(); return; }
+    if (b.dataset.rm) { snap(); w.items.splice(+b.dataset.rm, 1); changed(); draw(); $('wTitle').focus({ preventScroll: true }); }
+  });
+  $('rH').addEventListener('focus', snap); $('rNotes').addEventListener('focus', snap);
+  $('rH').addEventListener('input', function () { R.data.h = val(this); changed(); light(); });
+  $('rNotes').addEventListener('input', function () { R.data.notes = this.value; changed(); });
+  $('rName').addEventListener('change', function () { var v = this.value.trim(); if (!v) { this.value = R.name; return; } R.name = v; changed(true); });
+
+  // ---------- over to the Smart Generator ----------
+  var pick = null;   // the walls ticked, by number; null = not chosen yet
+  function kindFor() { var t = (R.name + ' ' + R.project).toLowerCase(); $('dKind').value = /laundry|utility/.test(t) ? 'laundry' : /wardrobe|closet|walk.?in|bed ?room|dressing/.test(t) ? 'wardrobe' : 'kitchen'; }
+  function plan() { return RP.handover(R.data, { kind: $('dKind').value, walls: pick || [], ceil: !!$('dCeil').value }); }
+  function design() {
+    if (pick) pick = pick.filter(function (i) { return i < walls().length; });
+    $('dCeilRow').hidden = $('dKind').value !== 'wardrobe'; $('dCeil').options[0].textContent = SU.t('2400 mm high');
+    var f = document.activeElement && document.activeElement.id;
+    $('dWalls').innerHTML = walls().map(function (w, i) { return w.open || !RP.num(w.len) ? '' : '<label class="tick" style="margin:0"><input type="checkbox" id="dw' + i + '" value="' + i + '"' + (pick && pick.indexOf(i) >= 0 ? ' checked' : '') + '> Wall ' + (i + 1) + ', ' + fmt(w.len) + ' ' + SU.unit() + '</label>'; }).join('') || '<p class="hint" style="margin:0">Measure a wall first.</p>';
+    if (/^dw\d+$/.test(f || '') && $(f)) $(f).focus({ preventScroll: true });
+    var p = plan(), li = function (c) { return function (t) { return '<li class="' + c + '">' + E(SU.t(t)) + '</li>'; }; };
+    $('ready').innerHTML = p.stop.map(li('bad')).join('') + p.ask.concat(p.notes).map(li('')).join('') + (p.setup ? '<li class="good">Ready to design.</li>' : '');
+    $('design').disabled = !p.setup;
+  }
+  $('dWalls').addEventListener('change', function () { pick = [].map.call(this.querySelectorAll('input:checked'), function (x) { return +x.value; }); design(); });
+  $('dKind').onchange = $('dCeil').onchange = design;
+  $('design').onclick = async function () {
+    var p = plan(); if (!p.setup) return;
+    if (!navigator.onLine) { alert('The Smart Generator needs signal. This room is safe on your phone: open it again when you are back online.'); return; }
+    this.disabled = true; await sync(); this.disabled = false;
+    var link = { file: R.id, name: R.name, mark: RP.mark(R.data), kind: $('dKind').value, walls: pick, ceil: !!$('dCeil').value, notes: p.ask.concat(p.notes) };
+    try { localStorage.setItem('nwd-room-handoff', JSON.stringify({ at: Date.now(), setup: p.setup, room: link, p: { client_id: R.client_id, client: R.client, project: R.project } })); } catch (e) { alert('This browser is blocking storage, so the room could not be passed on.'); return; }
+    location.href = '/smart-generator.html#' + link.kind;
+  };
+
+  // ---------- the shared Files panel ----------
+  function after(it) { return function (f) { if (R && R.id === it.id) { R.name = f.name; R.client_id = f.client_id; R.client = cname(f.client_id); R.project = f.job || ''; $('rName').value = f.name; where(); store[R.key] = R; keep(); } }; }
+  function forget(id) { Object.keys(store).forEach(function (k) { if (store[k].id === id) delete store[k]; }); if (R && R.id === id) home(); keep(); }
+  ToolBar.files({
+    title: 'Measured rooms', noun: 'room', member: true, more: [['New room', function () { fresh(); }]],
+    current: function () { return R ? R.name : ''; },
+    list: function () { return Promise.all([F.list(), names()]).then(function (r) { return r[0].filter(function (f) { return f.tool === 'room'; }).map(function (f) { return { id: f.id, name: f.name, where: [cname(f.client_id), f.job].filter(Boolean).join(' › '), updated: f.updated_at, f: f }; }); }); },
+    open: function (it) { openFile(it.id); },
+    upload: function () { ToolBar.pickFile(function (file) { F.readUpload(file).then(function (o) { if (o.tool !== 'room') throw new Error('That file is not a measured room.'); var d = RP.clean(o.data); fresh(); R.name = String(o.name || R.name).slice(0, 80); R.data = d; changed(true); open(R); }).catch(function (e) { alert(e.message); }); }); },
+    rename: function (it, name) { return F.update(it.id, { name: name }).then(after(it)); },
+    duplicate: function (it) { return F.get(it.id).then(function (f) { return F.create({ tool: 'room', name: (f.name + ' (copy)').slice(0, 80), client_id: f.client_id, job: f.job, data: f.data }); }); },
+    move: function (it) { return F.folderDialog({ title: 'Move "' + it.name + '"', askName: false, clientId: it.f.client_id, job: it.f.job, clients: clients, files: [], primary: 'Move' }).then(function (r) { if (!r) return false; if (r.newClient) clients.push(r.newClient); return F.update(it.id, { client_id: r.client_id, job: r.job }).then(after(it)); }); },
+    download: function (it) { return F.get(it.id).then(function (f) { F.download(f.name, 'room', f.data); }); },
+    remove: function (it) { return F.get(it.id).then(function (f) { return F.remove(it.id).then(function () { forget(it.id); return function () { return F.create({ tool: 'room', name: f.name, client_id: f.client_id, job: f.job, data: f.data }).then(function () { if (!R) home(); }); }; }); }); }
+  });
+
+  SU.init({ root: document.querySelector('.mr'), size: function (el) { return el.dataset.size != null; }, change: function () { if (R) draw(); } });
+  SU.control($('unitSw'));
+  var h = location.hash, m;
+  function start() {
+    h = location.hash; var p = F.takeProject('room');
+    if (p) fresh(p); else if ((m = h.match(/^#room=(\d+)$/))) openFile(+m[1]); else if ((m = h.match(/^#draft=(\w+)$/)) && store[m[1]]) open(store[m[1]]); else home();
+  }
+  window.addEventListener('hashchange', start);
+  start(); sync();
+  // the page itself opens with no signal once it has been opened with signal (its own small worker, not the alerts one)
+  if ('serviceWorker' in navigator && !/^file/.test(location.protocol)) navigator.serviceWorker.register('/concierge/measure-sw.js', { scope: '/concierge/measure' }).catch(function () {});
+})();
+</script>
+</body>
+</html>

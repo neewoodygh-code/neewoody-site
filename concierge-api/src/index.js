@@ -2454,7 +2454,7 @@ async function deleteClient(env, member, id) {
 // ── My files (migration 0036) ──────────────────────────────────────────
 // One row per saved file. Folders are the member's own client (soft link to clients.id) then a free-text job.
 // Never deletes or rewrites anything but the member's own rows; older tools keep their own tables.
-const FILE_TOOLS = ['smart'];
+const FILE_TOOLS = ['smart', 'room'];   // room = a measured room (concierge/measure.html, 2026-12-28)
 const FILE_MAX_PER_MEMBER = 300;
 const FILE_MAX_BYTES = 256 * 1024;
 const FILE_NAME_MAX = 80;

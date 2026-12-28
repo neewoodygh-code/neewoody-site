@@ -46,6 +46,34 @@
   };
   M.place = function (tool, ref, p) { return api('/places', { method: 'PUT', body: { tool: tool, ref: String(ref), client_id: p.client_id || null, job: p.project } }); };
 
+  // delete saved files, keeping a copy until the page closes: resolves { done, failed, undo }. If they can't be put back
+  // (a lapsed membership can delete but not save), the copies are downloaded instead, so nothing is lost.
+  M.removeUndo = async function (files) {
+    var keep = [], failed = 0;
+    for (var i = 0; i < files.length; i++) {
+      try { var f = await M.get(files[i].id); await M.remove(f.id); keep.push(f); }
+      catch (e) { failed++; }
+    }
+    return { done: keep.length, failed: failed, undo: async function () {
+      for (var i = 0; i < keep.length; i++) {
+        var f = keep[i];
+        try { await M.create({ tool: f.tool, name: f.name, client_id: f.client_id, job: f.job || '', data: f.data }); }
+        catch (e) { M.download(f.name, f.tool, f.data); alert('"' + f.name + '" could not be put back, so it was downloaded to this device instead. ' + M.err(e)); }
+      }
+    } };
+  };
+  M.copy = async function (file, more) {   // a copy of one saved file, beside it unless `more` says where
+    var f = await M.get(file.id);
+    return M.create(Object.assign({ tool: f.tool, name: (f.name.slice(0, 73) + ' (copy)'), client_id: f.client_id, job: f.job || '', data: f.data }, more));
+  };
+  // one line at the foot of the screen, with Undo when there is something to undo
+  M.toast = function (text, undo) {
+    addCss(); var o = document.querySelector('.mf-toast'); if (o) o.remove();
+    var t = document.createElement('div'); t.className = 'mf-toast'; t.setAttribute('role', 'status'); t.innerHTML = '<span>' + esc(text) + '</span>';
+    if (undo) { var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = function () { t.remove(); undo(); }; t.appendChild(b); }
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, undo ? 12000 : 4000);
+  };
+
   // ---------- download and upload ----------
   M.download = function (name, tool, data) {
     var blob = new Blob([JSON.stringify({ app: APP, v: 1, tool: tool, name: name, data: data }, null, 1)], { type: 'application/json' });
@@ -82,7 +110,9 @@
     '.mf-dlg .mf-list{max-height:50vh;overflow:auto;margin:.2rem 0 0;padding:0;list-style:none}.mf-dlg .mf-list li{margin:0}' +
     '.mf-dlg .mf-list button{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid #e1d9cc;border-radius:0;padding:.6rem .2rem;color:#17130f;font-weight:500}' +
     '.mf-dlg .mf-list button:hover,.mf-dlg .mf-list button:focus{background:#efe9df}.mf-dlg .mf-grp{font-size:.8rem;font-weight:600;color:#554d43;margin:.8rem 0 .2rem}' +
-    '.mf-dlg .mf-list small{display:block;color:#554d43;font-weight:400;font-size:.78rem}';
+    '.mf-dlg .mf-list small{display:block;color:#554d43;font-weight:400;font-size:.78rem}' +
+    '.mf-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:1rem;z-index:100;width:max-content;max-width:calc(100% - 2rem);box-sizing:border-box;background:#17130f;color:#fff;border-radius:6px;padding:.7rem .9rem;display:flex;gap:.9rem;align-items:center;font-size:.9rem;line-height:1.4}' +
+    '.mf-toast button{font:inherit;font-weight:600;background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:5px;padding:.4rem .8rem;cursor:pointer}';
   function addCss() { if (document.getElementById('mf-css')) return; var s = document.createElement('style'); s.id = 'mf-css'; s.textContent = css; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   M.esc = esc;

@@ -11,7 +11,7 @@
 <script>
 if (location.hostname === 'neewoodygh.com') { window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-ZP77WR6BNH'); }
 </script>
-<link rel="stylesheet" href="css/app.css?v=20261117" />
+<link rel="stylesheet" href="css/app.css?v=20261229" />
 <style>
 /* Smart Generator page (experimental, 2026-11-19). Plain HTML on css/app.css; the engine is js/smart/engine.js,
    the 3D view js/cutlist-3d.js. Rules: --t-* sizes only, one label style, no animations. */
@@ -21,6 +21,8 @@ if (location.hostname === 'neewoodygh.com') { window.dataLayer = window.dataLaye
 .wip p + p { margin-top: .35rem; }
 .wip a { color: var(--walnut); }
 .sg { max-width: 1580px; margin: 0 auto; padding: 1.75rem clamp(1rem, 4vw, 2.5rem) 3rem; }
+.roomfrom { margin: .9rem 0 0; padding: .8rem 1rem; background: #f7f3ec; border-left: 3px solid var(--brass); border-radius: 0 6px 6px 0; font-size: var(--t-small); line-height: 1.55; max-width: 75ch; }
+.roomfrom b { font-weight: 600; } .roomfrom a { text-decoration: underline; text-underline-offset: 2px; } .roomfrom .chg { color: var(--err); font-weight: 600; margin-top: .3rem; } .roomfrom ul { margin: .4rem 0 0 1.1rem; }
 .filebar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .8rem 0 0; }
 .filebar .fcur { font-size: var(--t-small); color: var(--stone); flex-basis: 100%; }
 .sg-crumb { display: flex; flex-wrap: wrap; gap: .45rem; font-size: var(--t-small); color: var(--stone); margin-bottom: .8rem; }
@@ -298,6 +300,7 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
     <button type="button" data-mode="furniture" aria-pressed="false">Furniture</button>
   </div>
   <div class="unitrow no-print"><div id="unitSw"></div></div>
+  <div class="roomfrom no-print" id="roomFrom" hidden></div>
 
   <div class="print-only">
     <div class="pnote"><b>EXPERIMENTAL: check every size before cutting.</b> Made with the Carpentry Concierge Smart Generator, which is under construction. Neewoody Custom Woodwork and Carpentry Concierge accept no responsibility for material cut or work done from these figures.</div>
@@ -716,8 +719,9 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
 </footer>
 
 <script src="js/concierge.js?v=20261113b"></script>
-<script src="js/my-files.js?v=20261224"></script>
-<script src="js/tool-bar.js?v=20261223"></script>
+<script src="js/my-files.js?v=20261229"></script>
+<script src="js/room.js?v=20261229"></script>
+<script src="js/tool-bar.js?v=20261229"></script>
 <script>
 (function(){ var m = window.Concierge && Concierge.tokenAlive && Concierge.tokenAlive();
   document.querySelectorAll('[data-cc-home]').forEach(function(a){ a.href = m ? '/concierge/profile.html' : '/concierge/'; });
@@ -775,7 +779,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function wFix(o) {   // fill in what an older or shorter design leaves out
     var b = wBlank(), s = Object.assign(b.setup, o.setup || {});
     s.dresser = Object.assign(wBlank().setup.dresser, s.dresser); s.island = Object.assign(wBlank().setup.island, s.island); s.walls = Object.assign({ back: '', left: '', right: '' }, s.walls);
-    return { v: 1, setup: s, runs: o.runs || [], edited: !!o.edited, hd: o.hd == null ? 60 : o.hd, bandOver: o.bandOver || null };
+    return { v: 1, setup: s, runs: o.runs || [], edited: !!o.edited, hd: o.hd == null ? 60 : o.hd, bandOver: o.bandOver || null, from: o.from || null };
   }
   function wSave() { put(WKEY, JSON.stringify(WS)); }
   function wRoom() { var l = WK.LAYOUTS[WS.setup.layout]; return !!(l && l.room); }
@@ -1139,6 +1143,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 
   function run() { clearTimeout(timer); timer = setTimeout(go, 150); }
   function go() {
+    drawRoom();
     var kit = mode === 'kitchen', fur = mode === 'furniture', wd = !kit && !fur, bad = wd ? wCheck() : null, sp = fur ? fSpec() : kit ? kSpec() : wSpec();
     if (!wd) bad = fur ? fCheck(sp) : kCheck(sp);
     $('pPic').hidden = true;
@@ -1747,11 +1752,51 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   // started from a project page (Projects tab on Home, 2026-12-24): saves, cut lists and prices go to that project
   var proj = null;
   function inProject() {
-    if (!curFile) return proj;
+    if (!curFile) return proj && proj.project ? proj : null;
     var c = fileClients.filter(function (x) { return x.id === curFile.client_id; })[0];
     return curFile.job ? { client_id: c ? c.id : null, client: c ? c.name : '', project: curFile.job } : null;
   }
-  function defaultName() { return mode === 'furniture' ? (FS && FS.name || 'Furniture') : mode === 'kitchen' ? (room === 'laundry' ? 'Laundry, ' : 'Kitchen, ') + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : last && last.w ? last.spec.title : 'Wardrobe'; }
+  function defaultName() { var fr = roomOf(); return fr ? (fr.name + ' design').slice(0, 80) : mode === 'furniture' ? (FS && FS.name || 'Furniture') : mode === 'kitchen' ? (room === 'laundry' ? 'Laundry, ' : 'Kitchen, ') + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : last && last.w ? last.spec.title : 'Wardrobe'; }
+  /* A measured room (concierge/measure.html, 2026-12-28) sends its Setup here once (nwd-room-handoff, ignored after 30
+   * minutes). The design keeps `from` = { file, name, mark, notes }: the notes are what the design does not allow for by
+   * itself, and the mark tells when the room was measured again. A design never changes by itself. */
+  var roomSeen = {}, roomKey = '';
+  function roomOf() { return (mode === 'kitchen' ? KS && KS.from : mode === 'wardrobe' ? WS && WS.from : null) || null; }
+  function drawRoom() {
+    var f = roomOf(), k = f ? JSON.stringify([f, roomSeen[f.file], SU.unit()]) : ''; if (k === roomKey) return; roomKey = k;
+    var el = $('roomFrom'); el.hidden = !f; if (!f) { el.innerHTML = ''; return; }
+    var seen = roomSeen[f.file], notes = Array.isArray(f.notes) ? f.notes : [];
+    el.innerHTML = '<p>Sizes from the measured room <b>' + esc(f.name) + '</b>. ' + (+f.file && seen !== 'gone' ? '<a href="/concierge/measure.html#room=' + (+f.file) + '">Open the room</a>' : '') + '</p>' +
+      (seen && seen !== 'gone' && seen !== f.mark ? '<p class="chg">The room has changed since this design was started. This design still has the old sizes. Open the room and start a new design from it, or put the new sizes in Setup.</p>' : '') +
+      (notes.length ? '<p style="margin-top:.4rem">Keep in mind:</p><ul>' + notes.map(function (t) { return '<li>' + esc(SU.t(String(t))) + '</li>'; }).join('') + '</ul>' : '');
+    if (+f.file && !(f.file in roomSeen) && window.MyFiles && MyFiles.member() && window.RoomPlan) {
+      roomSeen[f.file] = '';
+      MyFiles.get(f.file).then(function (r) { roomSeen[f.file] = RoomPlan.mark(RoomPlan.clean(r.data)); }, function (e) { if (e.data && e.data.error === 'not_found') roomSeen[f.file] = 'gone'; else delete roomSeen[f.file]; }).then(function () { if (f.file in roomSeen) drawRoom(); });
+    }
+  }
+  function takeRoom() {
+    var h = null; try { h = JSON.parse(get('nwd-room-handoff') || 'null'); localStorage.removeItem('nwd-room-handoff'); } catch (e) {}
+    return h && h.setup && h.room && Date.now() - (h.at || 0) < 18e5 ? h : null;
+  }
+  function openRoom(h) {
+    var su = h.setup, ward = mode === 'wardrobe', word = ward ? 'wardrobe' : roomWord();
+    if ((ward ? WS : KS).runs.length && !confirm('Start a new ' + word + ' from "' + h.room.name + '"? The ' + word + ' on screen is cleared, so press Cancel and save it first if you want to keep it.')) {
+      showCur('The measured room was not loaded, and your ' + word + ' is still here. Save it, then press Open in the Smart Generator on the room again.'); return;
+    }
+    curFile = null; proj = h.p || null; var bad;
+    if (ward) {
+      WS = wBlank(); WS.from = h.room; ['layout', 'walls', 'h', 'ceil'].forEach(function (k) { WS.setup[k] = su[k]; });
+      wRun = 0; wOpen = -1; wSet(function () {}, true); wDraw();
+    } else {
+      var cons = kCurCons(); KS = blankKitchen(); KS.cons = cons; KS.from = h.room; jobOnly = false; curRun = 0;
+      KS.setup.layout = su.layout; KS.setup.walls = su.walls; KS.setup.windows = (su.windows || []).map(function (w) { return Object.assign({ over: false }, w); });
+      Object.keys(su.svc).forEach(function (k) { Object.assign(KS.setup.svc[k], su.svc[k]); });
+      if (su.tallTop) KS.tallTop = su.tallTop;
+      bad = Object.keys(setupErrors(KS.setup)).length; if (!bad) applySetup(); kSave(); kTop(); drawRuns(); drawTabs(); run();
+    }
+    showTab(ward ? 'wsetup' : 'setup');
+    showCur('New design from "' + h.room.name + '".' + (bad ? ' Setup marks in red what still needs sorting out.' : ' Check Setup, then go on.') + (proj && proj.project ? ' Save to My files puts it in ' + (proj.client ? proj.client + ' › ' : '') + proj.project + '.' : ''));
+  }
   function showCur(note) {
     var c = curFile && fileClients.filter(function (x) { return x.id === curFile.client_id; })[0];
     $('fCur').textContent = note || (curFile ? 'Open: ' + curFile.name + ' (' + (c ? c.name : 'No client') + (curFile.job ? ' › ' + curFile.job : '') + ')' : '');
@@ -3555,6 +3600,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (oldId) openCutlist(+oldId[1]);
     proj = window.MyFiles && MyFiles.takeProject ? MyFiles.takeProject('smart') : null;
     if (proj) showCur('For ' + (proj.client ? proj.client + ' › ' : '') + proj.project + '. Save to My files puts the design in that project. If the design on screen is from another job, start a new one first.');
+    var rh = takeRoom(); if (rh) openRoom(rh);
     if (fromPlanner) showCur('Your design from the wardrobe planner is loaded. Every part and the materials price are on this page: check the sizes against your room before you buy or cut.');
   }
   else { document.querySelector('.mode').hidden = true; drawTabs(); showTab(curTab.wardrobe || 'wsetup'); go(); }
