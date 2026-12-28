@@ -21,8 +21,51 @@
     runner: { 12: 35, 14: 45, 16: 55 },                 // a pair of runners: 12", 14", 16" to 22"
     rail: 120, railM: 3000,                             // hanging rail, 3 m length, comes with 2 pairs of brackets
     back: 200,                                          // thin back panel board 2440 x 1220
-    track: 750, trackM: 3048                            // sliding door track set, 10 ft
+    track: 750, trackM: 3048,                           // sliding door track set, 10 ft
+    // stone worktops per square metre (owner 2026-12-28): the stone, and cutting and polishing it
+    stone: { standard: { slab: 900, fab: 350 }, premium: { slab: 1600, fab: 500 } }
   };
+
+  // Worktop area of a kitchen spec (the same spec SmartEngine.build takes), in square metres. Base runs from the wall to
+  // the door faces, corners counted once, appliance spaces under the worktop included; tall units and the fridge left out.
+  // Islands: the full top with its overhangs. Net area: no waste, splashback or waterfall ends.
+  function worktopArea(spec) {
+    var K = spec.kshop || {}, bt = K.backThick || 3, t = (spec.shop && spec.shop.thick) || 18, W = (spec.room && spec.room.w) || 4000, WT = spec.worktop || 900, R = [], isl = 0;
+    (spec.runs || []).forEach(function (r) {
+      if (r.kind === 'island') {
+        var L = r.frame ? 20 : 0;
+        r.units.forEach(function (u) { L += r.frame && u.type !== 'slide' ? (u.d || 580) : (u.w || 600); });
+        isl += (L + (r.frame ? t : 0) + (r.ohStart || 0) + (r.ohEnd || 0)) * (r.topW || (r.depth || 800) + 2 * t);
+        return;
+      }
+      if ((r.kind || 'base') !== 'base') return;
+      var x = +r.at || 0, D = (r.off || 0) + r.depth + bt + t;
+      function add(a, b, d) {   // along the wall a..b, out from the wall 0..d
+        R.push(r.wall === 'left' ? [0, a, d, b] : r.wall === 'right' ? [W - d, a, W, b] : [a, 0, b, d]);
+      }
+      r.units.forEach(function (u) {
+        var w = u.type === 'panel' ? t : +u.w || 0;
+        if (u.type !== 'tall' && !(u.type === 'panel' && u.h > WT) && !(u.type === 'gap' && /fridge|freezer/i.test(u.name || ''))) {
+          add(x, x + w, D);
+          if (u.type === 'cornerL') { var rd = (u.returnDepth || r.depth) + bt + t; add(u.side === 'right' ? x + w - rd : x, u.side === 'right' ? x + w : x + rd, (r.off || 0) + u.r); }
+        }
+        x += w;
+      });
+    });
+    var xs = [], zs = [], a = 0, num = function (p, q) { return p - q; };
+    R.forEach(function (q) { xs.push(q[0], q[2]); zs.push(q[1], q[3]); }); xs.sort(num); zs.sort(num);
+    for (var i = 1; i < xs.length; i++) for (var j = 1; j < zs.length; j++) {
+      var cx = (xs[i] + xs[i - 1]) / 2, cz = (zs[j] + zs[j - 1]) / 2;
+      if (R.some(function (q) { return cx > q[0] && cx < q[2] && cz > q[1] && cz < q[3]; })) a += (xs[i] - xs[i - 1]) * (zs[j] - zs[j - 1]);
+    }
+    return Math.round((a + isl) / 1e4) / 100;
+  }
+  // the two stone lines for Job Pricing (js/pricing-handoff.js); grade = 'standard' | 'premium', anything else = none
+  function stoneLines(spec, grade) {
+    var s = P.stone[grade], m2 = s ? worktopArea(spec) : 0;
+    return m2 > 0 ? [{ group: 'Stone material', name: 'Stone worktop, ' + grade + ', per m²', qty: m2, price: s.slab },
+      { group: 'Stone fabrication', name: 'Stone fabrication, ' + grade + ', per m²', qty: m2, price: s.fab }] : [];
+  }
 
   // Guillotine shelf packing, first-fit decreasing, grain fixed (length along the board): the same method as
   // the Cut Sheet's packBoards(), so the board count here matches what the Cut Sheet says.
@@ -143,5 +186,5 @@
     return { low: Math.round(mid / 500) * 500, high: Math.round(mid * (1 + EST.SPREAD) / 500) * 500 };
   }
 
-  root.WardrobePrice = { PRICES: P, EST: EST, materials: materials, packCount: packCount, estimate: estimate };
+  root.WardrobePrice = { PRICES: P, EST: EST, materials: materials, packCount: packCount, estimate: estimate, worktopArea: worktopArea, stoneLines: stoneLines };
 })(typeof window !== 'undefined' ? window : this);

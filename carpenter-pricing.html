@@ -1218,7 +1218,7 @@ function newQuote(refNum, prefix) {
 // Only quantities come across. Prices: the member's own last price for the same item,
 // else (owner's account only) the owner's price from the generator, else blank.
 const HANDOFF_KEY = 'nwd-pricing-handoff';
-const HANDOFF_MAT = { 'Boards':'m01', 'Back panels':'m02', 'Edge band':'m03', 'Edge banding application':'m04', 'Fixtures':'m10' };
+const HANDOFF_MAT = { 'Boards':'m01', 'Back panels':'m02', 'Edge band':'m03', 'Edge banding application':'m04', 'Fixtures':'m10', 'Stone material':'o01', 'Stone fabrication':'o02' };
 function takeHandoff() {
   let h = null;
   try { h = JSON.parse(localStorage.getItem(HANDOFF_KEY)); localStorage.removeItem(HANDOFF_KEY); } catch (e) {}
@@ -1236,13 +1236,15 @@ function applyHandoff(q, h, quotes, isOwner) {
   const groups = {};
   h.lines.forEach(l => { const id = HANDOFF_MAT[l.group] || 'm10'; (groups[id] = groups[id] || []).push(l); });
   const when = new Date(h.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-  return { ...q,
-    item: h.item || q.item,
-    materials: q.materials.map(m => {
+  const fill = m => {
       const ls = groups[m.id]; if (!ls) return m;
       return { ...m, on:true, expanded:true, subItems: ls.map(l => ({ id:uid(), name:String(l.name||m.name).slice(0,120), qty:+l.qty||0,
         unitPrice: lastPrice(quotes, l.name) || (isOwner ? (+l.price||0) : 0) })) };
-    }),
+  };
+  return { ...q,
+    item: h.item || q.item,
+    materials: q.materials.map(fill),
+    optionals: (q.optionals||[]).map(fill),
     notes: [`Materials from the ${h.from||'generator'}, ${when}. Quantities only: check them and the prices, then add labour, days and logistics.`, h.note].filter(Boolean).join(' '),
   };
 }

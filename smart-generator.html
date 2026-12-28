@@ -355,7 +355,7 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
           <div class="f" style="margin-top:.7rem"><label for="k-handle">Handles</label><select id="k-handle"><option value="bar">Bar handles or knobs: full-height fronts</option><option value="jprofile">J-profile: every front shortened for the profile</option></select></div>
           <div class="row2" style="margin-top:.7rem">
             <div class="f"><label for="k-board">Board size</label><select id="k-board"><option value="4x8">4 × 8 ft (2440 × 1220)</option><option value="4x9">4 × 9 ft (2745 × 1220)</option><option value="6x9">6 × 9 ft (2745 × 1830)</option></select></div>
-            <span></span>
+            <div class="f"><label for="k-stone">Stone worktop</label><select id="k-stone"><option value="standard">Standard stone</option><option value="premium">Premium stone</option><option value="none">No stone</option></select></div>
           </div>
           <p class="hint" data-units>Base units stand on legs. The worktop's doubled 4 cm edge sits flush with the carcass top, so base sides are the worktop height less 40 mm less the legs. A tall unit stays one box while it fits the board (2300 mm on legs for a 4 × 8); taller ones are made as two stacked boxes. 4 × 9 and 6 × 9 boards rarely come in laminate, usually chipboard only.</p>
           
@@ -729,7 +729,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 <script src="js/smart/engine.js?v=20261224"></script>
 <script src="js/smart/walkin.js?v=20261223b"></script>
 <script src="js/smart/furniture.js?v=20261224d"></script>
-<script src="js/smart/price.js?v=20261223b"></script>
+<script src="js/smart/price.js?v=20261228"></script>
 <script src="js/pricing-handoff.js?v=20261224"></script>
 <script src="js/cutlist-3d.js?v=20261224"></script>
 <script>
@@ -1282,7 +1282,9 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         hw[nm] = (hw[nm] || 0) + r.hardware[k];
       });
       Object.keys(hw).forEach(function (k) { var b = buyAs(k, hw[k], r); lines.push({ group: /^Toe kick/.test(k) ? 'Boards' : 'Fixtures', name: b.name, qty: b.qty, price: 0 }); });
-      note = 'Smart Generator kitchen, worktop ' + sp.worktop + ' mm. Screws, worktop, sink and appliances are not counted: add them.';
+      var stone = WardrobePrice.stoneLines(sp, $('k-stone').value);
+      lines = lines.concat(stone);
+      note = 'Smart Generator kitchen, worktop ' + sp.worktop + ' mm. ' + (stone.length ? 'Stone worktop: ' + stone[0].qty + ' m² net; splashback, waterfall ends and offcuts are not in it. Screws' : 'Screws, worktop') + ', sink and appliances are not counted: add them.';
     } else if (last.fur) {
       // boards, backs and edge band only: furniture has no hardware list yet (screws, runners and handles are added by hand)
       lines = PricingHandoff.fromMaterials(WardrobePrice.materials(rows, { drawerHandle: 0 }));
@@ -2375,8 +2377,9 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     curRun = KS.runs.length - 1; KS.edited = true; kSave(); drawRuns(); run();
   };
 
-  function kTop() { ensureSetup(); $('k-wt').value = KS.worktop; $('k-handle').value = KS.handle || 'bar'; $('k-board').value = KS.board || '4x8'; $('k-tall').value = KS.tallTop || 2700; drawSetup(); }
+  function kTop() { ensureSetup(); $('k-wt').value = KS.worktop; $('k-handle').value = KS.handle || 'bar'; $('k-board').value = KS.board || '4x8'; $('k-tall').value = KS.tallTop || 2700; $('k-stone').value = KS.stone || 'standard'; drawSetup(); }
   $('k-handle').addEventListener('change', function () { KS.handle = this.value; kSave(); run(); });
+  $('k-stone').addEventListener('change', function () { KS.stone = this.value; kSave(); });   // only used by Price this job
   $('k-board').addEventListener('change', function () { KS.board = this.value; kSave(); run(); });
   $('k-tall').addEventListener('input', function () { KS.tallTop = parseFloat(this.value) || 0; kSave(); run(); });
   [['k-wt', 'worktop']].forEach(function (a) { $(a[0]).addEventListener('input', function () { KS[a[1]] = parseFloat(this.value) || 0; kSave(); run(); }); });

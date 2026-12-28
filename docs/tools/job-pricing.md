@@ -27,3 +27,10 @@ Owner: "the generators should hand over to job pricing", members only.
 - Job Pricing `takeHandoff()` runs after `loadData()`: reads the key once (removed at once; ignored after 30 min), builds a quote with `newQuote()` + `applyHandoff()`, opens the editor on the Materials tab (`startTab`). Groups map to m01 Boards, m02 Back panels, m03 Edge band, m04 Edge banding application, m10 Fixtures (anything unknown → Fixtures); each line is a sub-item. Unit price = `lastPrice()` (newest quote with a sub-item of the same name and a price), else the sender's price when the member's role is admin, else 0. The note goes into `quote.notes`. The quote is unsaved until Save, like any new quote.
 - Names carry no counts so `lastPrice()` can match them next time. Tested locally 2026-11-21 against a stand-in API (member and admin), all three senders, the price reuse, saving, and the non-member prompt.
 
+## Stone worktops (2026-12-28, owner's rates)
+Per m²: standard stone GH₵900 + fabrication 350; premium 1,600 + 500. Kept in `P.stone` in `js/smart/price.js` (change them there and bump its `?v=` in smart-generator, wardrobe-planner and wardrobe-estimator).
+- `WardrobePrice.worktopArea(spec)`: net m² of a kitchen spec (base runs to the door faces, corners once, appliance spaces in, tall units and fridge out, islands with overhangs). No waste, splashback or waterfall ends.
+- Smart Generator Setup card 5 has "Stone worktop" (`#k-stone`, saved as `KS.stone`, default standard). Price this job sends `stoneLines()`; Job Pricing puts them on the optional lines o01 Stone material and o02 Stone fabrication, where the tier marks them up like other materials.
+- As with every handed-over price: only the owner's account gets these figures, and a price already typed in an earlier quote for the same line wins over the price list.
+- Changing the tier in Job Pricing does not change the stone grade. Stone typed by hand in Job Pricing or `pricing.html` starts with no price.
+- Test: `node scripts/test-stone.mjs`. What's new #111.
