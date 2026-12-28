@@ -126,3 +126,13 @@ Owner: "Go ahead and build the wall photos."
 - **Project page:** a Photos section under Measurements loads only the small copies; the full one loads when opened. Save a copy downloads it.
 - Not covered: photos are not in the weekly database backup, and a room downloaded as a file or opened by another member shows no photos.
 - Tests: `scripts/test-measure-page.mjs` (photos section), `scripts/test-photo-sweep.mjs`.
+
+## Measure along the wall (2026-12-28)
+Owner: "the problem was just data entry not being user friendly." `js/measure-walk.js` over `concierge/measure.html`; plan and research in `docs/measure-input-plan.md`.
+- A full-screen page inside Measure a room (a pop-up window on wide screens): drawing on top, one question, our own number pad (the phone keyboard stays away; a real keyboard still works, Enter = Next). Nothing scrolls on a 360 x 560 phone.
+- The tape stays in one corner. Doors, windows, pillars and beams are asked where they start and end; pipes and sockets as one place. "Tape in the right corner" reads from the other side, "Type its width instead" asks the width (kept until changed back). Heights can be skipped; positions and the wall length can't.
+- Saved exactly as before (`at` = nearest edge, `w` = width, `from`), after every answer, so old rooms open in it and the boxes ("All details") show the same figures. No change to the saved format or the server.
+- Refused at once: a far side before the near side, a window top under its bottom, anything past the end of the wall. Asked once more: sizes that look like cm typed as mm. Overlaps and walls that do not meet are said on the next screen.
+- Heights given before for the same kind of thing are one tap ("2100 again"). The ceiling is asked once, after the first wall. Three widths, uneven ceiling, photos and the open side are extra buttons, so they do not slow a simple room.
+- Phones (under 900 px) start a new room there; wide screens start with the boxes and have the button. Kept for use with no signal by `measure-sw.js`, which takes every script on the page.
+- Test: `node scripts/test-measure-walk.mjs` (needs the local Worker, like `test-measure-page.mjs`).
