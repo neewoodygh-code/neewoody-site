@@ -114,6 +114,7 @@
     '.mf-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:1rem;z-index:100;width:max-content;max-width:calc(100% - 2rem);box-sizing:border-box;background:#17130f;color:#fff;border-radius:6px;padding:.7rem .9rem;display:flex;gap:.9rem;align-items:center;font-size:.9rem;line-height:1.4}' +
     '.mf-toast button{font:inherit;font-weight:600;background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:5px;padding:.4rem .8rem;cursor:pointer}';
   function addCss() { if (document.getElementById('mf-css')) return; var s = document.createElement('style'); s.id = 'mf-css'; s.textContent = css; document.head.appendChild(s); }
+  M.css = addCss;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   M.esc = esc;
 
@@ -131,8 +132,8 @@
         cl.map(function (c) { return '<option value="' + c.id + '"' + (+o.clientId === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') +
         '<option value="new">New client…</option></select>' +
         '<div id="mf-newwrap" hidden><label for="mf-new">New client name</label><input id="mf-new" maxlength="80"></div>' +
-        '<label for="mf-job">' + esc(o.jobLabel || 'Project (a folder inside the client)') + '</label><input id="mf-job" maxlength="80" list="mf-jobs" placeholder="e.g. Kitchen, Laundry" value="' + esc(o.job || '') + '">' +
-        '<datalist id="mf-jobs">' + Object.keys(jobs).map(function (j) { return '<option value="' + esc(j) + '">'; }).join('') + '</datalist>' +
+        (o.askJob === false ? '<input type="hidden" id="mf-job" value="">' : '<label for="mf-job">' + esc(o.jobLabel || 'Project (a folder inside the client)') + '</label><input id="mf-job" maxlength="80" list="mf-jobs" placeholder="e.g. Kitchen, Laundry" value="' + esc(o.job || '') + '">' +
+        '<datalist id="mf-jobs">' + Object.keys(jobs).map(function (j) { return '<option value="' + esc(j) + '">'; }).join('') + '</datalist>') +
         '<div class="mf-acts"><button type="button" class="mf-go" data-a="primary">' + esc(o.primary || 'Save') + '</button>' +
         (o.secondary ? '<button type="button" data-a="secondary">' + esc(o.secondary) + '</button>' : '') +
         '<button type="button" data-a="cancel">Cancel</button></div><div class="mf-msg" role="status"></div></form>';

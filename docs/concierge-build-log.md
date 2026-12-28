@@ -101,3 +101,15 @@ Owner: "the ability to use the concierge platform to draw walls and spaces while
 - **Project page:** Measurements section; More menu (rename, duplicate, move, download, take out, delete); tick boxes with one bar for several; Undo on move, take out and delete; Upload a file; Copy this project (designs and rooms only). Older tools' saves only change folder. My files: Duplicate, and Delete now has Undo.
 - **Fixed on the way:** the Settings gear pushed the header past the screen on phones for logged-in members (`css/app.css`).
 - **Not built:** wall photos, an intake form, client-side approval (Gate 2). First guesses to confirm with the owner: 20 mm closing allowance, 100 mm spread before a wall is called wrong.
+
+## Measure starts the project, and the Projects tab can be organised (2026-12-28)
+
+Owner: "I want measure a room to be intake for projects even if it can be used on its own. So you should be able to start a project with it. I still dont see ability to organise under the projects tab."
+
+- **Intake** (`concierge/measure.html`): Start a new project asks client, phone, site address, project name (the only one required) and what the client wants. Reached from the Measure page, from "Measure for a new project" on the Projects tab (with the client filled in on a client's page), and from "Start a project with this room" on a room measured on its own. "Measure another room here" adds rooms to the same project.
+- **No signal:** the answers stay with the room on the phone (`start`); `begin()` makes the client and project before the room is saved. Run twice it finds the same client and project. In a project that exists it fills an empty address, adds the new notes under the old ones, and never replaces a phone number (a different one is written in the notes).
+- **Projects list:** arranged by stage (default), client, promised date, latest or A to Z, remembered per device (`nwd-projects-by`). Stage is changed on the list. More: rename, change client, join with another project, copy, remove. Tick several: set stage, change client, remove.
+- **Join and remove** move every save first and only then delete the project's record; if one save fails the project stays. Undo makes the record again with its details and puts the saves back.
+- **Not in a project:** those saves are now on the front page with the same menu and tick boxes as inside a project. Moving picks from a list of projects instead of typing the name.
+- **Clients:** add, rename, and remove when empty. Renaming first pins older saves to the client (`/api/places`), because invoices find their client by the typed name.
+- No change to the Worker or the database.

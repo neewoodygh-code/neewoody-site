@@ -212,12 +212,14 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
 .pj-list{ list-style:none; background:#fff; border:1px solid rgba(31,47,88,.15); border-radius:6px; }
 .pj-list li + li{ border-top:1px solid #eee6da; }
 .pj-row{ display:flex; align-items:center; justify-content:space-between; gap:.8rem; padding:.7rem .85rem; }
+.pj-item{ display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .5rem; padding:0 .85rem; } .pcard .pj-item > input{ width:20px; height:20px; flex:none; padding:0; }
+.pj-item .pj-row{ flex:1 1 12rem; padding:.7rem .3rem; } .pj-tools{ display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; margin-left:auto; padding:.4rem 0; }
+.pcard select.pj-st, .pcard .pj-bar select{ width:auto; font-size:.82rem; padding:.3rem .45rem; min-height:34px; }
+.pj-gh{ font-size:.95rem; font-weight:600; margin:1.1rem 0 .4rem; } .pj-gh small{ font-weight:400; color:var(--muted); } .pj-start{ display:flex; flex-wrap:wrap; gap:.4rem; justify-content:flex-end; } .pj-start a{ text-decoration:none; }
+@media (max-width:600px){ .pj-item .pj-row{ flex-basis:calc(100% - 2.2rem); } }
 .pj-row:hover b{ text-decoration:underline; text-underline-offset:2px; }
 .pj-n{ min-width:0; } .pj-n b{ display:block; font-weight:600; overflow-wrap:anywhere; } .pj-n small{ font-size:.78rem; color:var(--muted); line-height:1.45; }
-.pj-tags{ display:flex; flex-wrap:wrap; gap:.3rem; justify-content:flex-end; flex:none; max-width:45%; }
-.pj-stage, .pj-late{ font-size:.72rem; font-weight:600; border-radius:3px; padding:.15rem .45rem; white-space:nowrap; background:var(--cream-dark); color:var(--ink); }
-.pj-stage.s-approved, .pj-stage.s-workshop, .pj-stage.s-installed{ background:var(--navy); color:var(--cream); }
-.pj-stage.s-paid{ background:#e3ecdf; color:#24502a; }
+.pj-late{ font-size:.72rem; font-weight:600; border-radius:3px; padding:.15rem .45rem; white-space:nowrap; background:var(--cream-dark); color:var(--ink); }
 .pj-late{ background:#f6dfd9; color:#8a2a1a; }
 .pj-head{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.4rem 1rem; margin-bottom:.8rem; }
 .pj-head h2{ font-size:1.5rem; font-weight:500; overflow-wrap:anywhere; }
@@ -234,7 +236,6 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
 .pj-bar{ position:sticky; bottom:.5rem; z-index:6; display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; margin-top:1.2rem; padding:.6rem .8rem; background:#fff; border:1.5px solid var(--navy); border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.15); } .pj-bar b{ font-weight:600; font-size:.9rem; margin-right:.3rem; } .pj-bar[hidden]{ display:none; }
 .pj-sec .pj-amt + .fmore{ margin-left:0; }
 .frow input[type=checkbox]{ width:20px; height:20px; flex:none; padding:0; }
-.pj-put{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.7rem; } .pj-put select{ width:auto; flex:1 1 12rem; }
 .pcard form.pj-form{ padding:0; } .pj-form .pbtn{ margin-top:1rem; }
 .pj-two{ display:grid; gap:0 .8rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); }
 .pj-act{ margin-top:1.3rem; display:flex; flex-wrap:wrap; gap:.5rem; } .pbtn.del{ color:#8a2a1a; border-color:rgba(138,42,26,.4); }
@@ -433,7 +434,7 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
   </section>
 
   <section class="pcard files" id="projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
-    <div class="mhead"><h1>Projects</h1><button type="button" class="pbtn" id="pjNew">New project</button></div>
+    <div class="mhead"><h1>Projects</h1><span class="pj-start"><a class="pbtn" id="pjMeasure" href="/concierge/measure.html#new">Measure for a new project</a><button type="button" class="pbtn" id="pjNew">New project</button></span></div>
     <div class="fbody" id="pjBody">Loading your projects…</div>
   </section>
 
@@ -459,10 +460,10 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
 <aside id="railTips" aria-label="Your membership"></aside>
 </div>
 <script src="../js/concierge.js?v=20261113b"></script>
-<script src="../js/my-files.js?v=20261229"></script>
+<script src="../js/my-files.js?v=20261229b"></script>
 <script src="../js/quote-calc.js?v=20261224"></script>
-<script src="../js/projects.js?v=20261229"></script>
-<script src="../js/whats-new.js?v=20261229"></script>
+<script src="../js/projects.js?v=20261229b"></script>
+<script src="../js/whats-new.js?v=20261229b"></script>
 <script>
 (function () {
   'use strict';
@@ -1000,7 +1001,7 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
   var TABS = ['home', 'projects', 'profile'];
   function tabHash(t) { return t !== 'home' ? '#' + t : location.pathname + location.search; }
   var shownProjects = false;
-  Projects.init({ host: document.getElementById('pjBody'), newBtn: document.getElementById('pjNew'), state: function () { return fState; }, reload: loadFiles, openHref: openHref, date: fdate, ms: toMs, tools: TOOL });
+  Projects.init({ host: document.getElementById('pjBody'), newBtn: document.getElementById('pjNew'), measure: document.getElementById('pjMeasure'), state: function () { return fState; }, reload: loadFiles, openHref: openHref, date: fdate, ms: toMs, tools: TOOL });
   function showTab(name, focus) {
     TABS.forEach(function (t) {
       var b = document.getElementById('tab-' + t), on = t === name;

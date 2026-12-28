@@ -9,6 +9,9 @@
  * several to move, take out, download or delete them together, upload into a project, copy a whole project. Designs and
  * measured rooms (r.file, /api/files) can be renamed, copied, downloaded and deleted here; the older tools' saves only
  * change folder, their own data is never written. Everything that moves or deletes has Undo.
+ * Organising (2026-12-28, owner: "I still dont see ability to organise under the projects tab"): the list itself is arranged
+ * by stage, client, date or name; each project has its stage and a More menu there; tick several to set a stage, change
+ * client or remove; saves not in a project are listed under it; clients can be added, renamed and removed when empty.
  * Needs concierge.js, my-files.js and quote-calc.js. The page calls Projects.init(...) once and Projects.render() after a load. */
 (function () {
   'use strict';
@@ -17,7 +20,9 @@
   var LABEL = {}; STAGES.forEach(function (s) { LABEL[s[0]] = s[1]; });
   var DONE = { paid: 1, lost: 1 };
   var QSTAT = { draft: 'Draft', sent: 'Sent', accepted: 'Accepted', declined: 'Declined' };
-  var view = { q: '', stage: 'open' }, note = '';
+  var BY = [['stage', 'Arrange by stage'], ['client', 'Arrange by client'], ['due', 'Promised date first'], ['new', 'Latest work first'], ['name', 'A to Z']];
+  var view = { q: '', stage: 'open', by: 'stage', loose: false }, note = '', last = null;
+  try { var by0 = localStorage.getItem('nwd-projects-by'); if (BY.some(function (b) { return b[0] === by0; })) view.by = by0; } catch (e) {}
 
   function low(s) { return String(s || '').trim().toLowerCase(); }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
@@ -82,18 +87,43 @@
   function money(v, n) { return v.cedis ? cedis(n) : v.cur + ' ' + Math.round(n).toLocaleString('en-US'); }
 
   // ---------- pieces ----------
-  function chip(p) {
-    var s = stageOf(p);
-    return '<span class="pj-stage' + (s ? ' s-' + s : '') + '">' + E(s ? LABEL[s] : 'No stage yet') + '</span>' + (late(p) ? '<span class="pj-late">Late</span>' : '');
-  }
   function projectRow(p, noClient) {
-    var s = sums(p), bits = [];
+    var s = sums(p), bits = [], i = last.projects.indexOf(p), st = stageOf(p);
+    var b = function (k, t, c) { return '<button type="button" data-pj="' + k + '" data-p="' + i + '"' + (c ? ' class="' + c + '"' : '') + '>' + t + '</button>'; };
     if (!noClient) bits.push(p.client || 'No client');
     if (s.quoted) bits.push((s.accepted ? 'Agreed ' : 'Quoted ') + cedis(s.quoted));
     if (s.owed) bits.push('Owed ' + cedis(s.owed));
     if (p.rec && p.rec.due_date) bits.push('Due ' + day(p.rec.due_date));
     bits.push(plural(p.rows.length, 'save'));
-    return '<li><a class="pj-row" href="' + E(href(p)) + '"><span class="pj-n"><b>' + E(p.name) + '</b><small>' + E(bits.join(', ')) + '</small></span><span class="pj-tags">' + chip(p) + '</span></a></li>';
+    return '<li class="pj-item"><input type="checkbox" data-pt="' + i + '" aria-label="Choose ' + E(p.name) + ', ' + E(p.client || 'no client') + '"><a class="pj-row" href="' + E(href(p)) + '"><span class="pj-n"><b>' + E(p.name) + '</b><small>' + E(bits.join(', ')) + '</small></span></a>' +
+      '<span class="pj-tools">' + (late(p) ? '<span class="pj-late">Late</span>' : '') + '<select class="pj-st" data-ps="' + i + '" aria-label="Stage of ' + E(p.name) + '">' + stageOpts(st, st ? '' : 'No stage yet') + '</select>' +
+      '<details class="fmore"><summary aria-label="More for ' + E(p.name) + '">More</summary><div>' + b('rename', 'Rename') + b('client', 'Change client') + b('merge', 'Join with another project') + b('copy', 'Copy this project') + b('remove', 'Remove', 'del') + '</div></details></span></li>';
+  }
+  function stageOpts(on, first) {
+    return (first ? '<option value="">' + first + '</option>' : '') + STAGES.map(function (x) { return '<option value="' + x[0] + '"' + (on === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
+  }
+  // the project lists on the front page and on a client, with one bar for the ticked ones
+  function projectBlock(groups, noClient) {
+    return '<div class="pj-block">' + groups.map(function (g) { return (g[0] ? '<h2 class="pj-gh">' + E(g[0]) + ' <small>' + g[1].length + '</small></h2>' : '') + '<ul class="pj-list">' + g[1].map(function (p) { return projectRow(p, noClient || g[2]); }).join('') + '</ul>'; }).join('') +
+      '<div class="pj-bar" role="group" aria-label="With the ticked projects" hidden><b></b><select data-bs aria-label="Set the stage of the ticked projects">' + stageOpts('', 'Set stage…') + '</select><button type="button" class="pbtn" data-pj="client">Change client</button><button type="button" class="pbtn del" data-pj="remove">Remove</button><button type="button" class="pbtn" data-do="none">Clear</button></div></div>';
+  }
+  // saves that are in no project, with the same menu and bar as inside one
+  function looseBlock(rows, path) {
+    var l = rows.slice().sort(function (a, b) { return b.t - a.t; }), n = view.loose ? l.length : 6;
+    return '<div class="pj-block"><div class="flist">' + l.slice(0, n).map(function (r) { return itemRow(r, r.q ? '<span class="pj-amt">' + cedis(Q.calcQuote(r.q, O.state().config).quotedPrice) + '</span>' : '', path); }).join('') + '</div>' +
+      (l.length > n ? '<p class="pj-act"><button type="button" class="pbtn" data-act="allLoose">Show all ' + l.length + '</button></p>' : '') + savesBar(false) + '</div>';
+  }
+  function savesBar(inside) {
+    var b = function (k, t, c) { return '<button type="button" class="pbtn' + (c || '') + '" data-do="' + k + '">' + t + '</button>'; };
+    return '<div class="pj-bar" role="group" aria-label="With the ticked saves" hidden><b></b>' + b('move', inside ? 'Move' : 'Put in a project') + (inside ? b('takeout', 'Take out') : '') + b('down', 'Download') + b('del', 'Delete', ' del') + b('none', 'Clear') + '</div>';
+  }
+  function itemRow(r, extra, path) {   // a save with its tick box and More menu
+    var i = O.state().rows.indexOf(r); if (!r.file && !r.ref) return saveRow(r, extra, '', path);
+    var b = function (k, t, c) { return '<button type="button" data-do="' + k + '" data-r="' + i + '"' + (c ? ' class="' + c + '"' : '') + '>' + t + '</button>'; };
+    return saveRow(r, (extra || '') + '<details class="fmore"><summary aria-label="More for ' + E(r.name) + '">More</summary><div>' +
+      (r.file ? b('rename', 'Rename') + b('copy', 'Duplicate') : '') + b('move', r.job ? 'Move to another project' : 'Put in a project') + (r.file ? b('down', 'Download') : '') +
+      (r.job ? '<button type="button" data-out="' + i + '">Take out of this project</button>' : '') + (r.file ? b('del', 'Delete', 'del') : '') + '</div></details>',
+      '<input type="checkbox" data-tick="' + i + '" aria-label="Choose ' + E(r.name) + '">', path);
   }
   function byDue(a, b) {
     var x = (a.rec && a.rec.due_date) || '9999', y = (b.rec && b.rec.due_date) || '9999';
@@ -104,10 +134,10 @@
       return i === list.length - 1 ? '<strong>' + E(c[0]) + '</strong>' : '<a href="' + E(c[1]) + '">' + E(c[0]) + '</a><span class="sep">›</span>';
     }).join('') + '</nav>';
   }
-  function saveRow(r, extra, left) {
+  function saveRow(r, extra, left, path) {
     var link = O.openHref(r);
     return '<div class="frow">' + (left || '') + '<span class="ftool' + (r.file ? '' : ' old') + '">' + E(O.tools[r.tool] || r.tool) + '</span>' +
-      '<span class="fmain"><a class="fname" href="' + E(link) + '">' + E(r.name) + '</a><span class="fpath">Saved ' + E(O.date(r.date)) + '</span></span>' + (extra || '') + '</div>';
+      '<span class="fmain"><a class="fname" href="' + E(link) + '">' + E(r.name) + '</a><span class="fpath">' + (path ? E(r.folder || 'No client') + ', saved ' : 'Saved ') + E(O.date(r.date)) + '</span></span>' + (extra || '') + '</div>';
   }
 
   // ---------- all projects ----------
@@ -119,19 +149,26 @@
       var s = stageOf(p);
       if (view.stage === 'open' ? DONE[s] : view.stage !== 'all' && s !== view.stage) return false;
       return !q || low(p.name + ' ' + p.client + ' ' + (p.rec ? p.rec.address : '')).indexOf(q) >= 0;
-    }).sort(byDue);
+    }).sort(view.by === 'new' ? function (a, b) { return b.t - a.t; } : view.by === 'name' ? function (a, b) { return a.name.localeCompare(b.name); } : byDue);
+    var groups = [['', ps]];
+    if (view.by === 'stage') groups = STAGES.concat([['', 'No stage yet']]).map(function (x) { return [x[1], ps.filter(function (p) { return stageOf(p) === x[0]; })]; });
+    if (view.by === 'client') groups = m.clients.slice().sort(function (a, b) { return (!a.name) - (!b.name) || a.name.localeCompare(b.name); }).map(function (g) { return [g.name || 'No client', ps.filter(function (p) { return p.cid === g.cid && p.client === g.name; }), true]; });
+    groups = groups.filter(function (g) { return g[1].length; });
+    var loose = O.state().rows.filter(function (r) { return !r.job && (!q || low(r.name + ' ' + r.folder).indexOf(q) >= 0); });
     var cs = m.clients.filter(function (g) { return (g.projects.length || g.loose.length || g.rec) && (!q || low(g.name || 'no client').indexOf(q) >= 0); })
       .sort(function (a, b) { return (!a.name) - (!b.name) || b.t - a.t || a.name.localeCompare(b.name); });
     var h = '<div class="ftools"><input type="search" id="pjQ" placeholder="Search projects and clients" aria-label="Search projects and clients" value="' + E(view.q) + '">' +
       '<select id="pjStage" aria-label="Show projects at"><option value="open">Not finished (' + n.open + ')</option>' + STAGES.filter(function (s) { return n[s[0]]; }).map(function (s) {
-        return '<option value="' + s[0] + '">' + s[1] + ' (' + n[s[0]] + ')</option>'; }).join('') + '<option value="all">All projects (' + n.all + ')</option></select></div>';
-    if (!m.projects.length) h += '<p class="fempty">No projects yet. A project keeps one job together: its design, cut lists, price, invoices, dates and notes. Press New project, or open a client below and put what you have already saved into one.</p>';
+        return '<option value="' + s[0] + '">' + s[1] + ' (' + n[s[0]] + ')</option>'; }).join('') + '<option value="all">All projects (' + n.all + ')</option></select>' +
+      '<select id="pjBy" aria-label="Arrange projects">' + BY.map(function (b) { return '<option value="' + b[0] + '"' + (view.by === b[0] ? ' selected' : '') + '>' + b[1] + '</option>'; }).join('') + '</select></div>';
+    if (!m.projects.length) h += '<p class="fempty">No projects yet. A project keeps one job together: its design, cut lists, price, invoices, dates and notes. Measure a room to start one on site, press New project, or tick what you have already saved below and put it in one.</p>';
     else if (!ps.length) h += '<p class="fempty">No projects match.</p>';
-    else h += '<ul class="pj-list">' + ps.map(function (p) { return projectRow(p); }).join('') + '</ul>';
-    if (cs.length) h += '<h2 class="fhead">Clients</h2><div class="fgrid">' + cs.map(function (g) {
+    else h += projectBlock(groups);
+    if (loose.length) h += '<h2 class="fhead">Not in a project (' + loose.length + ')</h2>' + looseBlock(loose, true);
+    h += '<h2 class="fhead">Clients</h2>' + (cs.length ? '' : '<p class="fempty">' + (q ? 'No clients match.' : 'No clients yet.') + '</p>') + '<div class="fgrid">' + cs.map(function (g) {
       return '<a class="ftile' + (g.name ? '' : ' none') + '" href="' + E(clientHref(g)) + '"><span class="ftn">' + E(g.name || 'No client') + '</span><small>' +
         (g.projects.length ? plural(g.projects.length, 'project') : 'No projects yet') + '</small>' + (g.loose.length ? '<small>' + plural(g.loose.length, 'save') + ' not in a project</small>' : '') + '</a>';
-    }).join('') + '</div>';
+    }).join('') + '</div><p class="pj-act"><button type="button" class="pbtn" data-act="newClient">New client</button></p>';
     return h;
   }
 
@@ -139,19 +176,12 @@
   function drawClient(g) {
     var c = g.rec, h = crumbs([['All projects', '#projects'], [g.name || 'No client', '']]);
     h += '<div class="pj-head"><h2>' + E(g.name || 'No client') + '</h2>' + (c && c.phone ? '<span class="pj-links"><a href="' + E(wa(c.phone)) + '" target="_blank" rel="noopener">WhatsApp</a><a href="tel:' + E(c.phone.replace(/[^\d+]/g, '')) + '">Call</a></span>' : '') + '</div>';
-    h += '<h3 class="fhead">Projects</h3>' + (g.projects.length ? '<ul class="pj-list">' + g.projects.slice().sort(byDue).map(function (p) { return projectRow(p, true); }).join('') + '</ul>' : '<p class="fempty">No projects yet.</p>') +
+    h += '<h3 class="fhead">Projects</h3>' + (g.projects.length ? projectBlock([['', g.projects.slice().sort(byDue)]], true) : '<p class="fempty">No projects yet.</p>') +
       '<p class="pj-act"><button type="button" class="pbtn" data-act="new">New project</button></p>';
-    if (g.loose.length) {
-      h += '<h3 class="fhead">Saved, but not in a project</h3><p class="fnote">Tick what belongs together, choose the project, then press Put in project. Nothing changes inside the tools.</p>' +
-        '<div class="flist">' + g.loose.slice().sort(function (a, b) { return b.t - a.t; }).map(function (r, i) {
-          var can = r.file || r.ref;
-          return saveRow(r, r.q ? '<span class="pj-amt">' + cedis(Q.calcQuote(r.q, O.state().config).quotedPrice) + '</span>' : '', can ? '<input type="checkbox" data-loose="' + O.state().rows.indexOf(r) + '" aria-label="Choose ' + E(r.name) + '">' : '');
-        }).join('') + '</div>' +
-        '<div class="pj-put"><select id="pjTo" aria-label="Project"><option value="new">A new project…</option>' + g.projects.map(function (p, i) { return '<option value="' + i + '"' + (i === 0 ? ' selected' : '') + '>' + E(p.name) + '</option>'; }).join('') +
-        '</select><button type="button" class="pbtn" data-act="put">Put in project</button></div>';
-    }
-    if (c) h += '<h3 class="fhead">Contact</h3><form class="pj-form" data-form="client"><div class="pj-two"><div><label for="pjPhone">Phone or WhatsApp</label><input id="pjPhone" type="tel" maxlength="32" value="' + E(c.phone || '') + '"></div></div>' +
-      '<label for="pjCNote">Notes about this client</label><textarea id="pjCNote" maxlength="500" rows="3">' + E(c.notes || '') + '</textarea><button type="submit" class="pbtn">Save contact</button></form>';
+    if (g.loose.length) h += '<h3 class="fhead">Saved, but not in a project</h3><p class="fnote">Tick what belongs together and press Put in a project. Nothing changes inside the tools.</p>' + looseBlock(g.loose);
+    if (c) h += '<h3 class="fhead">Client details</h3><form class="pj-form" data-form="client"><div class="pj-two"><div><label for="pjCName">Name</label><input id="pjCName" maxlength="80" required value="' + E(c.name) + '"></div><div><label for="pjPhone">Phone or WhatsApp</label><input id="pjPhone" type="tel" maxlength="32" value="' + E(c.phone || '') + '"></div></div>' +
+      '<label for="pjCNote">Notes about this client</label><textarea id="pjCNote" maxlength="500" rows="3">' + E(c.notes || '') + '</textarea><button type="submit" class="pbtn">Save client</button></form>' +
+      (g.projects.length || g.loose.length ? '<p class="fnote">A client can be removed once it has no projects or saves.</p>' : '<p class="pj-act"><button type="button" class="pbtn del" data-act="delClient">Remove this client</button></p>');
     return h;
   }
   function wa(phone) {
@@ -167,14 +197,7 @@
   function drawProject(p) {
     var r0 = p.rec || {}, s = sums(p), g = { cid: p.cid, name: p.client }, c = O.state().clients.filter(function (x) { return x.id === p.cid; })[0], st = stageOf(p);
     var newB = function (t) { return '<button type="button" class="pbtn" data-start="' + t + '">' + NEW[t] + '</button>'; };
-    var row = function (r, extra) {   // a save with its tick box and More menu
-      var i = O.state().rows.indexOf(r); if (!r.file && !r.ref) return saveRow(r, extra);
-      var b = function (k, t, c) { return '<button type="button" data-do="' + k + '" data-r="' + i + '"' + (c ? ' class="' + c + '"' : '') + '>' + t + '</button>'; };
-      return saveRow(r, (extra || '') + '<details class="fmore"><summary aria-label="More for ' + E(r.name) + '">More</summary><div>' +
-        (r.file ? b('rename', 'Rename') + b('copy', 'Duplicate') : '') + b('move', 'Move to another project') + (r.file ? b('down', 'Download') : '') +
-        '<button type="button" data-out="' + i + '">Take out of this project</button>' + (r.file ? b('del', 'Delete', 'del') : '') + '</div></details>',
-        '<input type="checkbox" data-tick="' + i + '" aria-label="Choose ' + E(r.name) + '">');
-    };
+    var row = itemRow;
     var of = function (f) { return p.rows.filter(f).sort(function (a, b) { return b.t - a.t; }); };
     var h = crumbs([['All projects', '#projects'], [p.client || 'No client', clientHref(g)], [p.name, '']]);
     h += '<div class="pj-head"><h2>' + E(p.name) + '</h2><span class="pj-links">' + (late(p) ? '<span class="pj-late">Late</span>' : '') +
@@ -211,7 +234,7 @@
       '<div class="pj-two"><div><label for="pjStart">Start date</label><input id="pjStart" type="date" value="' + E(r0.start_date || '') + '"></div><div><label for="pjDue">Promised date</label><input id="pjDue" type="date" value="' + E(r0.due_date || '') + '"></div></div>' +
       '<label for="pjNotes">Notes</label><textarea id="pjNotes" maxlength="4000" rows="5">' + E(r0.notes || '') + '</textarea><button type="submit" class="pbtn">Save details</button></form></section>';
     h += '<p class="pj-act"><button type="button" class="pbtn" data-act="rename">Rename or change client</button> <button type="button" class="pbtn" data-act="upload">Upload a file</button> <button type="button" class="pbtn" data-act="copyAll">Copy this project</button> <button type="button" class="pbtn del" data-act="remove">Remove this project</button></p>';
-    h += '<div class="pj-bar" role="group" aria-label="With the ticked saves" hidden><b></b><button type="button" class="pbtn" data-do="move">Move</button><button type="button" class="pbtn" data-do="takeout">Take out</button><button type="button" class="pbtn" data-do="down">Download</button><button type="button" class="pbtn del" data-do="del">Delete</button><button type="button" class="pbtn" data-do="none">Clear</button></div>';
+    h += savesBar(true);
     return h;
   }
 
@@ -228,7 +251,8 @@
   }
   function render() {
     if (!O || !O.state().rows) return;
-    var m = model(); route(m);
+    var m = last = model(); route(m);
+    if (O.measure) O.measure.href = '/concierge/measure.html#new' + (curClient && curClient.cid ? '=c' + curClient.cid : '');
     var missing = !cur && !curClient && /^#(project|client)=/.test(location.hash);
     host.innerHTML = (O.state().warn || []).map(function (w) { return '<p class="fwarn">' + E(w) + '</p>'; }).join('') +
       (missing ? '<p class="fwarn">That project or client is not in your account any more.</p>' : '') +
@@ -253,13 +277,14 @@
     if (c === 'renew_required' || c === 'payment_required') return 'Changing projects needs an active membership. You can still open everything.';
     return F.err(e);
   }
+  function find(cid, name, not) { return last.projects.filter(function (p) { return p !== not && p.cid === (cid || 0) && low(p.name) === low(name); })[0]; }
   function put(rec) { var l = O.state().projects, i = l.map(function (x) { return x.id; }).indexOf(rec.id); if (i < 0) l.unshift(rec); else l[i] = rec; }
   // the project's record, made the first time something is changed on a folder that had none
   async function save(p, body) {
     if (!p.id) {
       var r = await C.api('/projects', { method: 'POST', body: Object.assign({ client_id: p.cid || null, name: p.name }, body) });
       if (r.existed) r = await C.api('/projects/' + r.project.id, { method: 'PUT', body: body });
-      put(r.project); history.replaceState(null, '', '#project=' + r.project.id); return r.project;
+      put(r.project); if (p === cur) history.replaceState(null, '', '#project=' + r.project.id); return r.project;
     }
     var u = await C.api('/projects/' + p.id, { method: 'PUT', body: body }); put(u.project); return u.project;
   }
@@ -268,15 +293,89 @@
     return C.api('/places', { method: 'PUT', body: { tool: r.tool, ref: r.ref, client_id: cid || null, job: job } });
   }
   // put saves back where they were: a file in its old folder, an older tool's save in its old place or its tool's own client
-  function back(list) {
+  function where(list) {
     var was = list.map(function (r) { return { r: r, f: r.file ? { client_id: r.file.client_id || null, job: r.file.job || '' } : null, p: r.place || null }; });
-    return function () { return run(async function () {
-      await each(was, function (w) {
-        if (w.f) return F.update(w.r.file.id, w.f);
-        return C.api('/places', { method: 'PUT', body: { tool: w.r.tool, ref: w.r.ref, client_id: w.p ? w.p.client_id || null : null, job: w.p ? w.p.job || '' : '', reset: !w.p } });
-      });
-      note = 'Put back.'; await O.reload();
+    return function () { return each(was, function (w) {
+      if (w.f) return F.update(w.r.file.id, w.f);
+      return C.api('/places', { method: 'PUT', body: { tool: w.r.tool, ref: w.r.ref, client_id: w.p ? w.p.client_id || null : null, job: w.p ? w.p.job || '' : '', reset: !w.p } });
     }); };
+  }
+  function undo(fn) {   // one Undo for everything: run it, load again, say so (and say how many would not go back)
+    return function () { return run(async function () { var bad = await fn(); note = 'Put back.' + (bad ? short(bad) : ''); await O.reload(); F.toast(note); }); };
+  }
+  function back(list) { return undo(where(list)); }
+
+  // ---------- whole projects: stage, client, join, remove ----------
+  function named(ps) { return ps.length === 1 ? '"' + ps[0].name + '"' : plural(ps.length, 'project'); }
+  async function setStage(ps, s) {
+    var was = ps.map(function (p) { return { id: 0, p: p, s: stageOf(p) || 'enquiry' }; });
+    var bad = await each(was, async function (w) { w.id = (await save(w.p, { stage: s })).id; }), did = was.filter(function (w) { return w.id; });
+    await O.reload(); var on = ps.length === 1 && last.projects.indexOf(find(ps[0].cid, ps[0].name)), el = on !== false && host.querySelector('[data-ps="' + on + '"]'); if (el) el.focus({ preventScroll: true });
+    F.toast((did.length === 1 ? '"' + did[0].p.name + '"' : plural(did.length, 'project')) + ': ' + LABEL[s] + '.' + short(bad), undo(function () { return each(did, function (w) { return C.api('/projects/' + w.id, { method: 'PUT', body: { stage: w.s } }); }); }));
+  }
+  async function rename(p, cid, name) {   // true when done
+    if (name === p.name && cid === p.cid) return false;
+    var same = find(cid, name, p); if (same) { if (!confirm('That client already has a project called "' + same.name + '". Join the two together?')) return false; return merge(p, same); }
+    var was = { name: p.name, client_id: p.cid || null }, rec = await save(p, { name: name, client_id: cid || null });
+    await O.reload(); F.toast('Saved.', undo(function () { return each([was], function (w) { return C.api('/projects/' + rec.id, { method: 'PUT', body: w }); }); })); return true;
+  }
+  async function toClient(ps) {
+    var d = await F.folderDialog({ title: 'Which client is ' + named(ps) + ' for?', askName: false, askJob: false, clientId: ps[0].cid, clients: O.state().clients, primary: 'Save' }); if (!d) return;
+    if (d.newClient) O.state().clients.push(d.newClient);
+    var cid = d.client_id || 0, taken = {}, clash = 0;
+    var go = ps.filter(function (p) { if (p.cid === cid) return false; var k = low(p.name); if (find(cid, p.name, p) || taken[k]) { clash++; return false; } return (taken[k] = true); });
+    var was = go.map(function (p) { return { id: 0, p: p, c: p.cid || null }; });
+    var bad = await each(was, async function (w) { w.id = (await save(w.p, { client_id: cid || null })).id; }), did = was.filter(function (w) { return w.id; });
+    await O.reload(); if (did.length) F.toast(named(did.map(function (w) { return w.p; })) + ' moved.' + short(bad), undo(function () { return each(did, function (w) { return C.api('/projects/' + w.id, { method: 'PUT', body: { client_id: w.c } }); }); })); else if (bad) alert(short(bad).trim());
+    if (clash) alert(plural(clash, 'project') + ' not moved: that client already has a project with the same name. Rename it first, or join the two.');
+  }
+  // what it takes to bring a removed project back: its record, then its saves in it
+  function restore(p) {
+    var r = p.rec, rows = where(p.rows);
+    return async function () {
+      if (r) await C.api('/projects', { method: 'POST', body: { client_id: p.cid || null, name: r.name, stage: r.stage, address: r.address, start_date: r.start_date, due_date: r.due_date, notes: r.notes } });
+      if (await rows()) throw new Error('some saves');
+    };
+  }
+  async function gone(p, cid, job) {   // its saves go to cid/job first; the record is only deleted when every one of them arrived
+    if (await each(p.rows, function (r) { return file(r, cid, job); })) throw new Error('some saves');
+    if (p.id) await C.api('/projects/' + p.id, { method: 'DELETE' });
+  }
+  async function merge(p, into) {
+    var r = p.rec || {}, had = into.rec && { address: into.rec.address, notes: into.rec.notes }, bring = restore(p), add = {}, t = into.rec || {};
+    if (r.address && !t.address) add.address = r.address;
+    if (r.notes && String(t.notes || '').indexOf(r.notes) < 0) add.notes = (t.notes ? t.notes + '\n' : '') + r.notes;
+    if (r.start_date && !t.start_date) add.start_date = r.start_date; if (r.due_date && !t.due_date) add.due_date = r.due_date;
+    if (had) { had.start_date = t.start_date; had.due_date = t.due_date; }
+    var rec = Object.keys(add).length ? await save(into, add) : into.rec;
+    if (await each([p], function (x) { return gone(x, into.cid, into.name); })) { await O.reload(); alert('Not everything could be moved, so "' + p.name + '" is still there. Check your connection and try again.'); return false; }
+    if (p === cur) history.replaceState(null, '', href(rec ? { id: rec.id } : into));
+    await O.reload(); F.toast('"' + p.name + '" joined with "' + into.name + '".', undo(function () { return each([1], async function () { await bring(); if (had && rec) await C.api('/projects/' + rec.id, { method: 'PUT', body: had }); }); })); return true;
+  }
+  async function removeProjects(ps) {
+    var n = ps.reduce(function (t, p) { return t + p.rows.length; }, 0);
+    if (!confirm('Remove ' + (ps.length === 1 ? 'the project "' + ps[0].name + '"' : plural(ps.length, 'project')) + '?\n\nThe stage, address, dates and notes are deleted. ' + (n ? plural(n, 'save') + (n === 1 ? ' stays' : ' stay') + ' safe under the client, not in a project.' : 'Nothing is saved in ' + (ps.length === 1 ? 'it.' : 'them.')))) return;
+    var home = cur && clientHref({ cid: cur.cid, name: cur.client }), did = [];
+    var bad = await each(ps, async function (p) { var r = restore(p); await gone(p, p.cid, ''); did.push(r); });
+    if (home && did.length) history.replaceState(null, '', home);
+    await O.reload(); if (did.length) F.toast(plural(did.length, 'project') + ' removed.' + short(bad), undo(function () { return each(did, function (f) { return f(); }); })); else alert(short(bad).trim());
+  }
+  // choose a project from a list, or make a new one: { cid, name } or null
+  function pick(title, primary, not, cid, noNew) {
+    F.css(); return new Promise(function (done) {
+      var d = document.createElement('dialog'), l = last.projects.filter(function (p) { return p !== not; }), g = {}; d.className = 'mf-dlg';
+      l.forEach(function (p) { var k = p.client || 'No client'; (g[k] = g[k] || []).push(p); });
+      var first = l.filter(function (p) { return p.cid === cid; })[0], names = Object.keys(g).sort(function (a, b) { return a.localeCompare(b); });
+      d.innerHTML = '<form method="dialog"><h2>' + E(title) + '</h2><label for="pjPick">Project</label><select id="pjPick">' + (noNew ? '' : '<option value="new">A new project…</option>') + names.map(function (k) {
+        return '<optgroup label="' + E(k) + '">' + g[k].map(function (p) { return '<option value="' + last.projects.indexOf(p) + '"' + (p === first ? ' selected' : '') + '>' + E(p.name) + '</option>'; }).join('') + '</optgroup>'; }).join('') +
+        '</select><div class="mf-acts"><button type="submit" class="mf-go">' + primary + '</button><button type="button">Cancel</button></div></form>';
+      document.body.appendChild(d); var end = function (v) { d.close(); d.remove(); done(v); };
+      d.addEventListener('cancel', function (e) { e.preventDefault(); end(null); }); d.querySelector('button[type=button]').onclick = function () { end(null); };
+      d.querySelector('form').onsubmit = function (e) { e.preventDefault(); var v = d.querySelector('select').value; end(v === 'new' ? 'new' : last.projects[+v]); };
+      d.showModal(); d.querySelector('select').focus();
+    }).then(async function (v) {
+      if (v !== 'new') return v; var g = last.clients.filter(function (x) { return x.cid === cid; })[0], r = await create(curClient || (cid ? g : null)); return r && { cid: r.client_id || 0, name: r.name, id: r.id };
+    });
   }
   async function each(list, fn) {   // five at a time; how many failed
     var bad = 0; for (var i = 0; i < list.length; i += 5) await Promise.all(list.slice(i, i + 5).map(function (x) { return fn(x).catch(function () { bad++; }); })); return bad;
@@ -291,11 +390,9 @@
       await F.update(rows[0].file.id, { name: n.slice(0, 80) }); await O.reload(); F.toast('Renamed.'); return;
     }
     if (k === 'move') {
-      var d = await F.folderDialog({ title: 'Move ' + what(rows), askName: false, clientId: cur.cid, job: '', clients: O.state().clients, files: O.state().rows, primary: 'Move', jobLabel: 'Project name', needJob: true }); if (!d) return;
-      if (d.newClient) O.state().clients.push(d.newClient);
-      if ((d.client_id || 0) === cur.cid && low(d.job) === low(cur.name)) { alert('That is the project you are in.'); return; }
-      await keepRec(); var undo = back(rows); bad = await each(rows, function (r) { return file(r, d.client_id, d.job); });
-      await O.reload(); F.toast(what(rows) + ' moved to ' + d.job + '.' + short(bad), undo); return;
+      var to = await pick((cur ? 'Move ' : 'Put ') + what(rows) + (cur ? ' to' : ' in'), cur ? 'Move' : 'Put in project', cur, cur ? cur.cid : curClient ? curClient.cid : low(rows[0].folder) ? (O.state().clients.filter(function (c) { return low(c.name) === low(rows[0].folder); })[0] || { id: 0 }).id : 0); if (!to) return;
+      if (cur) await keepRec(); var un0 = back(rows); bad = await each(rows, function (r) { return file(r, to.cid, to.name); });
+      await O.reload(); F.toast(what(rows) + (cur ? ' moved to ' : ' put in ') + to.name + '.' + short(bad), un0); return;
     }
     if (k === 'takeout') {
       await keepRec(); var un = back(rows); bad = await each(rows, function (r) { return file(r, cur.cid, ''); });
@@ -307,12 +404,13 @@
     if (k === 'down') { for (var i = 0; i < files.length; i++) { var f = await F.get(files[i].file.id); F.download(f.name, f.tool, f.data); } F.toast(plural(files.length, 'file') + ' downloaded.' + skipped); return; }
     if (k === 'del') {
       if (files.length > 1 && !confirm('Delete ' + plural(files.length, 'file') + '?')) return;
-      await keepRec(); var g = await F.removeUndo(files.map(function (r) { return r.file; }));
+      if (cur) await keepRec(); var g = await F.removeUndo(files.map(function (r) { return r.file; }));
       await O.reload(); F.toast(plural(g.done, 'file') + ' deleted.' + short(g.failed) + skipped, g.done ? function () { run(async function () { await g.undo(); await O.reload(); }); } : null);
     }
   }
   function ticked() { return [].slice.call(host.querySelectorAll('[data-tick]:checked')).map(function (x) { return O.state().rows[+x.dataset.tick]; }); }
-  function bar() { var b = host.querySelector('.pj-bar'), n = ticked().length; if (b) { b.hidden = !n; b.querySelector('b').textContent = n + ' ticked'; } }
+  function chosen() { return [].slice.call(host.querySelectorAll('[data-pt]:checked')).map(function (x) { return last.projects[+x.dataset.pt]; }); }
+  function bar() { host.querySelectorAll('.pj-bar').forEach(function (b) { var n = b.parentNode.querySelectorAll('[data-tick]:checked, [data-pt]:checked').length; b.hidden = !n; b.querySelector('b').textContent = n + ' ticked'; }); }
   function upload() {
     var i = document.createElement('input'), at = { client_id: cur.cid || null, job: cur.name }; i.type = 'file'; i.accept = '.json,application/json'; i.multiple = true; i.hidden = true; document.body.appendChild(i);
     i.onchange = function () { var l = [].slice.call(i.files); i.remove(); if (l.length) run(async function () {
@@ -327,9 +425,9 @@
     i.click();
   }
   // the same job again (a second apartment, another block): its designs and measured rooms copied into a new project
-  async function copyAll() {
-    var rows = cur.rows.filter(function (r) { return r.file; }), left = cur.rows.length - rows.length, notes = cur.rec && cur.rec.notes;
-    var d = await dialog('Copy "' + cur.name + '"', 'Make the copy', cur.cid, (cur.name.slice(0, 75) + ' copy')); if (!d) return;
+  async function copyAll(p) {
+    var rows = p.rows.filter(function (r) { return r.file; }), left = p.rows.length - rows.length, notes = p.rec && p.rec.notes;
+    var d = await dialog('Copy "' + p.name + '"', 'Make the copy', p.cid, (p.name.slice(0, 75) + ' copy')); if (!d) return;
     if (d.newClient) O.state().clients.push(d.newClient);
     var r = await C.api('/projects', { method: 'POST', body: { client_id: d.client_id, name: d.job, notes: notes || '' } });
     if (r.existed) { alert('That client already has a project called "' + d.job + '". Choose another name.'); return; }
@@ -361,35 +459,33 @@
     });
     if (b.dataset.start) return start(b.dataset.start);
     if (b.dataset.out) return run(function () { return act('takeout', [O.state().rows[+b.dataset.out]]); });
-    if (b.dataset.do === 'none') { host.querySelectorAll('[data-tick]:checked').forEach(function (x) { x.checked = false; }); bar(); return; }
+    if (b.dataset.do === 'none') { b.closest('.pj-bar').parentNode.querySelectorAll('[data-tick]:checked, [data-pt]:checked').forEach(function (x) { x.checked = false; }); bar(); return; }
+    if (b.dataset.pj) return run(async function () {
+      var k = b.dataset.pj, ps = b.dataset.p ? [last.projects[+b.dataset.p]] : chosen(), p = ps[0];
+      if (k === 'client') return toClient(ps); if (k === 'remove') return removeProjects(ps); if (k === 'copy') return copyAll(p);
+      if (k === 'rename') { var n = prompt('Project name', p.name); if (n != null && (n = n.trim().slice(0, 80))) await rename(p, p.cid, n); return; }
+      if (last.projects.length < 2) { alert('There is no other project to join it with.'); return; }
+      var to = await pick('Join "' + p.name + '" with', 'Join', p, p.cid, true); if (to && confirm('Everything in "' + p.name + '" goes into "' + to.name + '", its notes too, and "' + p.name + '" is removed.')) await merge(p, to);
+    });
     if (b.dataset.do) return run(function () { return act(b.dataset.do, b.dataset.r ? [O.state().rows[+b.dataset.r]] : ticked()); });
     if (b.dataset.act === 'upload') return upload();
-    if (b.dataset.act === 'copyAll') return run(copyAll);
+    if (b.dataset.act === 'copyAll') return run(function () { return copyAll(cur); });
     var a = b.dataset.act;
     if (a === 'new') return run(async function () { var p = await create(curClient); if (p) go('#project=' + p.id); });
-    if (a === 'put') return run(async function () {
-      var rows = [].slice.call(host.querySelectorAll('[data-loose]:checked')).map(function (x) { return O.state().rows[+x.dataset.loose]; });
-      if (!rows.length) { alert('Tick at least one save first.'); return; }
-      var to = document.getElementById('pjTo').value, cid, name, open;
-      if (to === 'new') { var p = await create(curClient); if (!p) return; cid = p.client_id; name = p.name; open = '#project=' + p.id; }
-      else { var t = curClient.projects[+to]; cid = t.cid; name = t.name; open = href(t); }
-      var failed = 0;
-      for (var i = 0; i < rows.length; i += 5) await Promise.all(rows.slice(i, i + 5).map(function (r) { return file(r, cid, name).catch(function () { failed++; }); }));
-      note = plural(rows.length - failed, 'save') + ' put in ' + name + '.' + (failed ? ' ' + failed + ' could not be moved: try again.' : '');
-      await O.reload(); go(open);
+    if (a === 'allLoose') { view.loose = true; return render(); }
+    if (a === 'newClient') return run(async function () {
+      var n = prompt('Name of the new client'); if (n == null || !(n = n.trim())) return;
+      var c = await F.ensureClient(n.slice(0, 80)); if (!O.state().clients.some(function (x) { return x.id === c.id; })) O.state().clients.push(c); go('#client=' + c.id);
+    });
+    if (a === 'delClient') return run(async function () {
+      if (!confirm('Remove "' + curClient.name + '"? The phone number and notes go with it.')) return;
+      await C.api('/clients/' + curClient.cid, { method: 'DELETE' }); history.replaceState(null, '', '#projects'); await O.reload(); F.toast('Client removed.');
     });
     if (a === 'rename') return run(async function () {
       var d = await dialog('Rename or change client', 'Save', cur.cid, cur.name); if (!d) return;
-      var rec = await save(cur, { name: d.job, client_id: d.client_id });
-      note = 'Saved.'; history.replaceState(null, '', '#project=' + rec.id); await O.reload();
+      if (d.newClient) O.state().clients.push(d.newClient); await rename(cur, d.client_id || 0, d.job);
     });
-    if (a === 'remove') return run(async function () {
-      if (!confirm('Remove the project "' + cur.name + '"?\n\nIts stage, address, dates and notes are deleted. Its ' + plural(cur.rows.length, 'save') + ' stay safe under ' + (cur.client || 'No client') + '.')) return;
-      var back = clientHref({ cid: cur.cid, name: cur.client }), p = cur;
-      if (!p.id) p = { id: (await save(p, { stage: 'enquiry' })).id };
-      await C.api('/projects/' + p.id, { method: 'DELETE' });
-      history.replaceState(null, '', back); note = 'Project removed.'; await O.reload();
-    });
+    if (a === 'remove') return run(function () { return removeProjects([cur]); });
     if (a === 'invoiceQuote') {
       var items = sums(cur).used.map(function (r) { return { desc: r.q.item || cur.name, qty: 1, unit: Math.round(Q.calcQuote(r.q, O.state().config).quotedPrice) }; });
       try { localStorage.setItem('nwd-invoice-handoff', JSON.stringify({ client: cur.client, project: cur.name, items: items, ts: Date.now() })); } catch (x) {}
@@ -409,15 +505,18 @@
         if (v('pjStart') && v('pjDue') && v('pjDue') < v('pjStart')) { alert('The promised date is before the start date.'); return; }
         await save(cur, { address: v('pjAddr'), start_date: v('pjStart'), due_date: v('pjDue'), notes: v('pjNotes') }); note = 'Details saved.';
       } else {
-        var c = (await C.api('/clients/' + curClient.cid, { method: 'PUT', body: { name: curClient.rec.name, phone: v('pjPhone'), notes: v('pjCNote') } })).client;
-        O.state().clients = O.state().clients.map(function (x) { return x.id === c.id ? c : x; }); note = 'Contact saved.';
+        var g = curClient, name = v('pjCName').trim(); if (!name) { alert('Give the client a name.'); return; }
+        if (O.state().clients.some(function (x) { return x.id !== g.cid && low(x.name) === low(name); })) { alert('You already have a client called "' + name + '". Tick this client\'s projects and saves and move them there instead.'); return; }
+        // invoices and older saves find their client by its name: pin them to this client before the name changes
+        if (low(name) !== low(g.name) && await each(g.loose.filter(function (r) { return !r.file && r.ref && !r.place; }), function (r) { return file(r, g.cid, ''); })) { alert('The name was not changed: check your connection and try again.'); return; }
+        await C.api('/clients/' + g.cid, { method: 'PUT', body: { name: name, phone: v('pjPhone'), notes: v('pjCNote') } }); note = 'Client saved.'; return O.reload();
       }
       render();
     });
   }
 
   window.Projects = {
-    // o: {host, newBtn, state(), reload(), openHref(row), date(v), ms(v), tools}
+    // o: {host, newBtn, measure: the link that starts a project by measuring, state(), reload(), openHref(row), date(v), ms(v), tools}
     init: function (o) {
       O = o; host = o.host;
       host.addEventListener('click', onClick); host.addEventListener('submit', onSubmit);
@@ -425,7 +524,7 @@
         if (e.target.id !== 'pjQ') return; view.q = e.target.value; var at = e.target.selectionStart; render();
         var i = document.getElementById('pjQ'); i.focus(); try { i.setSelectionRange(at, at); } catch (x) {}
       });
-      host.addEventListener('change', function (e) { if (e.target.dataset.tick != null) return bar(); if (e.target.id === 'pjStage') { view.stage = e.target.value; render(); document.getElementById('pjStage').focus(); } });
+      host.addEventListener('change', function (e) { if (e.target.dataset.tick != null || e.target.dataset.pt != null) return bar(); var s = e.target.value, ps = e.target.dataset.ps != null ? [last.projects[+e.target.dataset.ps]] : e.target.dataset.bs != null ? chosen() : null; if (ps) return s ? run(function () { return setStage(ps, s); }) : null; if (e.target.id === 'pjBy') { view.by = s; try { localStorage.setItem('nwd-projects-by', s); } catch (x) {} render(); document.getElementById('pjBy').focus(); return; } if (e.target.id === 'pjStage') { view.stage = e.target.value; render(); document.getElementById('pjStage').focus(); } });
       o.newBtn.addEventListener('click', function () { run(async function () { var p = await create(curClient); if (p) go('#project=' + p.id); }); });
     },
     render: render,
