@@ -214,6 +214,7 @@
     if (s.other) h += '<p class="fsum">' + plural(s.other, 'invoice') + ' in another currency not counted above.</p>';
 
     h += section('Measurements', of(function (r) { return r.tool === 'room'; }).map(function (r) { return row(r); }).join(''), newB('room'), 'No room measured yet. Press this on site and go round the room wall by wall.');
+    h += '<div id="pjPhotos"></div>';
     h += section('Design', of(function (r) { return r.tool === 'smart' || r.tool === 'cutlist'; }).map(function (r) { return row(r); }).join(''), newB('smart'), 'No design yet.');
     h += section('Cut lists', of(function (r) { return r.tool === 'cutsheet'; }).map(function (r) { return row(r); }).join(''), newB('cutsheet'), 'No cut list yet.');
     h += section('Price', of(function (r) { return r.q; }).map(function (r) {
@@ -238,6 +239,18 @@
     return h;
   }
 
+  // ---------- photos taken in Measure a room, loaded after the page is up ----------
+  var roomData = {};   // file id + when it was saved > its walls, so the page can be drawn again without asking again
+  async function photos(p) {
+    var box = document.getElementById('pjPhotos'), rooms = p.rows.filter(function (r) { return r.tool === 'room'; }).sort(function (a, b) { return a.name.localeCompare(b.name); }); if (!box || !rooms.length || !window.RoomPhotos) return;
+    var l = [], bad = await each(rooms, async function (r) { var k = r.file.id + ' ' + r.file.updated_at; if (!roomData[k]) roomData[k] = ((await F.get(r.file.id)).data || {}).walls || []; });
+    if (!box.isConnected) return;
+    rooms.forEach(function (r) { (roomData[r.file.id + ' ' + r.file.updated_at] || []).forEach(function (w, i) { (w.ph || []).forEach(function (x) { l.push({ k: x.k, c: x.c, label: r.name + ', wall ' + (i + 1) }); }); }); });
+    box.innerHTML = '<section class="pj-sec"><div class="pj-sh"><h3>Photos</h3></div>' + (l.length ? '<ul class="phs">' + l.map(function (x, i) { return RoomPhotos.thumb({ k: x.k, c: x.label + (x.c ? ': ' + x.c : '') }, i, 'photo ' + (i + 1)); }).join('') + '</ul>' : bad ? '' : '<p class="fempty">No photos yet. Open a room above and take them wall by wall.</p>') + (bad ? '<p class="fempty">Some photos could not be loaded. Check your connection.</p>' : '') + '</section>';
+    RoomPhotos.css(); RoomPhotos.thumbs(box);
+    box.onclick = function (e) { var b = e.target.closest('[data-ph]'); if (b) RoomPhotos.view(l, +b.dataset.ph); };
+  }
+
   // ---------- which page is open ----------
   var cur = null, curClient = null;
   function route(m) {
@@ -257,6 +270,7 @@
     host.innerHTML = (O.state().warn || []).map(function (w) { return '<p class="fwarn">' + E(w) + '</p>'; }).join('') +
       (missing ? '<p class="fwarn">That project or client is not in your account any more.</p>' : '') +
       (cur ? drawProject(cur) : curClient ? drawClient(curClient) : drawList(m)) + '<p class="pj-msg" role="status">' + E(note) + '</p>';
+    if (cur) photos(cur);
     var s = document.getElementById('pjStage'); if (s) { s.value = view.stage; if (s.selectedIndex < 0) { view.stage = s.value = 'open'; return render(); } }
   }
   function go(h) { if (location.hash === h) render(); else location.hash = h; }

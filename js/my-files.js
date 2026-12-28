@@ -24,6 +24,7 @@
     // message for an error code from the server
     err: function (e) {
       var c = (e && e.data && e.data.error) || (e && e.message) || '';
+      if (/too_many_photos/.test(c)) return 'You have reached the most photos an account can hold (500). Remove some from your rooms first; the space is free again after about two weeks.';
       if (/too_many_files/.test(c)) return 'You have reached the most files an account can hold (300). Delete some first.';
       if (/file_too_large/.test(c)) return 'This file is too big to save (over 256 KB).';
       if (/payment_required|renew_required/.test(c)) return 'Saving needs an active membership. You can still open and download your files.';

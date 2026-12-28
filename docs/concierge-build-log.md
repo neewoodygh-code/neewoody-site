@@ -113,3 +113,16 @@ Owner: "I want measure a room to be intake for projects even if it can be used o
 - **Not in a project:** those saves are now on the front page with the same menu and tick boxes as inside a project. Moving picks from a list of projects instead of typing the name.
 - **Clients:** add, rename, and remove when empty. Renaming first pins older saves to the client (`/api/places`), because invoices find their client by the typed name.
 - No change to the Worker or the database.
+
+## Wall photos in Measure a room (2026-12-28)
+
+Owner: "Go ahead and build the wall photos."
+
+- **On the wall:** Take a photo (opens the camera) and Choose from this phone (several at once), 12 a wall, a note on each, Remove with Undo. The page remembers which wall was open, because some phones reload the page after the camera.
+- **What is stored:** the room file only holds `wall.ph = [{k, c}]` (random 20 character key, note). `RoomPlan.mark` leaves photos out, so adding one never makes a design say its room has changed.
+- **The picture:** made smaller on the phone (longest side 1600, up to 380 KB, plus a 360 px copy up to 45 KB), which also drops the camera's hidden place and time. Kept in the browser (IndexedDB `nwd-room-photos`) until the account has it, then the latest 60 stay there. Sizes are saved first and never wait for photos; sending is tried again when the signal is back, when the page is opened again and every 45 seconds.
+- **Server:** `POST` / `GET /api/photos/<key>` and `<key>-s`, R2 `concierge/photos/<phone>/`. The phone comes from the login, so a member can only reach their own; never public, not visible to the admin. Limits: JPEG only, 500 KB, 60 KB for the small copy, 500 photos a member. No migration.
+- **Clearing up:** copies of a room share their photos, so nothing is deleted with a room. The Sunday cron deletes a picture no room of that member uses if last week's sweep also found it unused and it is over 14 days old (`concierge/photos-unused.json`, audit `room_photos_swept`). Deleting a member deletes their photos at once.
+- **Project page:** a Photos section under Measurements loads only the small copies; the full one loads when opened. Save a copy downloads it.
+- Not covered: photos are not in the weekly database backup, and a room downloaded as a file or opened by another member shows no photos.
+- Tests: `scripts/test-measure-page.mjs` (photos section), `scripts/test-photo-sweep.mjs`.

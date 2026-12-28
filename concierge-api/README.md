@@ -118,6 +118,7 @@ CORS already allows `localhost`/`127.0.0.1` on any port.
 | GET | `/api/files` | member | My files list, no data (migration 0036; 2026-11-23) |
 | POST | `/api/files` | paid member | save a file `{tool:'smart', name, client_id?, job?, data}` (≤256 KB, ≤300 per member, client must be the member's own) |
 | GET | `/api/files/:id` | member | one file with its data (own only) |
+| GET / POST | `/api/photos/<key>` and `<key>-s` | member / paid member | photo of a measured room (own only, raw JPEG, ≤500 KB, small copy ≤60 KB, 500 a member; 2026-12-28) |
 | PUT | `/api/files/:id` | paid member | change any of name, client_id, job, data |
 | DELETE | `/api/files/:id` | member | delete own file |
 | GET | `/api/places` | member | My files folders for the older tools' saves (migration 0037; 2026-11-23) |

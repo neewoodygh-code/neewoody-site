@@ -1,4 +1,4 @@
-# Projects tab and My business tab: advice on record (2026-12-23; step 1 built 2026-12-24; Measure a room, project file tools, intake by measuring and organising the list built 2026-12-28)
+# Projects tab and My business tab: advice on record (2026-12-23; step 1 built 2026-12-24; Measure a room, project file tools, intake by measuring and organising the list built 2026-12-28) **Wall photos built 2026-12-28.**
 
 Owner's request: turn Clients into a project management tab where each client opens into everything made for them (pricing, cut lists, 3D files, 2D sketches, invoices), with a client file to download for early talks; and a business management tab (materials and prices, vendors, policies, profile, catalogues, portfolio photos, vendor products, overheads and expenses) where jobs' actual costs come back to show profit over time.
 

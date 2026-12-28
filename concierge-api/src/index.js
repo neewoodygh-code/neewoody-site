@@ -147,6 +147,7 @@ export default {
       ctx.waitUntil(backupDatabase(env)
         .then((r) => audit(env, 'system', 'system', 'backup', null, { tables: r.tables, key: r.key, scheduled: true }))
         .catch((e) => console.error('db backup failed:', e && e.message)));
+      ctx.waitUntil(sweepRoomPhotos(env).catch((e) => console.error('photo sweep failed:', e && e.message)));
       return;
     }
     ctx.waitUntil(scanOverdueCallouts(env).catch((e) => console.error('callout scan failed:', e && e.message)));
@@ -396,6 +397,10 @@ async function route(request, env, ctx) {
   if (mFile && method === 'GET')    return withAuth(request, env, (m) => getFile(env, m, Number(mFile[1])));
   if (mFile && method === 'PUT')    return withPaid(request, env, (m) => updateFile(request, env, m, Number(mFile[1])));
   if (mFile && method === 'DELETE') return withAuth(request, env, (m) => deleteFile(env, m, Number(mFile[1])));
+  // photos of a measured room (2026-12-28): private, a member only ever reaches their own
+  const mRoomPhoto = path.match(/^\/api\/photos\/([a-z0-9]{20}(?:-s)?)$/);
+  if (mRoomPhoto && method === 'POST') return withPaid(request, env, (m) => uploadRoomPhoto(request, env, m, mRoomPhoto[1]));
+  if (mRoomPhoto && method === 'GET')  return withAuth(request, env, (m) => serveRoomPhoto(env, m, mRoomPhoto[1]));
   // My files step 3: folder of an older tool's save, kept by My files only (the tool's own data is never written)
   if (path === '/api/places' && method === 'GET') return withAuth(request, env, (m) => listPlaces(env, m));
   if (path === '/api/places' && method === 'PUT') return withPaid(request, env, (m) => setPlace(request, env, m));
@@ -962,6 +967,11 @@ async function adminDeleteMember(request, env, admin, rawPhone) {
     const listed = await env.MEDIA.list({ prefix: `concierge/storefront/${phone}/` });
     await Promise.all((listed.objects || []).map((o) => env.MEDIA.delete(o.key)));
   } catch (e) { console.error('storefront image cleanup failed:', e && e.message); }
+  // Remove photos of measured rooms.
+  try {
+    const l = await listAll(env, roomPhotoKey(phone, ''));
+    for (let i = 0; i < l.length; i += 1000) await env.MEDIA.delete(l.slice(i, i + 1000).map((o) => o.key));
+  } catch (e) { console.error('room photo cleanup failed:', e && e.message); }
   // Remove call-out arrival photos.
   try {
     await Promise.all((cophotos.results || []).map((r) => env.MEDIA.delete(calloutImgKey(r.id))));
@@ -2542,6 +2552,53 @@ async function deleteFile(env, member, id) {
   const r = await env.DB.prepare('DELETE FROM member_files WHERE id = ? AND member_phone = ?').bind(id, member.phone).run();
   if (!r.meta || r.meta.changes === 0) return json({ error: 'not_found' }, 404);
   return json({ deleted: true });
+}
+
+// ── Photos of measured rooms (2026-12-28) ──────────────────────────────
+// The room (member_files, tool 'room') lists each photo's random key; the picture is R2 concierge/photos/<phone>/<key>
+// and a small copy <key>-s. Never public: the phone in the path is always the logged-in member's.
+// Copies of a room share their photos, so deleting a room or a photo in it deletes no picture; the weekly sweep does.
+const ROOM_PHOTO_MAX = 500 * 1024, ROOM_THUMB_MAX = 60 * 1024, ROOM_PHOTOS_PER_MEMBER = 500, ROOM_PHOTO_GRACE_DAYS = 14;
+function roomPhotoKey(phone, k) { return `concierge/photos/${phone}/${k}`; }
+async function listAll(env, prefix) {
+  const out = []; let cursor;
+  do { const r = await env.MEDIA.list({ prefix, cursor }); out.push(...r.objects); cursor = r.truncated ? r.cursor : null; } while (cursor);
+  return out;
+}
+async function uploadRoomPhoto(request, env, member, k) {
+  const small = k.endsWith('-s'), max = small ? ROOM_THUMB_MAX : ROOM_PHOTO_MAX;
+  if (!(request.headers.get('Content-Type') || '').toLowerCase().startsWith('image/jpeg')) return json({ error: 'invalid_image' }, 400);
+  if (Number(request.headers.get('Content-Length')) > max) return json({ error: 'photo_too_large', max_kb: max / 1024 }, 413);
+  const buf = await request.arrayBuffer(), head = new Uint8Array(buf.slice(0, 2));
+  if (buf.byteLength < 128 || head[0] !== 0xff || head[1] !== 0xd8) return json({ error: 'invalid_image' }, 400);
+  if (buf.byteLength > max) return json({ error: 'photo_too_large', max_kb: max / 1024 }, 413);
+  // both copies of a photo already there may always be sent again (a retry after a lost answer)
+  const have = new Set((await listAll(env, roomPhotoKey(member.phone, ''))).map((o) => o.key.split('/').pop()));
+  if (!have.has(k) && [...have].filter((x) => x.endsWith('-s') === small).length >= ROOM_PHOTOS_PER_MEMBER) return json({ error: 'too_many_photos', limit: ROOM_PHOTOS_PER_MEMBER }, 400);
+  await env.MEDIA.put(roomPhotoKey(member.phone, k), buf, { httpMetadata: { contentType: 'image/jpeg' } });
+  return json({ ok: true }, 201);
+}
+async function serveRoomPhoto(env, member, k) {
+  const obj = await env.MEDIA.get(roomPhotoKey(member.phone, k));
+  if (!obj) return json({ error: 'not_found' }, 404);
+  return new Response(obj.body, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-store' } });
+}
+// Weekly: a picture no room of its member uses is deleted, but only when last week's sweep found it unused too and it is
+// over two weeks old, so an Undo, a room not sent yet or a lost connection never loses one.
+async function sweepRoomPhotos(env) {
+  const NOTE = 'concierge/photos-unused.json', all = await listAll(env, 'concierge/photos/');
+  if (!all.length) return 0;
+  const { results } = await env.DB.prepare(`SELECT member_phone, data FROM member_files WHERE tool = 'room' AND data LIKE '%"ph":%'`).all();
+  const used = new Set();
+  for (const r of results) for (const m of r.data.matchAll(/"k":"([a-z0-9]{20})"/g)) used.add(r.member_phone + '/' + m[1]);
+  const unused = all.filter((o) => !used.has(o.key.slice('concierge/photos/'.length).replace(/-s$/, '')));
+  let before = []; const last = await env.MEDIA.get(NOTE); if (last) { try { before = JSON.parse(await last.text()); } catch {} }
+  const was = new Set(before), old = Date.now() - ROOM_PHOTO_GRACE_DAYS * 86400000;
+  const gone = unused.filter((o) => was.has(o.key) && new Date(o.uploaded).getTime() < old).map((o) => o.key);
+  for (let i = 0; i < gone.length; i += 1000) await env.MEDIA.delete(gone.slice(i, i + 1000));
+  const out = new Set(gone); await env.MEDIA.put(NOTE, JSON.stringify(unused.map((o) => o.key).filter((k) => !out.has(k))));
+  if (gone.length) await audit(env, 'system', 'system', 'room_photos_swept', null, { files: gone.length });
+  return gone.length;
 }
 
 // ── My files step 3: folders for the older tools' saves (2026-11-23) ──

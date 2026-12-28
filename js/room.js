@@ -39,9 +39,12 @@
         var q = newItem(i.t); q.from = i.from === 'r' ? 'r' : 'l'; q.at = num(i.at);
         T[i.t][2].forEach(function (k) { q[k] = k === 'note' ? str(i.note, 60) : num(i[k]); }); return q;
       });
+      var ph = (Array.isArray(w.ph) ? w.ph : []).filter(function (p) { return p && /^[a-z0-9]{20}$/.test(p.k); }).slice(0, PHOTOS).map(function (p) { return { k: p.k, c: str(p.c, 120) }; });
+      if (ph.length) o.ph = ph;   // photos of this wall: js/room-photos.js
       return o;
     }) };
   }
+  var PHOTOS = 12;   // a wall
   function smallest(w) { return Math.min.apply(null, [w.len, w.mid, w.top].filter(function (v) { return n(v) > 0; }).map(n).concat(n(w.len) > 0 ? [] : [0])); }
   function leftOf(w, i) { var iw = wide(i.t) ? n(i.w) : 0; return i.from === 'r' ? n(w.len) - n(i.at) - iw : n(i.at); }
   function rightOf(w, i) { return leftOf(w, i) + (wide(i.t) ? n(i.w) : 0); }
@@ -210,9 +213,9 @@
     return { stop: stop, ask: ask, notes: notes, setup: su, roles: R };
   }
   // changes when a measurement changes, not when only the notes do
-  function mark(r) { var s = JSON.stringify([r.h, r.walls]), h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+  function mark(r) { var s = JSON.stringify([r.h, r.walls], function (k, v) { return k === 'ph' ? undefined : v; }), h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
 
-  var api = { TYPES: T, FIELDS: F, SVC: SVC, blank: blank, clean: clean, newWall: newWall, newItem: newItem, wide: wide, num: n, leftOf: leftOf, rightOf: rightOf, lowest: lowest, lines: lines, DIR: DIR,
+  var api = { PHOTOS: PHOTOS, TYPES: T, FIELDS: F, SVC: SVC, blank: blank, clean: clean, newWall: newWall, newItem: newItem, wide: wide, num: n, leftOf: leftOf, rightOf: rightOf, lowest: lowest, lines: lines, DIR: DIR,
     closing: closing, finish: finish, corner: corner, check: check, roles: roles, handover: handover, mark: mark, smallest: smallest, itemName: iname };
   root.RoomPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);

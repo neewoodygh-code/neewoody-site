@@ -77,7 +77,7 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
       <div class="head"><div class="f"><label for="rName">Room</label><input type="text" id="rName" maxlength="80" autocomplete="off"></div><div id="unitSw"></div></div>
       <p class="where"><span id="rWhere"></span> <button type="button" id="rMove">Change</button></p>
       <p class="where" id="pActs"><button type="button" id="rStart">Start a project with this room</button><button type="button" id="rNext">Measure another room here</button> <a id="rOpen" href="#">Open the project</a></p>
-      <p class="saved" id="rSaved" role="status"></p>
+      <p class="saved" id="rSaved" role="status"></p><p class="saved off" id="phSaved" role="status"></p>
     </div>
     <div class="cols">
       <div class="planbox">
@@ -114,6 +114,7 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
     <div class="f"><label for="inWant">What does the client want?</label><textarea id="inWant" maxlength="2000"></textarea></div>
     <div class="acts"><button type="submit" class="b go" id="inGo">Start measuring</button><button type="button" class="b" id="inNo">Cancel</button></div>
   </form></dialog>
+  <input type="file" id="phCam" accept="image/*" capture="environment" aria-label="Take a photo of this wall" hidden><input type="file" id="phPick" accept="image/*" multiple aria-label="Choose photos of this wall" hidden>
 </main>
 
 <footer class="app-foot">
@@ -122,14 +123,15 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
 </footer>
 
 <script src="/js/concierge.js?v=20261113b"></script>
-<script src="/js/my-files.js?v=20261229b"></script>
+<script src="/js/my-files.js?v=20261230"></script>
 <script src="/js/tool-bar.js?v=20261229"></script>
 <script src="/js/smart/size-units.js?v=20261223"></script>
-<script src="/js/room.js?v=20261229"></script>
+<script src="/js/room.js?v=20261230"></script>
+<script src="/js/room-photos.js?v=20261230"></script>
 <script>
 (function () {
   'use strict';
-  var C = window.Concierge, F = window.MyFiles, RP = window.RoomPlan, SU = window.SizeUnits, E = F.esc, $ = function (id) { return document.getElementById(id); };
+  var C = window.Concierge, F = window.MyFiles, RP = window.RoomPlan, PH = window.RoomPhotos, SU = window.SizeUnits, E = F.esc, $ = function (id) { return document.getElementById(id); };
   $('footer-year').textContent = new Date().getFullYear();
   if (!F.member()) { location.replace('/concierge/login.html?next=' + encodeURIComponent('/concierge/measure.html' + location.hash)); return; }
   var me = ''; try { me = atob(localStorage.getItem('nwd-concierge-token').split('.')[0]).split('.')[0]; } catch (e) {}
@@ -154,7 +156,7 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
     status(navigator.onLine ? 'Saved on this phone. Saving to your account…' : 'Saved on this phone. It goes to your account when there is signal.', 'off');
     clearTimeout(timer); timer = setTimeout(sync, 1500);
   }
-  function empty(d) { return !d.id && !d.start && !d.data.walls.some(function (w) { return RP.num(w.len) || w.items.length; }) && !d.data.notes && !d.data.h; }
+  function empty(d) { return !d.id && !d.start && !d.data.walls.some(function (w) { return RP.num(w.len) || w.items.length || w.ph; }) && !d.data.notes && !d.data.h; }
   function lost(e) { return e.status === 404; }   // the file is gone; with no signal status is 0
   function body(d) { return Object.assign({}, d.data, { stamp: d.stamp }); }
   // The project taken down on site, made in the account. Safe to run twice: the same client and project come back, only
@@ -198,13 +200,14 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
     else if (bad) status('Saved on this phone, but not in your account yet: ' + (bad.status ? F.err(bad) : 'no connection. It tries again when there is signal.'), 'off');
     else if (!empty(R)) timer = setTimeout(sync, 1500);
   }
-  window.addEventListener('online', sync);
+  window.addEventListener('online', function () { sync(); sendPhotos(); });
   window.addEventListener('offline', function () { if (R && R.dirty) status('Saved on this phone. It goes to your account when there is signal.', 'off'); });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) sync(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) sync(); else sendPhotos(); });
 
   // ---------- opening ----------
   function open(d) {
-    R = d; sel = 0; hist = []; store[d.key] = d; keep();
+    R = d; hist = []; sel = 0; try { var at = (sessionStorage.getItem('nwd-room-wall') || '').split(' '); if (at[0] === d.key && d.data.walls[+at[1]]) sel = +at[1]; } catch (e) {}   // the camera can make a phone reload the page: same wall again
+    store[d.key] = d; keep();
     $('start').hidden = $('gone').hidden = true; $('room').hidden = false;
     $('rName').value = d.name; $('rNotes').value = d.data.notes; $('rH').value = d.data.h; where();
     history.replaceState(null, '', d.id ? '#room=' + d.id : '#draft=' + d.key);
@@ -335,6 +338,8 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
       '<h2 style="margin-top:1.2rem">On this wall</h2>' + w.items.map(function (it, k) { return itemHtml(it, k); }).join('') +
       '<div class="adds" role="group" aria-label="Add to this wall">' + Object.keys(RP.TYPES).map(function (t) { return '<button type="button" class="b" data-add="' + t + '">+ ' + RP.TYPES[t][0] + '</button>'; }).join('') + '</div>' +
       '<div class="front" id="front" style="margin-top:1rem"></div>' +
+      '<h2 style="margin-top:1.2rem">Photos of this wall</h2>' + (w.ph ? '<ul class="phs">' + w.ph.map(function (x, k) { return PH.thumb(x, k, 'wall ' + (sel + 1) + ', photo ' + (k + 1)); }).join('') + '</ul>' : '') +
+      (w.ph && w.ph.length >= RP.PHOTOS ? '<p class="hint">That is the most for one wall (' + RP.PHOTOS + ').</p>' : '<div class="acts" style="margin-top:.6rem"><button type="button" class="b" id="phTake">Take a photo</button><button type="button" class="b" id="phChoose">Choose from this phone</button></div>') +
       '<div class="acts"><button type="button" class="b" id="wIns">Put a wall in after this one</button>' + (walls().length > 1 ? '<button type="button" class="b del" id="wDel">Remove wall ' + (sel + 1) + '</button>' : '') + '</div>';
     return h;
   }
@@ -345,7 +350,7 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
   }
   var more = false;
   function drawWall() { $('wall').innerHTML = wallHtml(); $('wMore').addEventListener('toggle', function () { more = this.open; }); }
-  function draw() { drawWall(); light(); }
+  function draw() { drawWall(); light(); PH.thumbs($('wall')); try { sessionStorage.setItem('nwd-room-wall', R.key + ' ' + sel); } catch (e) {} }
   function light() {   // all but the boxes being typed in
     var act = document.activeElement, fw = act && act.closest && act.closest('.wl') ? act.closest('.wl').dataset.w : null;
     $('plan').innerHTML = planSvg(); $('front').innerHTML = frontSvg(walls()[sel]);
@@ -384,12 +389,45 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
   $('wall').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return; var w = walls()[sel];
     if (b.id === 'wNext') return next();
+    if (b.id === 'phTake') return $('phCam').click();
+    if (b.id === 'phChoose') return $('phPick').click();
+    if (b.dataset.ph) return openPhoto(+b.dataset.ph);
     if (b.id === 'wIns') { snap(); walls().splice(sel + 1, 0, RP.newWall()); changed(); return go(sel + 1, true); }
     if (b.id === 'wDel') { snap(); walls().splice(sel, 1); changed(); go(Math.max(0, sel - 1)); $('undo').focus({ preventScroll: true }); ToolBar.toast('Wall removed. Undo is under the plan.'); return; }
     if (b.dataset.turn) { snap(); w.turn = b.dataset.turn; if (w.turn === 'l') w.diag = ''; changed(); draw(); $('wall').querySelector('[data-turn="' + w.turn + '"]').focus({ preventScroll: true }); return; }
     if (b.dataset.add) { snap(); w.items.push(RP.newItem(b.dataset.add)); changed(); draw(); $('i' + (w.items.length - 1) + '-at').focus(); return; }
     if (b.dataset.rm) { snap(); w.items.splice(+b.dataset.rm, 1); changed(); draw(); $('wTitle').focus({ preventScroll: true }); }
   });
+  // ---------- photos of the wall (js/room-photos.js): kept on this phone, sent when there is signal, never holding up the sizes ----------
+  function photoStatus(left, bad) {
+    $('phSaved').textContent = !left ? '' : (left === 1 ? '1 photo is' : left + ' photos are') + ' on this phone only. ' + (bad && bad.status ? F.err(bad) : bad || !navigator.onLine ? 'Sent when there is signal.' : 'Sending…');
+  }
+  var again = null;
+  function sendPhotos() {
+    clearTimeout(again); again = setTimeout(function () { PH.waiting().then(function (l) { if (l.length) sendPhotos(); }, function () {}); }, 45000);   // weak signal: try again
+    if (navigator.onLine) PH.send(photoStatus); else PH.waiting().then(function (l) { photoStatus(l.length); }, function () {}); }
+  $('phCam').onchange = $('phPick').onchange = async function () {
+    var l = [].slice.call(this.files), d = R, i = sel, w = walls()[i], room = RP.PHOTOS - (w.ph || []).length, bad = 0, got = [], full = false; this.value = ''; if (!l.length) return;
+    $('phSaved').textContent = l.length === 1 ? 'Adding the photo…' : 'Adding ' + l.length + ' photos…';
+    for (var k = 0; k < l.length && got.length < room; k++) try { got.push({ k: await PH.add(l[k]), c: '' }); } catch (e) { bad++; if (/quota|storage/i.test(e.name + e.message)) full = true; }
+    if (got.length) {
+      if (R === d) snap();
+      w = d.data.walls[Math.min(i, d.data.walls.length - 1)]; w.ph = (w.ph || []).concat(got);
+      if (R === d) { changed(); draw(); if ($('phTake')) $('phTake').focus({ preventScroll: true }); } else { d.stamp = stamp(); d.dirty = true; d.at = Date.now(); store[d.key] = d; keep(); sync(); }
+    }
+    sendPhotos();
+    if (full) alert('This phone is out of storage, so ' + (bad === 1 ? 'a photo was' : bad + ' photos were') + ' NOT kept. Free some space and take ' + (bad === 1 ? 'it' : 'them') + ' again.');
+    else if (bad) alert((bad === 1 ? 'One file' : bad + ' files') + ' could not be read as a photo.');
+    else if (l.length > got.length) alert('A wall holds ' + RP.PHOTOS + ' photos, so ' + (l.length - got.length) + ' were left out.');
+  };
+  function openPhoto(k) {
+    var i = sel, w = walls()[i];
+    PH.view(w.ph.map(function (x, n) { return { k: x.k, c: x.c, label: 'Wall ' + (i + 1) + ', photo ' + (n + 1) }; }), k, {
+      note: function (n, t) { snap(); walls()[i].ph[n].c = t; changed(); },
+      remove: function (n) { snap(); var o = walls()[i]; o.ph.splice(n, 1); if (!o.ph.length) delete o.ph; changed(); draw(); $('undo').focus({ preventScroll: true }); ToolBar.toast('Photo removed. Undo is under the plan.'); },
+      closed: function () { var a = document.activeElement; draw(); if (a === document.body || !a) { var t = $('wall').querySelector('[data-ph="' + k + '"]'); if (t) t.focus({ preventScroll: true }); } }
+    });
+  }
   $('rH').addEventListener('focus', snap); $('rNotes').addEventListener('focus', snap);
   $('rH').addEventListener('input', function () { R.data.h = val(this); changed(); light(); });
   $('rNotes').addEventListener('input', function () { R.data.notes = this.value; changed(); });
@@ -444,7 +482,7 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
     if (p) fresh(p); else if ((m = h.match(/^#room=(\d+)$/))) openFile(+m[1]); else if ((m = h.match(/^#draft=(\w+)$/)) && store[m[1]]) open(store[m[1]]); else { home(); if ((m = h.match(/^#new(?:=c(\d+))?$/))) intake(false, +m[1] || 0); }
   }
   window.addEventListener('hashchange', start);
-  start(); sync();
+  PH.css(); start(); sync(); sendPhotos();
   // the page itself opens with no signal once it has been opened with signal (its own small worker, not the alerts one)
   if ('serviceWorker' in navigator && !/^file/.test(location.protocol)) navigator.serviceWorker.register('/concierge/measure-sw.js', { scope: '/concierge/measure' }).catch(function () {});
 })();
