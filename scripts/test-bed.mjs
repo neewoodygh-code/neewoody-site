@@ -33,8 +33,8 @@ const EXPECT = [
   // fronts share the 1834 hole with 2 between them, 35 finger gap over them
   ['Drawer Front', 207, 608, 6],
   ['Drawer Base', 550, 560, 6],
-  ['Drawer Box Front/Back', 162, 560, 12],
-  ['Drawer Box Side', 162, 514, 12],
+  ['Drawer Box Front/Back', 150, 560, 12],
+  ['Drawer Box Side', 150, 514, 12],
   // the curved footboard, 96 deep, as rectangles (plan 9d)
   ['Core Plate', 60, 1855, 2], ['Core Stud', 60, 314, 7], ['Corner Former', 60, 60, 4], ['Inner Skin', 450, 2010, 1], ['Outer Skin', 450, 2070, 1],
 ];

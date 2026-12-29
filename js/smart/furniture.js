@@ -35,7 +35,8 @@
     umDeduct: 49, umRecess: 11, umShort: 10, umBelow: 17, umAbove: 7,
     // L (gola) profile under the top of a box, for fronts with no handles (owner 2026-12-24): its height, how far it goes back,
     // and the finger gap left over the front. Typical sizes until the bought one is measured.
-    profH: 58, profD: 26, finger: 35 };
+    profH: 58, profD: 26, finger: 35,
+    profClear: 15 };   // side-mount drawer box to the underside of the profile (owner 2026-12-29: 3 was too tight)
   var RUNNERS = [600, 550, 500, 450, 400, 350, 300, 250];   // side-mount runner lengths stocked (same as the engine)
   var UNDER = [550, 500, 450, 400, 350, 300, 250];          // ADD 18 mm undermount lengths
   var FACING = ['front', 'back', 'left', 'right'];
@@ -130,7 +131,7 @@
         var room = D - zB, UM = s.runner === 'under';
         var runner = UM ? UNDER.filter(function (r) { return r + 10 <= room && r - s.umShort + 2 * t <= room; })[0] : RUNNERS.filter(function (r) { return r <= room - 10; })[0];
         if (!runner) { warn.push(nm + ': ' + R(room) + ' mm is too shallow for drawer runners (shortest 250).'); runner = UM ? 250 : R(room - 10); }
-        var bw = R(open - s.runGap), sideH = R(slotH - 24), FB = { t: 1, r: 1, b: 1, l: 1 };
+        var bw = R(open - s.runGap), lift = prof ? s.profClear - 3 : 0, sideH = R(slotH - 24 - lift), FB = { t: 1, r: 1, b: 1, l: 1 };
         var inW = R(open - s.umDeduct), uW = inW + 2 * t, uL = runner - s.umShort + 2 * t, uH = R(slotH - s.umBelow - s.umAbove), rec = s.umRecess;
         if (UM && uH < 60) warn.push(nm + ': ' + nd + ' drawers in a ' + R(innerH) + ' mm bay leaves boxes ' + uH + ' mm high. Use fewer drawers.');
         if (sideH < 60) warn.push(nm + ': ' + nd + ' drawers in a ' + R(innerH) + ' mm bay leaves boxes ' + sideH + ' mm high. Use fewer drawers.');
@@ -163,8 +164,8 @@
               add('Drawer Bottom, raised', 'drawer', ux + t, uy + rec, zB + t, inW, t, uL - 2 * t, ['x', 'z'], NONE, 'between the sides, ' + rec + ' up from their bottom edge; the runner runs underneath');
               continue;
             }
-            var by = sy + (slotH - sideH - t) / 2, bx = ox + (open - bw) / 2;
-            add('Drawer Base', 'drawer', bx, by, zB, bw, t, runner, ['x', 'z'], NONE, 'box outside size; ' + runner + ' mm runners (side mount, pair)');
+            var by = sy + (slotH - lift - sideH - t) / 2, bx = ox + (open - bw) / 2;
+            add('Drawer Base', 'drawer', bx, by, zB, bw, t, runner, ['x', 'z'], NONE, 'box outside size; ' + runner + ' mm runners (side mount, pair)' + (prof ? '; ' + s.profClear + ' clear under the L profile' : ''));
             add('Drawer Box Front/Back', 'drawer', bx, by + t, zB, bw, sideH, t, ['x', 'y'], eb(bw, sideH, 1, 2), 'full box width');
             add('Drawer Box Front/Back', 'drawer', bx, by + t, zB + runner - t, bw, sideH, t, ['x', 'y'], eb(bw, sideH, 1, 2));
             add('Drawer Box Side', 'drawer', bx, by + t, zB + t, t, sideH, runner - 2 * t, ['z', 'y'], eb(runner - 2 * t, sideH, 1, 0), 'between the box front and back');
