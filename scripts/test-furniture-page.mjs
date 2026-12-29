@@ -19,7 +19,7 @@ const pieces = p => p.locator('#sum b').first().textContent().then(Number);
 const shot = (p, n) => pics ? p.screenshot({ path: `${pics}/${n}.png` }) : null;
 const axe = async (p, n) => { if (!AXE) return; await p.evaluate(await readFile(AXE, 'utf8')); const v = await p.evaluate(() => axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'] }).then(r => r.violations.map(v => v.id + ' ' + v.nodes[0].html.slice(0, 120)))); ok(!v.length, n + ': accessibility ' + v.join(' | ')); };
 await Promise.all([
-  ...[['bunk', 129, 'Bunk bed'], ['bed', 101, 'Laminate bed']].map(async ([k, want, file]) => {
+  ...[['bunk', 131, 'Bunk bed'], ['bed', 101, 'Laminate bed']].map(async ([k, want, file]) => {
     const p = await page('#furniture'); await p.evaluate(() => { window.__packNoPrint = 1; localStorage.setItem('nwd-cutlist-print', '1'); });
     await p.selectOption('#fStarter', k); await p.click('#fLoad'); await p.waitForTimeout(700); await p.check('#ack', { force: true });
     const n = await pieces(p); ok(n === want, `${k}: ${n} pieces`);

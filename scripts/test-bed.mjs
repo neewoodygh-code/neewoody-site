@@ -131,9 +131,15 @@ yes(bk.boxes.filter(q => / post, /.test(q.name) && q.y === 0).length === 4, 'fou
 const rails = bx('Cross rail'), led = [bx('Front ledger')[0], bx('Back ledger')[0]], dk = bx('Upper deck')[0];
 yes(rails.length === 7 && rails.every(q => led.every(l => Math.abs(l.y + l.h - q.y) < .1 && Math.min(q.z + q.d, l.z + l.d) - Math.max(q.z, l.z) > 35) && q.y + q.h === dk.y), 'seven cross rails lie on both ledgers, under the deck');
 yes(rails.slice(1).every((q, i) => q.x - rails[i].x - 36 < 300), 'under 300 between the rails');
-yes(!bk.parts.some(p => /post|beam|ledger|cross rail \(|^end rail/i.test(p.name.replace(/ \(.*/, ''))) && bk.loose.reduce((a, l) => a + l.qty, 0) === 18, 'timber and profile stay off the cut list, listed on their own');
+yes(!bk.parts.some(p => /post|beam|ledger|cross rail \(|^end rail/i.test(p.name.replace(/ \(.*/, ''))) && bk.loose.reduce((a, l) => a + l.qty, 0) === 23, 'timber and profile stay off the cut list, listed on their own');
 yes(fg.y + fg.h - (um.y + um.h * 25.4) >= 130, 'guard rail ' + Math.round(fg.y + fg.h - um.y - um.h * 25.4) + ' over the mattress (130 at least)');
 yes(fg.openH <= 75 && bb('Outer lining, stairs end').openW - 18 <= 380, 'slots 70 high, way in 380 wide');
+// anchors (owner 2026-12-29): a part that only met thin edges has a cleat or rail flat against it AND against something solid
+const flat = (n, m) => { let best = 0; for (const a of bx(n)) for (const b of bk.boxes.filter(q => q.block === m)) { const o = [['x', 'w'], ['y', 'h'], ['z', 'd']].map(([k, s]) => Math.min(a[k] + a[s], b[k] + b[s]) - Math.max(a[k], b[k])), i = o.findIndex(v => Math.abs(v) < .1); if (i >= 0 && o.every((v, j) => j === i || v >= 30)) best = Math.max(best, o.filter((v, j) => j !== i).reduce((p, v) => p * v, 1)); } return best; };
+const anchors = [['End cap cleat, stairs end', 'End cap, stairs end', 'Front platform'], ['End cap cleat, shelf end', 'End cap, shelf end', 'Front platform'], ['Bookshelf base cleat, left', 'Bookshelf base front', 'Bookshelf base'], ['Bookshelf base cleat, right', 'Bookshelf base front', 'Bookshelf base'], ['Way in, cleat', 'Way in, closing strip', 'Outer lining, stairs end'], ['Bookshelf fixing rail, front', 'Outer lining, shelf end'], ['Bookshelf fixing rail, back', 'Outer lining, shelf end']];
+const loosePart = anchors.filter(([c, ...to]) => !to.every(m => flat(c, m) >= 3000));
+yes(!loosePart.length, 'every cleat and fixing rail lies flat on what it holds ' + loosePart.map(a => a[0]));
+yes(['front', 'back'].every((e, i) => { const q = bx('Bookshelf fixing rail, ' + e)[0], p = bx((i ? 'Back' : 'Front') + ' post, shelf end').filter(v => v.y + v.h > 1950)[0]; return Math.min(q.z + q.d, p.z + p.d) - Math.max(q.z, p.z) > 80 && q.y + 30 < p.y + p.h; }), 'both bookshelf fixing rails cross a post, so the screws reach hardwood');
 const inWay = bk.boxes.filter(q => q.kind !== 'contents' && q.x < 681 && q.x + q.w > 600 && q.y + q.h > 1690 && q.y < 2000 && q.z + q.d > 1410 && q.z < 1775);
 yes(!inWay.length, 'nothing stands in the way in from the stairs ' + inWay.map(q => q.name));
 const tr = bk.boxes.filter(q => /^Tread \(/.test(q.name)), sd = bk.boxes.filter(q => /^Stair Side/.test(q.name));
