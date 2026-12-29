@@ -732,7 +732,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 <script src="js/smart/size-units.js?v=20261223"></script>
 <script src="js/smart/engine.js?v=20261229"></script>
 <script src="js/smart/walkin.js?v=20261223b"></script>
-<script src="js/smart/furniture.js?v=20261229d"></script>
+<script src="js/smart/furniture.js?v=20261229e"></script>
 <script src="js/smart/price.js?v=20261228"></script>
 <script src="js/pricing-handoff.js?v=20261224"></script>
 <script src="js/cutlist-3d.js?v=20261229"></script>
@@ -2562,7 +2562,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (b.kind === 'grid') h += fF(i, 'cross', 'Cross rails', b.cross) + fF(i, 'ends', 'Rails at the ends', b.ends === false || b.ends === 'no' ? 'no' : 'yes', [['yes', 'Yes'], ['no', 'No, something closes them']]);
     if (b.kind === 'deck') h += fF(i, 'band', 'Edge band', b.band || 'none', [['none', 'None (hidden)'], ['front', 'Front edge'], ['all', 'All round']]);
     if (b.kind === 'panel') h += fF(i, 'layers', 'Layers', b.layers || 1, [[1, '1'], [2, '2'], [3, '3']]) + fF(i, 'dbl', 'Doubled top (mm, 0 = none)', b.dbl || 0) +
-      fF(i, 'band', 'Edge band', b.band || 'all', [['all', 'All round'], ['top', 'Top edge'], ['none', 'None (hidden)']]) +
+      fF(i, 'band', 'Edge band', b.band || 'all', [['all', 'All round'], ['top', 'Top edge'], ['bottom', 'Bottom edge'], ['none', 'None (hidden)']]) +
       fF(i, 'cutFrom', 'Cut-outs from the box behind', b.cutFrom || '', fBoxOpts(b.cutFrom), 'wide');
     if (b.kind === 'panel') h += fF(i, 'openN', 'Openings in it', b.openN || 0) + (b.openN > 0 ? fF(i, 'openW', 'Opening width', b.openW) + fF(i, 'openH', 'Opening height', b.openH) + fF(i, 'openY', 'Up from its bottom', b.openY) + fF(i, 'openX', 'From its left (blank = even)', b.openX) + fF(i, 'openGap', 'Between openings (blank = even)', b.openGap) : '');
     if (b.kind === 'timber') h += fF(i, 'n', 'How many', b.n || 1) + fF(i, 'span', 'Spread evenly over (if more than one)', b.span || 0) + fF(i, 'notchH', 'Notch in its front: height (0 = none)', b.notchH || 0) + fF(i, 'notchD', 'Notch depth', b.notchD || 0) + fF(i, 'notchY', 'Notch, up from its bottom', b.notchY || 0);
