@@ -126,6 +126,7 @@ details.how summary { cursor: pointer; font-size: var(--t-small); font-weight: 6
 .z .rest { font-size: var(--t-small); color: var(--stone); padding: .5rem .2rem; }
 .zh { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .8fr) auto; gap: .4rem; font-size: .8rem; color: var(--stone); }
 .zh span:last-child { width: 2rem; }
+.zf { margin: .4rem 0 .7rem; }
 .mini { font: 500 var(--t-small) var(--sans); background: none; border: 1px solid var(--hair); border-radius: 6px; padding: .35rem .6rem; cursor: pointer; color: var(--espresso); }
 .mini:hover { border-color: var(--walnut); color: var(--walnut); }
 .mini.x { width: 2rem; padding: .35rem 0; }
@@ -730,8 +731,8 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
 document.getElementById('footer-year').textContent = new Date().getFullYear();
 </script>
 <script src="js/smart/size-units.js?v=20261223"></script>
-<script src="js/smart/engine.js?v=20261229"></script>
-<script src="js/smart/walkin.js?v=20261223b"></script>
+<script src="js/smart/engine.js?v=20261231"></script>
+<script src="js/smart/walkin.js?v=20261231"></script>
 <script src="js/smart/furniture.js?v=20261229f"></script>
 <script src="js/smart/price.js?v=20261228"></script>
 <script src="js/pricing-handoff.js?v=20261224"></script>
@@ -934,6 +935,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   // ---- Design tab: runs, units, sections ----
   function wInside(s) { return s.zones.map(function (z) { return z.type === 'hanging' ? 'hanging' : z.n + ' ' + (z.type === 'drawers' ? 'drawer' + (z.n === 1 ? '' : 's') : z.n === 1 ? 'shelf' : 'shelves'); }).join(' over '); }
   function wIh() { return WK.heightOf(WS.setup) - num('c-tkh', 100) - 2 * num('c-thick', 18); }
+  // how a space's drawers are built: a design from before the choice has none (a box behind a door, overlay fronts without)
+  function wFront(s, z) { return s.door === 'none' ? (z.front === 'behind' ? 'over' : z.front || '') : z.front || 'behind'; }
   function wSecHtml(b, ri, bi, si) {
     var s = b.secs[si], id = ri + '-' + bi + '-' + si, corner = b.kind === 'corner', lab = b.secs.length > 1 ? 'Section ' + (si + 1) : 'Inside';
     var o = function (list, cur) { return list.map(function (q) { return '<option value="' + q[0] + '"' + (String(cur) === String(q[0]) ? ' selected' : '') + '>' + q[1] + '</option>'; }).join(''); };
@@ -948,6 +951,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         (zi === 0 ? '<span class="rest">the rest</span>' : '<input type="number" inputmode="numeric" data-z="' + zi + '" data-k="h" value="' + z.h + '" aria-label="' + l + ' height">') +
         (z.type === 'hanging' ? '<span class="rest">rail</span>' : '<input type="number" inputmode="numeric" min="0" data-z="' + zi + '" data-k="n" value="' + z.n + '" aria-label="' + l + (z.type === 'drawers' ? ' drawers' : ' shelves') + '">') +
         '<span class="zb">' + (zi ? '<button type="button" class="mini x" data-act="zup" data-z="' + zi + '" aria-label="Move ' + l + ' up">&uarr;</button>' : '') + (s.zones.length > 1 ? '<button type="button" class="mini x" data-act="zdel" data-z="' + zi + '" aria-label="Remove ' + l + '">&times;</button>' : '') + '</span></div>';
+      if (z.type === 'drawers' && !corner) h += '<div class="f zf"><label for="wd-' + id + '-' + zi + '">Drawer fronts</label>' + (s.door === 'sl' ? '<p class="hint" id="wd-' + id + '-' + zi + '">Behind the sliding doors, in their own box.</p>' :
+        '<select id="wd-' + id + '-' + zi + '" data-z="' + zi + '" data-k="front">' + o((s.door !== 'none' ? [['behind', 'Behind the door, in their own box']] : z.front ? [] : [['', 'Showing, no shelf above (as saved)']]).concat([['over', 'Showing, in line with the doors'], ['in', 'Showing, set inside the opening']]), wFront(s, z)) + '</select>') + '</div>';
     });
     if (s.zones.length < 5) h += '<button type="button" class="mini" data-act="zadd" style="margin-top:.5rem">Add a space below</button>';
     return h + '</div>';
@@ -1019,7 +1024,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       B[j].w = Math.round(+B[j].w + sp2);
     } else if (sc) {
       var s = B[bi].secs[+sc.dataset.si];
-      if (a === 'zadd') s.zones.push(B[bi].kind === 'corner' ? { type: 'shelves', h: 400, n: 1 } : { type: 'drawers', h: 400, n: 3 });
+      if (a === 'zadd') s.zones.push(B[bi].kind === 'corner' ? { type: 'shelves', h: 400, n: 1 } : { type: 'drawers', h: 400, n: 3 }), WK.fronted(s.zones.slice(-1), s.door);
       else if (a === 'zdel') s.zones.splice(z, 1);
       else if (a === 'zup') { var q = s.zones.splice(z, 1)[0], p = s.zones[z - 1]; if (z === 1) { p.h = q.h; } s.zones.splice(z - 1, 0, q); }
       else return;
@@ -1035,9 +1040,12 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     var b = r.blocks[+card.dataset.bi], sc = t.closest('[data-si]'), v = parseFloat(t.value) || 0, re = !typed;
     if (sc) {
       var s = b.secs[+sc.dataset.si], z = s.zones[+t.dataset.z];
-      if (k === 'door') s.door = t.value; else if (k === 'low') s.low = t.checked;
-      else if (k === 'preset') { if (!t.value) return; s.zones = WK.PRESETS[t.value][1](wIh()); }
-      else if (k === 'type') { z.type = t.value; if (!z.n) z.n = z.type === 'drawers' ? 3 : 2; } else z[k] = Math.max(0, v);
+      if (k === 'door') {   // drawers that were behind a door show once it is gone; showing drawers stay showing under a new door
+        s.zones.forEach(function (q) { if (q.type === 'drawers') { if (!q.front && s.door !== 'none') q.front = 'behind'; if (q.front === 'behind' && t.value === 'none') q.front = 'over'; } });
+        s.door = t.value;
+      } else if (k === 'front') z.front = t.value; else if (k === 'low') s.low = t.checked;
+      else if (k === 'preset') { if (!t.value) return; s.zones = WK.fronted(WK.PRESETS[t.value][1](wIh()), s.door); }
+      else if (k === 'type') { z.type = t.value; if (!z.n) z.n = z.type === 'drawers' ? 3 : 2; WK.fronted([z], s.door); } else z[k] = Math.max(0, v);
     } else if (k === 'nsec') { v = Math.max(1, Math.min(8, Math.round(v))); while (b.secs.length < v) b.secs.push(JSON.parse(JSON.stringify(b.secs[b.secs.length - 1]))); b.secs.length = v; if (b.units > v) b.units = v; re = true; }
     else if (k === 'units') { b.units = Math.max(1, Math.min(8, Math.round(v))); re = true; }
     else if (k === 'mirror' || k === 'bdoors') b[k] = t.checked;
@@ -1471,7 +1479,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     return 'carcass';
   }
   function wSec(name) { var m = String(name).match(/\(Sec (\d+)/); return m ? +m[1] : 0; }
-  function wDrawerOrder(p) { var n = p.name.toLowerCase(); return /chest/.test(n) ? 0 : /drawer front/.test(n) ? 2 : 1; }
+  function wDrawerOrder(p) { var n = p.name.toLowerCase(); return /chest/.test(n) ? 0 : /drawer (false )?front/.test(n) ? 2 : 1; }
   // screws, hinges and runners of a set of parts, from the same counts the price uses (screws are an estimate)
   // furniture: hardwood and L profile, in the order they are used. Never on the machine shop's cut sheet.
   function looseGroups(list) {
@@ -1562,10 +1570,11 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         var lens = {}; rails.forEach(function (b) { var k = Math.round(b.w); lens[k] = (lens[k] || 0) + 1; });
         Object.keys(lens).forEach(function (k) { out.push(lens[k] + ' hanging rail' + (lens[k] > 1 ? 's' : '') + ' cut to ' + k + ' mm, a pair of brackets each'); });
       }
-      if (st === 'drawer') { var f = pcs(ps.filter(function (p) { return /drawer front/i.test(p.name); })); if (f) out.push(f + ' drawer handle' + (f > 1 ? 's' : '')); }
+      if (st === 'drawer') { var f = pcs(ps.filter(function (p) { return /drawer (false )?front/i.test(p.name); })); if (f) out.push(f + ' drawer handle' + (f > 1 ? 's' : '')); }
       if (st === 'door') { var d = pcs(ps); out.push(d + ' door handle' + (d > 1 ? 's' : '') + (sliding ? ' or flush pulls' : '')); if (sliding) out.push('sliding door track for ' + sp.w + ' mm'); }
       return out;
     }
+    var hasN = function (re) { return r.parts.some(function (p) { return re.test(p.name); }); }, fixedSh = hasN(/^Shelf, fixed/), chest = hasN(/Drawer Chest/), showD = r.parts.some(function (p) { return /^Drawer (False )?Front/.test(p.name) && !/inside\)/.test(p.name); });
     var SAY = {
       frame: sep ? ['Screw the front and back rails to the ends of the mid-rails to make a ladder frame, one per carcass.', 'Check it is square (measure both diagonals: they should match) and level it where the wardrobe will stand. The carcasses sit on top.']
         : ['Screw the front and back rails to the ends of the mid-rails to make a ladder frame, one per carcass.', 'Check it is square (measure both diagonals: they should match). It fits between the carcass sides in the next step, so the sides run to the floor.'],
@@ -1573,10 +1582,11 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         r.parts.some(function (p) { return /divider/i.test(p.name) && p.tag === 'carcass'; }) ? 'Fit the divider between the top and the bottom where the picture shows it.' : '',
         inset ? 'Slide the back into its grooves before the last panel closes the box. It holds the box square.' : 'Check the box is square (both diagonals the same), then nail or screw the back on. It holds the box square.',
         U > 1 ? 'Build ' + (U === 2 ? 'both' : 'all ' + U) + ' carcasses the same way, stand them in place, level them and screw them together through the sides.' : 'Stand the carcass in place and level it.'],
-      inside: ['Fit the shelves at the heights you want (the picture shows the planned spacing).', rails.length ? 'Fix the rail brackets about 70 mm below the shelf or top above, and cut each rail to fit.' : ''],
-      drawer: ['Build the drawer chest first and screw it in, set back from the front as the picture shows. The filler and face strips go on its front edges.',
+      inside: [fixedSh ? 'First screw in the fixed shelves over (and under) the drawers that show, through the sides, front edge flush. The heights are in the picture; keep them level, because the doors and drawer fronts line up on them.' : '', 'Fit the ' + (fixedSh ? 'other ' : '') + 'shelves at the heights you want (the picture shows the planned spacing).', rails.length ? 'Fix the rail brackets about 70 mm below the shelf or top above, and cut each rail to fit.' : ''],
+      drawer: [chest ? 'Build the drawer chest first and screw it in, set back from the front as the picture shows. The filler and face strips go on its front edges.' : '',
         'Make each drawer box: the sides fit between the front and back, the base screws on underneath. Check each box is square.',
-        'Fit the runners to the chest and the boxes, slide the boxes in, then screw the drawer fronts on from inside, with an even gap all round.'],
+        'Fit the runners to ' + (chest ? 'the chest' + (showD ? ' (or straight to the wardrobe sides where the drawers show)' : '') : 'the wardrobe sides') + ' and the boxes, slide the boxes in, then screw the drawer fronts on from inside, with an even gap all round.',
+        showD ? 'Fronts that show: start with the lowest one and work up. Fronts in line with the doors should end level with the doors beside them; fronts inside the opening sit flush with the front edges.' : ''],
       door: [sliding ? 'Fix the track at the top and bottom, hang the doors, and adjust them until they run straight.' : 'Fix the hinges to the doors, hang them, and adjust the hinge screws until the gaps are even.', 'Fit the handles last.'],
       finish: ['Fix the end panels to the outside of the end carcasses with the short screws from inside, so no screw shows.', 'Glue the toe kick face panels to the base frame. Fit the pelmet if there is one.', r.parts.some(function (p) { return /filler/i.test(p.name); }) ? 'Scribe the fillers to the walls and ceiling, trim them, and fix them from inside the carcass.' : '']
     };

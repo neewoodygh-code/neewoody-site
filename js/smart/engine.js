@@ -49,6 +49,10 @@
   // One wardrobe unit run. spec: { w, h, d, units, sections:[{zones:[{type,h,shelves,drawers}], door:{on,count,type,bottom}}],
   // shop: overrides of SHOP }. Zones are listed top to bottom (as in the cutlist); they are STACKED FROM THE BOTTOM
   // at their real heights and the top zone takes whatever height is left, so a drawer chest sits on the carcass bottom.
+  // A drawers zone may carry front (owner 2026-12-29): 'behind' = the separate chest behind a door; 'over' = no chest, the
+  // drawers run on the section's own sides and their fronts lie in line with the doors; 'in' = the same, with the fronts
+  // set inside the opening. With 'over' and 'in' a fixed shelf closes the space above (and below), and the doors cover
+  // only the other spaces. Without front (designs from before): a chest if the section has a door, overlay fronts if not.
   function wardrobe(spec) {
     var s = merge(SHOP, spec.shop || {});
     var t = s.thick, w = spec.w, h = spec.h, d = spec.d, U = spec.units || 1;
@@ -74,7 +78,12 @@
     var railL = sep ? R(unitW) : topBotW;
     var sideH = sep ? R(carcH) : R(h), sideY = h - sideH;
 
-    function hasFront(sc) { return !!sc && ((sc.door && sc.door.on) || sc.zones.some(function (z) { return z.type === 'drawers' && z.drawers > 0; })); }
+    function shows(sc, z) {          // 'over' | 'in' | '' (a chest, or a design from before the choice)
+      if (z.type !== 'drawers' || !(z.drawers > 0) || (z.front !== 'over' && z.front !== 'in' && z.front !== 'behind')) return '';
+      if (!(sc.door && sc.door.on)) return z.front === 'in' ? 'in' : 'over';
+      return z.front === 'behind' || sc.door.type === 'sliding' ? '' : z.front;   // sliding doors cover the whole height
+    }
+    function hasFront(sc) { return !!sc && ((sc.door && sc.door.on) || sc.zones.some(function (z) { return z.type === 'drawers' && z.drawers > 0 && shows(sc, z) !== 'in'; })); }
     function edgeOv(si, side) {      // how far a front covers the panel on that side
       var nb = si + side;
       if (nb < 0 || nb >= n) return t - s.edgeClear;
@@ -109,12 +118,24 @@
       var sx = u * unitW + t + j * (openW + t), lov = edgeOv(si, -1);
       var floorY = tkH + t, ceilY = h - t;
       // stack zones from the bottom at their real heights; the top zone takes what is left
-      var zs = sec.zones.slice(), y = floorY, regions = [];
+      var zs = sec.zones.slice(), y = floorY, regions = [], sh = zs.map(function (z) { return shows(sec, z); }), fixed = [], nFix = 0;
       for (var zi = zs.length - 1; zi >= 0; zi--) {
         var zh = zi === 0 ? ceilY - y : Math.min(zs[zi].h, ceilY - y);
         regions[zi] = { y: y, h: zh }; y += zh;
+        if (zi > 0 && (sh[zi] || sh[zi - 1])) {   // drawers that show: a fixed shelf between them and the next space
+          add('Shelf, fixed (' + sn + ')', 'shelf', '', sx, y, 0, R(openW), t, R(panelD), ['x', 'z'], 'screwed through the sides, front edge flush: closes the drawers off and ties the sides together');
+          fixed[zi] = y; y += t; nFix++;       // fixed[i] = the shelf on top of space i
+        }
       }
-      var sumZ = zs.reduce(function (a, z) { return a + (z.h || 0); }, 0);
+      // where a front ends at the shelf on top of space i: both sides have fronts = they share its edge, one side = covers it
+      var D0 = sec.door || {}, doorOn = !!D0.on && D0.type !== 'sliding';
+      function covers(i) { return sh[i] === 'over' || (!sh[i] && doorOn); }
+      function topOf(i) { return i === 0 ? h - s.topGap : covers(i - 1) ? fixed[i] + (t - s.doorGap) / 2 : fixed[i] + t - s.topGap; }
+      function botOf(i) {
+        if (i === zs.length - 1) return D0.on && D0.bottom !== 'panel' ? s.botGap : tkH + s.botGap;
+        return covers(i + 1) ? fixed[i + 1] + (t + s.doorGap) / 2 : fixed[i + 1] + s.botGap;
+      }
+      var sumZ = zs.reduce(function (a, z) { return a + (z.h || 0); }, 0) + nFix * t;
       if (sumZ > innerH + 1) warn.push(sn + ': zones add up to ' + sumZ + 'mm but the inside is ' + R(innerH) + 'mm tall');
 
       zs.forEach(function (z, zi) {
@@ -130,10 +151,29 @@
         } else if (z.type === 'hanging') {
           boxes.push({ name: 'Hanging rail', tag: 'hw', kind: 'hw', x: sx + 15, y: rg.y + rg.h - 70, z: d / 2 - 12, w: openW - 30, h: 25, d: 25, cut: null, hardware: true });
         } else if (z.type === 'drawers' && z.drawers > 0) {
-          var nd = z.drawers;
-          if (sec.door && sec.door.on) {
+          var nd = z.drawers, zH = z.h || rg.h;   // the top space has no height of its own: it takes the rest
+          if (sh[zi]) {
+            // drawers that show: boxes on the section's own sides, 6 clear under and over each one
+            var over = sh[zi] === 'over', g = s.chest.fgap, inD = over ? panelD : panelD - t;
+            var run = RUNNERS.filter(function (L) { return L <= inD - 10; })[0], bwS = R(openW - s.runGap);
+            var fw = over ? floor(span(si)) : floor(openW - 2 * g), hi = over ? topOf(zi) : 0, lo = over ? botOf(zi) : 0;
+            var step = over ? rg.h / nd : (rg.h - g) / nd, bhS = R(over ? step - 30 : step - g - 6 - t);
+            if (!run) { warn.push(sn + ': too shallow for drawer runners (the shortest are 250 mm).'); run = R(Math.max(100, inD - 10)); }
+            if (openW < 250) warn.push(sn + ': only ' + R(openW) + ' mm wide inside, too narrow for drawers.');
+            if (bhS < 50) { warn.push(sn + ': the drawers come out too shallow. Use fewer drawers or give them more height.'); bhS = Math.max(10, bhS); }
+            for (var c = 0; c < nd; c++) {
+              if (over) {   // the lowest front runs down to the doors' line, the top one up to the shelf
+                var f0 = c === 0 ? lo : rg.y + c * step + s.doorGap / 2, f1 = c === nd - 1 ? hi : rg.y + (c + 1) * step - s.doorGap / 2;
+                add('Drawer Front (' + sn + ')', 'drawer', 'front', sx - lov, f0, -s.doorThick, fw, floor(f1 - f0), s.doorThick, ['x', 'y'], 'in line with the doors, screwed on from inside the box');
+                box(sx + (openW - bwS) / 2, rg.y + c * step + 6, 0, bwS, bhS, run);
+              } else {
+                add('Drawer Front (' + sn + ')', 'drawer', 'front', sx + g, rg.y + g + c * step, 0, fw, floor(step - g), t, ['x', 'y'], 'set inside the opening, ' + g + 'mm clear all round');
+                box(sx + (openW - bwS) / 2, rg.y + g + c * step + 3, t, bwS, bhS, run);
+              }
+            }
+          } else if (sec.door && sec.door.on) {
             // drawers behind a door: their own chest, set back from the front
-            var C = s.chest, chH = R(z.h), chW = R(openW - 2 * C.gap), chD = R(panelD - C.set);
+            var C = s.chest, chH = R(zH), chW = R(openW - 2 * C.gap), chD = R(panelD - C.set);
             var cx = sx + C.gap, cz = C.set, inW = chW - 2 * t, fsW = R(C.gap + C.over);
             var cfW = floor(openW - 2 * fsW - 2 * C.fgap), slot = chH / nd, cfH = R(R(chH / nd) - s.doorGap);
             var runner = RUNNERS.filter(function (L) { return L <= chD - 10; })[0] || R(chD - 10);
@@ -152,7 +192,7 @@
             }
           } else {
             // outside drawers: overlay fronts the same width as a door here
-            var oh = z.h / nd, bw2 = R(openW - s.runGap), bh2 = R(R(oh) - 24), bd2 = R(d - s.boxSetback);
+            var oh = zH / nd, bw2 = R(openW - s.runGap), bh2 = R(R(oh) - 24), bd2 = R(d - s.boxSetback);
             var dfW = floor(span(si)), dfH = R(R(oh) - s.doorGap);
             for (var b = 0; b < nd; b++) {
               add('Drawer False Front (' + sn + ')', 'drawer', 'front', sx - lov, rg.y + b * oh + s.doorGap / 2, -s.doorThick, dfW, dfH, s.doorThick, ['x', 'y'], 'full overlay, same width as a single door here');
@@ -174,10 +214,16 @@
       if (dr.on) {
         var nDoor = dr.count || 1;
         if (dr.type !== 'sliding') {
-          var dH = dr.bottom === 'panel' ? R(carcH - s.topGap - s.botGap) : R(h - s.topGap - s.botGap);
-          var dY = dr.bottom === 'panel' ? tkH + s.botGap : s.botGap;
           var dW = floor((span(si) - (nDoor > 1 ? s.doorGap * (nDoor - 1) : 0)) / nDoor);
-          for (var q = 0; q < nDoor; q++) add('Door (' + sn + ')', 'door', 'door', sx - lov + q * (dW + s.doorGap), dY, -s.doorThick, dW, dH, s.doorThick, ['x', 'y']);
+          // one set of doors over each stretch of spaces without drawers that show (usually the whole height)
+          for (var e = zs.length - 1; e >= 0; e--) {
+            if (sh[e]) continue;
+            var dY = botOf(e); while (e > 0 && !sh[e - 1]) e--;
+            var dH = nFix ? floor(topOf(e) - dY) : R(topOf(e) - dY);
+            if (dH < 100) warn.push(sn + ': only ' + dH + ' mm is left for the door next to the drawers. Make the drawers lower or leave the door out.');
+            if (dH > 0) for (var q = 0; q < nDoor; q++) add('Door (' + sn + ')', 'door', 'door', sx - lov + q * (dW + s.doorGap), dY, -s.doorThick, dW, dH, s.doorThick, ['x', 'y'], nFix ? 'stops at the drawers' : '');
+          }
+          if (zs.every(function (z, i) { return sh[i]; })) warn.push(sn + ': the drawers fill the whole section, so no door is made for it.');
         } else {
           var lH = dr.bottom === 'panel' ? R(carcH - 20) : R(h - 20), lW = R(openW * 0.55), lY = dr.bottom === 'panel' ? tkH + 10 : 10;
           for (var p = 0; p < Math.max(2, nDoor); p++) add('Sliding Door Leaf (' + sn + ')', 'door', 'door', p % 2 ? sx + openW - lW : sx, lY, -s.doorThick * (1 + p % 2), lW, lH, s.doorThick, ['x', 'y']);
@@ -967,7 +1013,7 @@
     if (p.finish) return p.finish;
     var n = String(p.name).toLowerCase();
     if (n.indexOf('back panel') !== -1) return 'back';
-    if (p.tag === 'door' || p.tag === 'panel' || n.indexOf('drawer front') !== -1) return 'gloss';
+    if (p.tag === 'door' || p.tag === 'panel' || /drawer (false )?front/.test(n)) return 'gloss';
     return 'matte';
   }
 

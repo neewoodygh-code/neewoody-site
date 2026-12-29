@@ -361,6 +361,16 @@ Owner: "remove wardrobe cutlist altogether and focus on smart generator... abili
 
 **Tests.** `scripts/test-walkin.mjs` (941 checks: every layout, front, corner, dresser and island option, no clashes), `scripts/test-walkin-page.mjs` (the page in a browser, about 20 s), `scripts/test-smart-engine.mjs` (still matches the archived cutlist part for part).
 
+**Drawers hidden or showing (2026-12-29).** Owner: "we need an option to inset or expose drawers... when the drawers are flush with the rest of the space, the separate box is not needed". Each drawers space has `front`:
+
+- `behind`: the separate chest, unchanged. Standard under a door, and the only choice behind sliding doors.
+- `over`: no chest; boxes on the section's own sides, fronts the width and line of the doors. The lowest front runs down to the door line (to the floor, or above the toe kick when "Door stops above the toe kick" is ticked), so it is deeper than the others.
+- `in`: the same with fronts between the sides, face flush, 3 mm clear all round (the chest front gap setting).
+- Both showing kinds: a full-depth "Shelf, fixed" at every edge of the drawers that meets another space (18 mm taken from the top space), doors only over the other spaces, sharing the shelf edge with `over` fronts and covering it next to `in` fronts. Box = opening less the runner gap, 6 clear under and over, runner = longest stocked length with 10 to spare.
+- No `front` (designs from before): chest under a door, overlay fronts with no shelf when open, exactly as before. New drawers get one from `SmartWalkin.fronted`.
+- Also fixed: drawers as the top or only space came out with no height; showing drawers in a two-board wardrobe went to the carcass board, now the door board.
+- Test: `node scripts/test-drawers.mjs` (a second); page part: `ONLY=drawers node scripts/test-walkin-page.mjs`.
+
 ## 11. Kitchen wall cabinets with their own layout (built 2026-12-23)
 
 **Changed 2026-12-28** (owner: "clicking carry on above window didnt fill the space above the window"): 720 high cabinets on a 1500 bottom stop at 2220, so nothing fitted over an ordinary 2100 window. Choosing Carry on above now raises the height of all the wall cabinets enough for a 300 mm cabinet there (first guess, owner to confirm; never under 200; at most 50 under a measured ceiling, `setup.ceil`), says so under the window, and Stop each side puts the old height back (`setup.whAuto`). Hand-changed runs are still never moved: the window says to press Rebuild. Same day, a worse fault fixed: the Setup boxes were not redrawn when another kitchen replaced the one on screen (measured room, My files, uploaded file, new kitchen), so the first change read the old window and pipe sizes into the new design. `drawSetup.of` now tells one setup from another.

@@ -68,15 +68,17 @@
   }
   function secOf(s, noDoor) {
     return { door: noDoor ? { on: false, count: 1, type: 'hinged', bottom: 'full' } : doorOf(s), zones: s.zones.map(function (z) {
-      return { type: z.type, h: num(z.h, 0), shelves: z.type === 'shelves' ? num(z.n, 0) : 0, drawers: z.type === 'drawers' ? num(z.n, 0) : 0 }; }) };
+      return { type: z.type, h: num(z.h, 0), shelves: z.type === 'shelves' ? num(z.n, 0) : 0, drawers: z.type === 'drawers' ? num(z.n, 0) : 0, front: z.front }; }) };
   }
+  // spaces somebody has just chosen: drawers behind the door if there is one, otherwise showing in line with the fronts
+  function fronted(zones, door) { zones.forEach(function (z) { if (z.type === 'drawers' && !z.front) z.front = door === 'none' ? 'over' : 'behind'; }); return zones; }
   // how far a run's fronts stand out from its carcasses
   function proud(run) {
     var p = 0;
     run.blocks.forEach(function (b) {
       (b.secs || []).forEach(function (s) {
         if (s.door === 'sl') p = Math.max(p, 36); else if (s.door !== 'none') p = Math.max(p, 18);
-        if (s.zones.some(function (z) { return z.type === 'drawers' && z.n > 0; })) p = Math.max(p, 18);
+        if (s.zones.some(function (z) { return z.type === 'drawers' && z.n > 0 && z.front !== 'in'; })) p = Math.max(p, 18);
       });
     });
     return p;
@@ -395,7 +397,7 @@
     var DT = open ? 0 : slide ? 36 : 18, ih = H - s.sub.h - 2 * t, cyc = 0;
     var has = function (w) { return LY.walls.indexOf(w) >= 0; }, use = su.corner !== 'close', CF = STD.cornerFill;
     function sec(w) {
-      return { door: open ? 'none' : slide ? 'sl' : w > 620 ? 'h2' : 'h1', zones: PRESETS[CYCLE[cyc++ % CYCLE.length]][1](ih) };
+      var dk = open ? 'none' : slide ? 'sl' : w > 620 ? 'h2' : 'h1'; return { door: dk, zones: fronted(PRESETS[CYCLE[cyc++ % CYCLE.length]][1](ih), dk) };
     }
     function secs(w, units) {
       var per = Math.max(1, slide ? R(w / units / 900) : R(w / units / 550)), l = [], ow = w / units / per;
@@ -488,6 +490,6 @@
     };
   }
 
-  var api = { STD: STD, LAYOUTS: LAYOUTS, PRESETS: PRESETS, VIEW: VIEW, build: build, viewer: viewer, plan: plan, setupErrors: setupErrors, heightOf: heightOf, dresserBlock: dresserBlock, fromCutlist: fromCutlist, doorOf: doorOf, runLen: runLen };
+  var api = { fronted: fronted, STD: STD, LAYOUTS: LAYOUTS, PRESETS: PRESETS, VIEW: VIEW, build: build, viewer: viewer, plan: plan, setupErrors: setupErrors, heightOf: heightOf, dresserBlock: dresserBlock, fromCutlist: fromCutlist, doorOf: doorOf, runLen: runLen };
   root.SmartWalkin = api;
 })(typeof window !== 'undefined' ? window : this);

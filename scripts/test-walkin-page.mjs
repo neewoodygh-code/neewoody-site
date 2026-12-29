@@ -56,6 +56,28 @@ const cs = await p.evaluate(() => ({ q: parts.reduce((a, x) => a + (x.qty || 0),
 ok(cs.q === n1 && cs.codes.length === 3, `Cut Sheet gets ${cs.q} of ${n1} pieces on boards ${cs.codes.join(', ')}`);
 
 };
+// drawers behind the door, showing in line, showing inside the opening
+const drawers = async () => {
+const p = await page(); await p.evaluate(() => { window.__packNoPrint = 1; localStorage.setItem('nwd-cutlist-print', '1'); }); await p.check('#ack', { force: true });
+await p.click('[data-wlay=alone]'); await p.fill('#ws-back', '1272'); await p.fill('#ws-h', '2400'); await p.waitForTimeout(400); await p.click('[data-tab=design]');
+const sec = p.locator('#wRuns [data-si="0"]'); if (!await sec.count()) await p.click('#wRuns .ku-open');
+await sec.locator('[data-k=door]').selectOption('h1'); await sec.locator('[data-k=preset]').selectOption('hangdraw'); await p.waitForTimeout(400);
+const fr = sec.locator('[data-k=front]'), names = () => p.locator('#cl').textContent(), n0 = await pieces(p);
+ok(await fr.inputValue() === 'behind' && /Drawer Chest/.test(await names()), 'drawers under a door start behind it, in their own box');
+for (const [v, d] of [['over', 'line'], ['in', 'inside']]) {
+  await fr.selectOption(v); await p.waitForTimeout(700); const n = await pieces(p), t = await names(), w = await p.locator('#p-list .warns').first().textContent();
+  ok(n === n0 - 7 && /Shelf, fixed/.test(t) && !/Drawer Chest \(Sec 1/.test(t) && !/run into each other|Check these/.test(w), `${v}: ${n0} -> ${n} pieces, no box, a fixed shelf`);
+  await p.evaluate(() => document.getElementById('doPack').click()); await p.waitForFunction(() => document.body.classList.contains('pk'), null, { timeout: 60000 });
+  const k = await p.evaluate(() => { document.body.classList.remove('pk'); return { ...window.__pack, t: document.getElementById('pack').textContent }; });
+  ok(k.total === n && k.sorted === n && k.inSteps === n && /fixed shelves/.test(k.t) && /wardrobe sides/.test(k.t) && /Build the drawer chest/.test(k.t), `${v}: assembly pack adds up and says how`);
+  await p.waitForTimeout(500); await shot(p, 'drawers-' + d);
+}
+await p.reload(); await p.waitForTimeout(700); if (!await sec.count()) { await p.click('[data-tab=design]'); await p.click('#wRuns .ku-open'); }
+ok(await fr.inputValue() === 'in', 'the choice is kept after a reload');
+await sec.locator('[data-k=door]').selectOption('sl'); await p.waitForTimeout(500); ok(!await fr.count() && /Drawer Chest \(Sec 1/.test(await names()), 'sliding doors: behind only');
+await sec.locator('[data-k=door]').selectOption('none'); await p.waitForTimeout(500); ok(await fr.locator('option').count() === 2 && !/Drawer Chest \(Sec 1/.test(await names()), 'no door: the two showing choices');
+await p.setViewportSize({ width: 375, height: 800 }); await p.waitForTimeout(300); ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'phone: no sideways scroll'); await shot(p, 'drawers-phone');
+};
 // print lock for visitors
 const lock = async () => {
 const lk = await page(); await lk.click('[data-wlay=builtin]'); await lk.fill('#ws-back', '2400'); await lk.waitForTimeout(400); await lk.check('#ack', { force: true });
@@ -93,7 +115,7 @@ for (const t of ['wsetup', 'design', '3d', 'list', 'settings']) { await ph.click
 // other modes still work
 for (const [m, w] of [['#prampram', 479], ['#prampram-laundry', 38], ['#furniture', 0]]) { const q = await page({ q: m }); await q.waitForTimeout(600); const n = await pieces(q); ok(w ? n === w : n > 0, `${m}: ${n} pieces`); }
 };
-await Promise.all([layouts([['builtin', 'built-in'], ['alone', 'standalone'], ['U', 'U']]), layouts([['Lleft', 'L left'], ['Lright', 'L right'], ['Lisl', 'L with island'], ['sides', 'two sides']]), edits(), (async () => { await lock(); await olds(); await cutlists(); })(), rest()]);
+if (process.env.ONLY === 'drawers') await drawers(); else await Promise.all([layouts([['builtin', 'built-in'], ['alone', 'standalone'], ['U', 'U']]), layouts([['Lleft', 'L left'], ['Lright', 'L right'], ['Lisl', 'L with island'], ['sides', 'two sides']]), edits(), (async () => { await lock(); await olds(); await cutlists(); })(), rest(), drawers()]);
 ok(!errors.length, 'no script errors ' + [...new Set(errors)].join(' | '));
 await b.close(); server.close();
 console.log(bad ? `\n${bad} failed` : '\nAll page checks passed'); process.exit(bad ? 1 : 0);
