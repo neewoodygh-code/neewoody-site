@@ -339,6 +339,8 @@ The owner spotted that the queen bed's platform tops (one 18 mm board, one middl
 
 **New in the engine:** box `divLayers` (2 = doubled dividers), `profile: 'L'` (settings `profH` 58, `profD` 26, `finger` 35), `hole: 'one'` (one long opening in the panel over it; warns if a joint misses a divider). Block kind `timber` {w, h, d, n, span, notchY, notchH, notchD}: in the 3D and the clash check, never in the cut list. `build()` returns `loose` (timber and profiles), shown under the cut list, in the assembly pack and sent unpriced to Job Pricing. Panel `openGap`. A mattress on a box whose bays are over 700 warns that the top will bend. Fixed: `cutOut` lost the first strip of a part that starts at 0.
 
+**Cut-out parts show as one piece (2026-12-29).** The owner asked for the bunk's top railing and side to be one panel with spaces cut in it. The front guard already was (one 2074 x 470 panel, three slots), but the 3D drew it in slices and called the strip over the slots "hardware, not on the cut list". Slices of one part now carry the same `whole` (cutOut, stair sides, curved skins); `joined()` and `shell()` in `js/cutlist-3d.js` make them one solid with no seam lines, and `about()` words what a tap says. Sizes and cut lists unchanged. The page test checks that every 3D piece is a cut-list piece, timber, a profile or contents.
+
 ## 10. Wardrobes and walk-ins (built 2026-12-23)
 
 Owner: "remove wardrobe cutlist altogether and focus on smart generator... ability to build more than a single standing wardrobe. Like with kitchens, ability to select orientation at the start. Built in, standalone, L, U, L with Island (Showcase Island) as well as ability to add dresser integrations."

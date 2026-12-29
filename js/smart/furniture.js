@@ -253,7 +253,7 @@
         [0, L - t].forEach(function (sx) {
           for (var i = m0; i < m1; i++) {
             add('Stair Side', 'carcass', sx, 0, i * go, t, rise * (i + 1) - t, go, ['z', 'y'], NONE, 'mark and saw out the steps: ' + R(rise * 10) / 10 + ' up, ' + R(go) + ' in; band the cut edges by hand');
-            out[out.length - 1].cut = i === m0 ? [R(ml), R(tops)] : null;
+            out[out.length - 1].cut = i === m0 ? [R(ml), R(tops)] : null; out[out.length - 1].whole = ['s', nm, m, sx].join('|');
           }
         });
         for (var i = m0; i < m1; i++) {
@@ -292,7 +292,7 @@
           if (c - a < .5) continue;
           add(name, tag, side ? L - xb : xa, y, a, xb - xa, hh, c - a, ['x', 'y'], NONE, note2); out[out.length - 1].arc = true;
         }
-        for (var o = first; o < out.length; o++) out[o].cut = o === first ? cut : null;
+        for (var o = first; o < out.length; o++) { out[o].cut = o === first ? cut : null; out[o].whole = ['b', nm, first].join('|'); }
       };
       var skin = function (r) { return mid + 2 * q * r; }, long = function (v) { return R((v + 30) / 10) * 10; };
       bend('Outer Skin', 'panel', 0, H, D, D - t, 0, t, [long(skin(D)), R(H)], 'finished ' + R(skin(D)) + ' round the outside, cut long and trimmed on the job; kerf the inside of each corner 10 mm apart, leaving 2 mm; test-bend an offcut first', true);
@@ -307,6 +307,7 @@
   // CUT-OUTS (plan 9c step 2): a panel with cutFrom = a box's name gets that box's bay openings, routed through after
   // fixing with a flush-trim bit following the box. The machine shop still cuts the whole rectangle (one cut-list row);
   // in 3D the panel is drawn in pieces round the openings so the inset fronts sit in them without a clash.
+  // whole: the slices of one part share it, so the 3D view and the exports show them as the one piece they are
   var SZ = { x: 'w', y: 'h', z: 'd' };
   function cutOut(part, holes, nA) {
     var uA = nA === 'x' ? 'z' : 'x', P = { u0: part[uA], u1: part[uA] + part[SZ[uA]], v0: part.y, v1: part.y + part.h }, O = [];
@@ -331,6 +332,8 @@
         }
       }
     }
+    var wid = part.whole || ['c', part.name, part.x, part.y, part.z].join('|');
+    out.forEach(function (q) { q.whole = wid; });
     out[0].cut = part.cut;   // the one piece that carries the whole rectangle into the cut list
     return { pieces: out, n: O.length, size: O.map(function (r) { return R(r.u1 - r.u0) + ' × ' + R(r.v1 - r.v0); }) };
   }

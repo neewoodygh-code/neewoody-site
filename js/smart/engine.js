@@ -228,7 +228,8 @@
     cutList(boxes).forEach(function (r) { rows[r.name + '|' + r.a + 'x' + r.b] = r; });
     return boxes.map(function (b) {
       var r = b.cut ? rows[b.name + '|' + b.cut[0] + 'x' + b.cut[1]] : null;
-      return { x: b.x, y: b.y, z: b.z, w: b.w, h: b.h, d: b.d, tag: b.tag, kind: b.kind, name: b.name, p: r ? { name: r.name, w: r.a, d: r.b, qty: r.qty } : null };
+      return { x: b.x, y: b.y, z: b.z, w: b.w, h: b.h, d: b.d, tag: b.tag, kind: b.kind, name: b.name, p: r ? { name: r.name, w: r.a, d: r.b, qty: r.qty } : null,
+        whole: b.whole, loose: b.loose };   // whole: slices of one part; loose: timber or a profile, listed on its own
     });
   }
 

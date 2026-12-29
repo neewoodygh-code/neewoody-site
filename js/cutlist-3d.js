@@ -166,6 +166,74 @@
   var COL = { carcass: 0xe9dfcf, frame: 0x8a7a66, shelf: 0xd8ccb8, drawer: 0xcbb89c, front: 0x6b4a33, door: 0x6b4a33, panel: 0xddd2bf, hw: 0x9a9a9a, timber: 0xa8713f, profile: 0x26262a, contents: 0x9fb3c4 };
   // contents (a mattress, a TV) are drawn see-through: they show what must fit and are never cut
   function solid(b) { return b.kind === 'contents' ? .25 : 1; }
+  // A part with openings, a notch or steps comes as slices that share `whole` (furniture.js): join them into the one piece
+  // they are, so nobody takes the strip over an opening for a separate rail (owner 2026-12-29, the bunk's front guard).
+  function joined(boxes) {
+    var by = {}, out = [];
+    boxes.forEach(function (b) {
+      if (!b.whole) { out.push(b); return; }
+      if (by[b.whole]) by[b.whole].push(b); else out.push(by[b.whole] = [b]);
+    });
+    return out.map(function (g) {
+      if (!Array.isArray(g)) return g;
+      var rep = g.filter(function (b) { return b.p; })[0] || g.filter(function (b) { return b.loose; })[0] || g[0], q = {}, k;
+      if (g.length < 2) return rep;
+      for (k in rep) q[k] = rep[k];
+      [['x', 'w'], ['y', 'h'], ['z', 'd']].forEach(function (a) {
+        q[a[0]] = Math.min.apply(null, g.map(function (b) { return b[a[0]]; }));
+        q[a[1]] = Math.max.apply(null, g.map(function (b) { return b[a[0]] + b[a[1]]; })) - q[a[0]];
+      });
+      q.slices = g; return q;
+    });
+  }
+  // The outside of a joined part, from its own corner, in x / depth / up: its faces and its real edges, no lines where slices meet.
+  var FACES = [ // normal, 4 corners (0/1 per axis)
+    [[-1, 0, 0], [[0,0,0],[0,0,1],[0,1,1],[0,1,0]]], [[1, 0, 0], [[1,0,0],[1,1,0],[1,1,1],[1,0,1]]],
+    [[0, -1, 0], [[0,0,0],[1,0,0],[1,0,1],[0,0,1]]], [[0, 1, 0], [[0,1,0],[0,1,1],[1,1,1],[1,1,0]]],
+    [[0, 0, -1], [[0,0,0],[0,1,0],[1,1,0],[1,0,0]]], [[0, 0, 1], [[0,0,1],[1,0,1],[1,1,1],[0,1,1]]]];
+  function shell(q) {
+    var o = [q.x, q.z, q.y], S = q.slices.map(function (b) { return [[b.x, b.x + b.w], [b.z, b.z + b.d], [b.y, b.y + b.h]].map(function (r, a) { return [+(r[0] - o[a]).toFixed(2), +(r[1] - o[a]).toFixed(2)]; }); });
+    var G = [0, 1, 2].map(function (a) { var l = []; S.forEach(function (s) { s[a].forEach(function (v) { if (l.indexOf(v) < 0) l.push(v); }); }); return l.sort(function (m, n) { return m - n; }); });
+    var memo = {};
+    function full(i, j, k) {
+      var c = [i, j, k], key = c.join(); if (key in memo) return memo[key];
+      if (c.some(function (v, a) { return v < 0 || v >= G[a].length - 1; })) return memo[key] = false;
+      var m = c.map(function (v, a) { return (G[a][v] + G[a][v + 1]) / 2; });
+      return memo[key] = S.some(function (s) { return s.every(function (r, a) { return m[a] > r[0] && m[a] < r[1]; }); });
+    }
+    var faces = [], edges = [], i, j, k;
+    for (i = 0; i < G[0].length; i++) for (j = 0; j < G[1].length; j++) for (k = 0; k < G[2].length; k++) {
+      if (full(i, j, k)) FACES.forEach(function (f) {
+        if (!full(i + f[0][0], j + f[0][1], k + f[0][2])) faces.push([f[0], f[1].map(function (c) { return [G[0][i + c[0]], G[1][j + c[1]], G[2][k + c[2]]]; })]);
+      });
+      [0, 1, 2].forEach(function (a) {   // the grid line from this corner along each axis: a real edge unless its 4 cells are flat, empty or solid
+        var c = [i, j, k], u = (a + 1) % 3, v = (a + 2) % 3; if (c[a] >= G[a].length - 1) return;
+        var at = function (du, dv) { var e = c.slice(); e[u] -= du; e[v] -= dv; return full(e[0], e[1], e[2]) ? 1 : 0; };
+        var A = at(0, 0), B = at(1, 0), C = at(1, 1), D = at(0, 1), n = A + B + C + D;
+        if (n === 0 || n === 4 || (n === 2 && A !== C)) return;
+        var p = [G[0][i], G[1][j], G[2][k]], r = p.slice(); r[a] = G[a][c[a] + 1]; edges.push([p, r]);
+      });
+    }
+    return { faces: faces, edges: edges };
+  }
+  function shellGeo(q) {   // for three.js: from the middle of the part, up = y, depth = -z
+    var s = shell(q), pos = [], nor = [], idx = [], ln = [], g = new THREE.BufferGeometry(), e = new THREE.BufferGeometry();
+    var pt = function (c) { return [c[0] - q.w / 2, c[2] - q.h / 2, q.d / 2 - c[1]]; }, f3 = function (l) { return new THREE.Float32BufferAttribute(l, 3); };
+    s.faces.forEach(function (f, n) {
+      f[1].forEach(function (c) { pos.push.apply(pos, pt(c)); nor.push(f[0][0], f[0][2], -f[0][1]); });
+      [0, 1, 2, 0, 2, 3].forEach(function (v) { idx.push(n * 4 + v); });
+    });
+    s.edges.forEach(function (l) { ln.push.apply(ln, pt(l[0]).concat(pt(l[1]))); });
+    g.setAttribute('position', f3(pos)); g.setAttribute('normal', f3(nor)); g.setIndex(idx); e.setAttribute('position', f3(ln));
+    return { solid: g, lines: e };
+  }
+  // What a tapped part says: size and count, or why it is not on the cut list
+  function about(b, client) {
+    if (b.p) return b.p.name + ': ' + b.p.w + ' × ' + b.p.d + ' mm' + (client ? '' : ' (' + b.p.qty + ' on the cut list' + (b.slices ? ', cut from one piece' : '') + ')');
+    if (b.loose) return b.name + ': ' + b.loose.size + ', ' + b.loose.len + ' mm long' + (client ? '' : ' (listed on its own under the cut list, not for the machine shop)');
+    if (b.kind === 'contents') return b.name + (client ? '' : ' (what must fit, never cut)');
+    return (b.name || 'Hanging rail') + (client ? '' : b.tag === 'hw' || !b.name ? ' (hardware, not on the cut list)' : ' (made or bought separately, not on the cut list)');
+  }
   function scene(boxes, opt) {
     var sc = new THREE.Scene();
     sc.background = new THREE.Color(0xefe9df);
@@ -173,15 +241,15 @@
     var dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(-1, 2, 1.5); sc.add(dl);
     var group = new THREE.Group(); sc.add(group);
     var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-    boxes.forEach(function (b) {
+    joined(boxes).forEach(function (b) {
       var col = COL[b.kind] || COL[b.tag] || 0xdddddd;
       var mat = new THREE.MeshStandardMaterial({ color: col, roughness: .85, metalness: b.tag === 'hw' ? .6 : 0, transparent: true, opacity: solid(b), depthWrite: b.kind !== 'contents' });
-      var m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), mat);
+      var sg = b.slices ? shellGeo(b) : null, m = new THREE.Mesh(sg ? sg.solid : new THREE.BoxGeometry(b.w, b.h, b.d), mat);
       // model z grows toward the back; three.js looks down -z, so flip it
       m.position.set(b.x + b.w / 2, b.y + b.h / 2, -(b.z + b.d / 2));
       m.userData.box = b; m.userData.home = m.position.clone();
       if (b.kind === 'contents') m.renderOrder = 2;   // drawn last, so what is under it still shows
-      var e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x3a3026, transparent: true, opacity: .55 }));
+      var e = new THREE.LineSegments(sg ? sg.lines : new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x3a3026, transparent: true, opacity: .55 }));
       m.add(e);
       group.add(m);
       lo = [Math.min(lo[0], b.x), Math.min(lo[1], b.y), Math.min(lo[2], -(b.z + b.d))];
@@ -269,7 +337,7 @@
           var info = host.querySelector('.c3d-info');
           if (!hits.length) { info.textContent = 'Tap a part to see its size.'; return; }
           var m = hits[0].object, b = m.userData.box; m.material.emissive.setHex(0x553311);
-          info.textContent = b.p ? b.p.name + ': ' + b.p.w + ' × ' + b.p.d + ' mm' + (opt.client ? '' : ' (' + b.p.qty + ' on the cut list)') : (b.name || 'Hanging rail') + (opt.client ? '' : ' (hardware, not on the cut list)');
+          info.textContent = about(b, opt.client);
         });
         new ResizeObserver(function () { size(); }).observe(stage);
         (function loop() { requestAnimationFrame(loop); if (V.s) { V.ctl.update(); V.renderer.render(V.s.scene, V.cam); } })();
@@ -337,22 +405,24 @@
   function esc(v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function slim(boxes) {  // what the offline file needs: placement + the part's name and size, no notes
     return boxes.map(function (b) {
-      return { x: b.x, y: b.y, z: b.z, w: b.w, h: b.h, d: b.d, tag: b.tag, kind: b.kind, name: b.name, out: b.out,
+      return { x: b.x, y: b.y, z: b.z, w: b.w, h: b.h, d: b.d, tag: b.tag, kind: b.kind, name: b.name, out: b.out, whole: b.whole, loose: b.loose,
         p: b.p ? { name: b.p.name, w: b.p.w, d: b.p.d, qty: b.p.qty } : null };
     });
   }
-  var GROUPS = { carcass: 'Carcass', frame: 'Subframe', shelf: 'Shelves', drawer: 'Drawers', door: 'Doors', panel: 'End panels', hw: 'Hardware' };
+  var GROUPS = { carcass: 'Carcass', frame: 'Subframe', shelf: 'Shelves', drawer: 'Drawers', door: 'Doors', panel: 'End panels', hw: 'Hardware', deck: 'Tops and decks', timber: 'Hardwood', profile: 'Profiles', contents: 'Contents' };
 
   // COLLADA 1.4 for SketchUp: mm, Z up (SketchUp's blue axis), x right, y to the back.
   // Each different part becomes one component; parts sit in groups by type, so doors hide in one click.
   function toDAE(boxes, title) {
     var geos = {}, defs = {}, mats = {}, groups = {}, gi = 0, di = 0;
-    boxes.forEach(function (b) {
+    joined(boxes).forEach(function (b) {
       var W = +b.w.toFixed(2), D = +b.d.toFixed(2), H = +b.h.toFixed(2);  // SketchUp X, Y, Z
-      var gk = W + 'x' + D + 'x' + H; if (!geos[gk]) geos[gk] = { id: 'g' + (gi++), W: W, D: D, H: H };
+      var fs = b.slices ? shell(b).faces : null;
+      var gk = W + 'x' + D + 'x' + H + (fs ? '|' + JSON.stringify(fs) : '');
+      if (!geos[gk]) geos[gk] = { id: 'g' + (gi++), faces: fs || FACES.map(function (f) { return [f[0], f[1].map(function (c) { return [c[0] * W, c[1] * D, c[2] * H]; })]; }) };
       var kind = b.kind === 'front' ? 'drawer' : b.kind;
       mats[kind] = true;
-      var nm = b.p ? b.p.name : 'Hanging rail';
+      var nm = b.p ? b.p.name : b.name || 'Hanging rail';
       var dk = nm + '|' + gk + '|' + kind; if (!defs[dk]) defs[dk] = { id: 'n' + (di++), name: nm, geo: geos[gk].id, mat: kind };
       (groups[b.tag] = groups[b.tag] || []).push({ def: defs[dk], x: b.x, y: b.z, z: b.y });
     });
@@ -367,22 +437,19 @@
     out.push('</library_effects><library_materials>');
     Object.keys(mats).forEach(function (k) { out.push('<material id="m-' + k + '" name="' + k + '"><instance_effect url="#e-' + k + '"/></material>'); });
     out.push('</library_materials><library_geometries>');
-    var F = [ // faces: normal, 4 corners (0/1 per axis)
-      [[-1, 0, 0], [[0,0,0],[0,0,1],[0,1,1],[0,1,0]]], [[1, 0, 0], [[1,0,0],[1,1,0],[1,1,1],[1,0,1]]],
-      [[0, -1, 0], [[0,0,0],[1,0,0],[1,0,1],[0,0,1]]], [[0, 1, 0], [[0,1,0],[0,1,1],[1,1,1],[1,1,0]]],
-      [[0, 0, -1], [[0,0,0],[0,1,0],[1,1,0],[1,0,0]]], [[0, 0, 1], [[0,0,1],[1,0,1],[1,1,1],[0,1,1]]]];
     Object.keys(geos).forEach(function (k) {
       var G = geos[k], pos = [], nor = [], p = [];
-      F.forEach(function (f, fi) {
+      var nf = G.faces.length;
+      G.faces.forEach(function (f, fi) {
         nor.push(f[0].join(' '));
-        f[1].forEach(function (c) { pos.push((c[0] * G.W) + ' ' + (c[1] * G.D) + ' ' + (c[2] * G.H)); });
+        f[1].forEach(function (c) { pos.push(c.join(' ')); });
         var o = fi * 4; [o, o + 1, o + 2, o, o + 2, o + 3].forEach(function (v) { p.push(v + ' ' + fi); });
       });
       out.push('<geometry id="' + G.id + '"><mesh>' +
-        '<source id="' + G.id + '-p"><float_array id="' + G.id + '-pa" count="72">' + pos.join(' ') + '</float_array><technique_common><accessor source="#' + G.id + '-pa" count="24" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>' +
-        '<source id="' + G.id + '-n"><float_array id="' + G.id + '-na" count="18">' + nor.join(' ') + '</float_array><technique_common><accessor source="#' + G.id + '-na" count="6" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>' +
+        '<source id="' + G.id + '-p"><float_array id="' + G.id + '-pa" count="' + nf * 12 + '">' + pos.join(' ') + '</float_array><technique_common><accessor source="#' + G.id + '-pa" count="' + nf * 4 + '" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>' +
+        '<source id="' + G.id + '-n"><float_array id="' + G.id + '-na" count="' + nf * 3 + '">' + nor.join(' ') + '</float_array><technique_common><accessor source="#' + G.id + '-na" count="' + nf + '" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>' +
         '<vertices id="' + G.id + '-v"><input semantic="POSITION" source="#' + G.id + '-p"/></vertices>' +
-        '<triangles material="mat" count="12"><input semantic="VERTEX" source="#' + G.id + '-v" offset="0"/><input semantic="NORMAL" source="#' + G.id + '-n" offset="1"/><p>' + p.join(' ') + '</p></triangles>' +
+        '<triangles material="mat" count="' + nf * 2 + '"><input semantic="VERTEX" source="#' + G.id + '-v" offset="0"/><input semantic="NORMAL" source="#' + G.id + '-n" offset="1"/><p>' + p.join(' ') + '</p></triangles>' +
         '</mesh></geometry>');
     });
     out.push('</library_geometries><library_nodes>');
@@ -430,7 +497,7 @@
   window.Cutlist3D = {
     show: show, mount: mount, snapshot: snapshot, pictures: pictures, load: load,
     model: function (S, r) { return buildModel(S, r).boxes; },
-    toDAE: toDAE, offlineHTML: offlineHTML, download: download,
+    toDAE: toDAE, offlineHTML: offlineHTML, download: download, joined: joined, shell: shell, about: about,
     check: function (S, r) { var m = buildModel(S, r); return { warnings: m.warnings, clashes: clashes(m.boxes), boxes: m.boxes.length }; }
   };
 })();

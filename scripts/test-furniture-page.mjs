@@ -28,6 +28,16 @@ await Promise.all([
     await axe(p, k + ' desktop');
     if (out) await writeFile(`${out}/${file}.nwd.json`, JSON.stringify({ app: 'neewoody-files', v: 1, tool: 'smart', name: file, data: { mode: 'furniture', design: JSON.parse(await p.evaluate(() => localStorage.getItem('nwd-smart-furniture'))) } }));   // the format of Download file (members only)
     await p.click('[data-tab="3d"]'); await p.waitForTimeout(1500); if (pics) await p.locator('#v3d').screenshot({ path: `${pics}/${k}-3d.png` });
+    // a part with openings, a notch or steps shows as the one piece it is cut from (owner 2026-12-29)
+    const j = await p.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('nwd-smart-furniture')), r = SmartFurniture.build({ type: 'furniture', shop: {}, blocks: d.blocks }), vb = SmartEngine.forViewer(r.boxes), g = Cutlist3D.joined(vb), vol = b => b.w * b.h * b.d;
+      const dot = (n, c) => n[0] * c[0] + n[1] * c[1] + n[2] * c[2], X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], area = q => { const u = q[1].map((v, i) => v - q[0][i]), w = q[3].map((v, i) => v - q[0][i]); return X(u, w); };
+      const off = g.filter(b => b.slices && Math.abs(Cutlist3D.shell(b).faces.reduce((s, f) => s + dot(area(f[1]), f[1][0]) / 3, 0) / b.slices.reduce((s, x) => s + vol(x), 0) - 1) > .001).map(b => b.name);
+      const dae = new DOMParser().parseFromString(Cutlist3D.toDAE(vb, 't'), 'text/xml');
+      return { cut: g.filter(b => b.p).length, stray: g.filter(b => !b.p && !b.loose && b.kind !== 'contents').map(b => b.name), off, joined: g.filter(b => b.slices).length, dae: !dae.querySelector('parsererror') && !/Hanging rail/.test(dae.documentElement.textContent + [...dae.querySelectorAll('node')].map(x => x.getAttribute('name'))), guard: g.filter(b => /\(Front guard\)/.test(b.name)).map(b => Cutlist3D.about(b)) };
+    });
+    ok(j.cut === n && !j.stray.length && !j.off.length && j.joined > 3 && j.dae, `${k}: the 3D shows ${j.cut} whole pieces, ${j.joined} of them with cut-outs, no loose strips ${j.stray} ${j.off}`);
+    if (k === 'bunk') ok(j.guard.length === 1 && /2074 × 470/.test(j.guard[0]) && !/hardware/.test(j.guard[0]), 'bunk front guard is one piece: ' + j.guard);
     await p.evaluate(() => document.getElementById('doPack').click()); await p.waitForFunction(() => document.body.classList.contains('pk'), null, { timeout: 60000 });
     const c = await p.evaluate(() => window.__pack); ok(c.total === n && c.inSteps === n && c.sorted === n && c.sortedToSteps === n, `${k}: pack adds up ${JSON.stringify(c)}`);
     const order = await p.evaluate(() => [...document.querySelectorAll('#pack h2')].map(h => h.firstChild.textContent)); ok(order.join() === (k === 'bed' ? 'Sorting sheet,Platforms,Middle,Bed sides and headboard,Footboard' : 'Sorting sheet,End walls,Platforms,Beams and rails,Upper deck and guards,Bed side and drawers,Bookshelf,Stairs'), k + ': steps in building order: ' + order);
