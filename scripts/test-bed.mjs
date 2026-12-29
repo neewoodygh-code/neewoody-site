@@ -116,7 +116,7 @@ if (!rl.warnings.some(w => /runs into Headboard/.test(w)) || !rl.warnings.some(w
 const bs = F.STARTERS.bunk(), bk = F.build({ type: 'furniture', shop: {}, blocks: bs.blocks }), bb = n => bs.blocks.find(b => b.name === n);
 const yes = (c, m) => { if (!c) { failed++; console.log('FAIL bunk: ' + m); } else console.log('bunk: ' + m); };
 yes(!bk.clashes.length && !bk.warnings.length, 'no clashes or warnings, ' + bk.parts.reduce((a, p) => a + p.qty, 0) + ' pieces ' + bk.clashes.slice(0, 3) + bk.warnings.slice(0, 3));
-yes(bk.contents.every(c => c.fits && c.play.every(v => v == null || v >= 20)), 'both mattresses fit with 25 play');
+yes(bk.contents.every(c => c.fits && c.play.every(v => v == null || v >= 25 && v <= 27)), 'both mattresses fit with 25 to 27 play');
 const all = bk.boxes.filter(q => q.kind !== 'contents'), ext = (a, d) => Math.max(...all.map(q => q[a] + q[d])) - Math.min(...all.map(q => q[a]));
 yes(ext('x', 'w') <= 3550 && 3000 - bb('Upper mattress').y - 152 >= 900, `fits the client's room: ${ext('x', 'w')} long of 3550, ${ext('z', 'd')} out at the stairs, ${3000 - bb('Upper mattress').y - 152} to sit up under a 3000 ceiling`);
 yes(bb('Upper mattress').d === 36 && bb('Lower mattress').d === 42, 'single on top, one and a half below');

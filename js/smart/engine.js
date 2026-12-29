@@ -132,7 +132,7 @@
       function covers(i) { return sh[i] === 'over' || (!sh[i] && doorOn); }
       function topOf(i) { return i === 0 ? h - s.topGap : covers(i - 1) ? fixed[i] + (t - s.doorGap) / 2 : fixed[i] + t - s.topGap; }
       function botOf(i) {
-        if (i === zs.length - 1) return D0.on && D0.bottom !== 'panel' ? s.botGap : tkH + s.botGap;
+        if (i === zs.length - 1) return !sh[i] && D0.on && D0.bottom !== 'panel' ? s.botGap : tkH + s.botGap;   // drawers never cover the toe kick (owner 2026-12-29)
         return covers(i + 1) ? fixed[i + 1] + (t + s.doorGap) / 2 : fixed[i + 1] + s.botGap;
       }
       var sumZ = zs.reduce(function (a, z) { return a + (z.h || 0); }, 0) + nFix * t;
@@ -162,7 +162,7 @@
             if (openW < 250) warn.push(sn + ': only ' + R(openW) + ' mm wide inside, too narrow for drawers.');
             if (bhS < 50) { warn.push(sn + ': the drawers come out too shallow. Use fewer drawers or give them more height.'); bhS = Math.max(10, bhS); }
             for (var c = 0; c < nd; c++) {
-              if (over) {   // the lowest front runs down to the doors' line, the top one up to the shelf
+              if (over) {   // the lowest front covers the bottom panel's edge and stops above the toe kick, the top one goes up to the shelf
                 var f0 = c === 0 ? lo : rg.y + c * step + s.doorGap / 2, f1 = c === nd - 1 ? hi : rg.y + (c + 1) * step - s.doorGap / 2;
                 add('Drawer Front (' + sn + ')', 'drawer', 'front', sx - lov, f0, -s.doorThick, fw, floor(f1 - f0), s.doorThick, ['x', 'y'], 'in line with the doors, screwed on from inside the box');
                 box(sx + (openW - bwS) / 2, rg.y + c * step + 6, 0, bwS, bhS, run);

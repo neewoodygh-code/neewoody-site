@@ -15,6 +15,7 @@ for (const [k, st] of Object.entries(stacks)) for (const f of ['over', 'in', 'be
   for (const o of [{}, { units: 2 }, { shop: { backType: 'nailon', sub: { mode: 'separate' } } }, { d: 400, w: 700 }]) {
     const l = [k, f, c, bottom, type, JSON.stringify(o)].join(' '), r = mk([{ zones: st(f), door: door(c, bottom, type) }, { zones: [H(0)], door: door(1) }], o);
     ok(!r.clashes.length, l + ': ' + r.clashes.slice(0, 3).join('; ')); ok(cut(r) === r.boxes.filter(b => b.cut).length, l + ': counts');
+    ok(by(r, /^Drawer (False )?Front/).every(b => b.y >= 100), l + ': a drawer front covers the toe kick');
     ok(r.parts.every(p => p.a > 0 && p.b > 0), l + ': sizes');
     const fr = r.boxes.filter(b => b.kind === 'door' || b.kind === 'front'); ok(fr.every(b => b.y >= 0 && b.y + b.h <= 2400 && b.x >= 0 && b.x + b.w <= (o.w || 1236)), l + ': front outside the wardrobe');
   }
@@ -25,7 +26,7 @@ for (const bottom of ['full', 'panel']) {
   const col = by(r, /^(Door|Drawer Front) \(Sec 1/).sort((a, b) => a.y - b.y), full = by(r, /^Door \(Sec 2/)[0];
   ok(col.length === 4 && !by(r, /Chest|Filler|Face Strip/).length, 'in line: 3 drawers and a door, no chest');
   ok(col.every(b => b.w === full.w && b.z === full.z && b.x === col[0].x), 'in line: same width and face as the door next to it');
-  ok(col[0].y === full.y && Math.abs(col[3].y + col[3].h - full.y - full.h) < 1, 'in line: starts and ends with the door next to it (' + bottom + ')');
+  ok(col[0].y === 102 && full.y === (bottom === 'full' ? 2 : 102) && Math.abs(col[3].y + col[3].h - full.y - full.h) < 1, 'in line: starts above the toe kick, ends with the door next to it (' + bottom + ')');
   for (let i = 1; i < 4; i++) { const g = col[i].y - col[i - 1].y - col[i - 1].h; ok(g >= 2 && g < 3, 'in line: gap ' + g); }
   const sh = by(r, /^Shelf, fixed/)[0], b0 = by(r, /Drawer Base/)[0], op = sh.w;
   ok(by(r, /^Shelf, fixed/).length === 1 && sh.y === 118 + 600 && b0.w === op - 27 && b0.d === 550, `in line: shelf on top of the drawers, box ${b0.w} in ${op}, runner ${b0.d}`);

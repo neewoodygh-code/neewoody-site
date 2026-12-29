@@ -731,9 +731,9 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
 document.getElementById('footer-year').textContent = new Date().getFullYear();
 </script>
 <script src="js/smart/size-units.js?v=20261223"></script>
-<script src="js/smart/engine.js?v=20261231"></script>
+<script src="js/smart/engine.js?v=20261231b"></script>
 <script src="js/smart/walkin.js?v=20261231"></script>
-<script src="js/smart/furniture.js?v=20261229f"></script>
+<script src="js/smart/furniture.js?v=20261229g"></script>
 <script src="js/smart/price.js?v=20261228"></script>
 <script src="js/pricing-handoff.js?v=20261224"></script>
 <script src="js/cutlist-3d.js?v=20261229"></script>
@@ -938,12 +938,13 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   // how a space's drawers are built: a design from before the choice has none (a box behind a door, overlay fronts without)
   function wFront(s, z) { return s.door === 'none' ? (z.front === 'behind' ? 'over' : z.front || '') : z.front || 'behind'; }
   function wSecHtml(b, ri, bi, si) {
-    var s = b.secs[si], id = ri + '-' + bi + '-' + si, corner = b.kind === 'corner', lab = b.secs.length > 1 ? 'Section ' + (si + 1) : 'Inside';
+    var s = b.secs[si], zl = s.zones[s.zones.length - 1], lowShow = zl.type === 'drawers' && s.door !== 'sl' && /^(over|in)$/.test(wFront(s, zl));   // the door ends at the drawers, not at the floor
+    var id = ri + '-' + bi + '-' + si, corner = b.kind === 'corner', lab = b.secs.length > 1 ? 'Section ' + (si + 1) : 'Inside';
     var o = function (list, cur) { return list.map(function (q) { return '<option value="' + q[0] + '"' + (String(cur) === String(q[0]) ? ' selected' : '') + '>' + q[1] + '</option>'; }).join(''); };
     var h = '<div class="sec" data-si="' + si + '"><div class="sec-head"><b>' + lab + '</b></div><div class="row2"><div class="f"><label for="wf-' + id + '">Front</label><select id="wf-' + id + '" data-k="door">' +
       o(corner ? [['none', 'Open'], ['h1', '1 door on the open part'], ['h2', '2 doors on the open part']] : [['none', 'Open, no door'], ['h1', '1 hinged door'], ['h2', '2 hinged doors'], ['h3', '3 hinged doors'], ['h4', '4 hinged doors'], ['sl', 'Sliding doors']], s.door) + '</select></div>' +
       '<div class="f"><label for="wp-' + id + '">Fill it with</label><select id="wp-' + id + '" data-k="preset"><option value="">Choose…</option>' + Object.keys(WK.PRESETS).filter(function (k) { return !corner || !/draw/.test(k); }).map(function (k) { return '<option value="' + k + '">' + WK.PRESETS[k][0] + '</option>'; }).join('') + '</select></div></div>' +
-      (s.door !== 'none' ? '<label class="tick"><input type="checkbox" data-k="low"' + (s.low ? ' checked' : '') + '> Door stops above the toe kick</label>' : '') +
+      (s.door !== 'none' && !lowShow ? '<label class="tick"><input type="checkbox" data-k="low"' + (s.low ? ' checked' : '') + '> Door stops above the toe kick</label>' : '') +
       '<div class="zh" style="margin-top:.7rem"><span>Space, top to bottom</span><span>Height (' + SU.unit() + ')</span><span>How many</span><span></span></div>';
     s.zones.forEach(function (z, zi) {
       var l = lab + ', space ' + (zi + 1);
@@ -2541,7 +2542,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function fContentsHtml(b, i) {
     var u = b.unit === 'mm' ? 'mm' : 'in';
     return fF(i, 'unit', 'Sizes in', u, [['in', 'Inches'], ['mm', SU.unit()]]) + fF(i, 'w', 'Across (' + u + ')', b.w) + fF(i, 'd', 'Front to back (' + u + ')', b.d) +
-      fF(i, 'h', 'Thickness (' + u + ')', b.h) + fF(i, 'radius', 'Its corners (radius, mm)', b.radius || 0) + fF(i, 'clear', 'Play wanted (mm, both sides)', b.clear == null ? 20 : b.clear) +
+      fF(i, 'h', 'Thickness (' + u + ')', b.h) + fF(i, 'radius', 'Its corners (radius, mm)', b.radius || 0) + fF(i, 'clear', 'Play wanted (mm, both sides)', b.clear == null ? 25 : b.clear) +
       fF(i, 'x', 'From the left', b.x) + fF(i, 'y', 'Sits at (from the floor)', b.y) + fF(i, 'z', 'From the front', b.z) +
       fF(i, 'open', 'Side left open', b.open || 'none', [['none', 'None, closed all round'], ['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']]) +
       fF(i, 'cornerR', 'Rounded inside corners round it (radius, 0 = square)', b.cornerR || 0, null, 'wide') +
