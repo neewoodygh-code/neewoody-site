@@ -153,3 +153,12 @@ Owner: "tried to move the bed and bunk bed invoices into the appropriate folder 
 - Files panel: Move on every save inside a project (groups of several cut lists are moved from the Cut Sheet).
 - `nwd-invoice-handoff` carries `home` (the quote's project); the Cut Sheet's Price this job now sends the project of lists filed later too (it only sent projects chosen before the first save).
 - Review the same day: 43 pages, 410 links, every button in the tools and member tabs. Fixed: 404 page scrolled sideways on phones, Job Pricing blocked zooming on phones, unlabelled fields in Invoices.
+
+## Project page: stage, client, cut lists, money (2026-12-31)
+Owner sent a picture of a project at Enquiry with a GHS 37,000 invoice, no client and "2 cut lists" in one line: "Build all four".
+- **Stage:** `ahead(p, s)` in `js/projects.js`. Invoice or accepted quote = Approved, sent quote = Quoted, installed with every invoice paid = Paid. A draft quote or a cut list suggests nothing. Never backwards, never on Paid or Did not go ahead. "Not now" is remembered on that device (`nwd-stage-hints`).
+- **Client:** Add a client shows only on a project without one; `writtenClient(p)` fills in the first line of the name on the newest invoice, else the quote, and picks an existing client with that name.
+- **Cut lists:** each list links to `/cut-sheet.html#list=<group>|<list>`; moving is still per group.
+- **Money:** with no live quote and an invoice in cedis the first box is Invoiced.
+- **Fixed on the way:** renaming a project, or changing its client, when it was only a My files folder (no record yet) made a new record and left the saves behind. `save()` now makes the record first, then changes it, which moves the saves.
+- Browser tests no longer need the internet for fonts and React (`scripts/test-net.mjs`).

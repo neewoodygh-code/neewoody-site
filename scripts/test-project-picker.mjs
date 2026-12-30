@@ -1,6 +1,7 @@
 // The project picker in Invoices and Job Pricing (2026-12-31), and Move inside a project, in a browser against a LOCAL Worker.
 // Same set-up as test-tool-projects.mjs (SECOND member: do not run the two at once). Run: AXE=<axe.min.js> node scripts/test-project-picker.mjs [picture folder]
 import { createRequire } from 'node:module';
+import { offline } from './test-net.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -23,7 +24,7 @@ await call('/pricing/quotes', 'PUT', { quotes: [Q('Q1', 'TES-001', 'Bunk', 'Adje
 const place = async (tool, ref) => { const p = (await call('/places')).places.find(x => x.tool === tool && x.ref === ref); return p ? p.client_id + '|' + p.job : 'none'; };
 
 const b = await chromium.launch(), errors = [], says = [];
-const ctx = async w => { const c = await b.newContext({ viewport: { width: w, height: 900 } }); await c.route(/googletagmanager|ahrefs|neewoodygh\.workers\.dev/, r => r.abort()); await c.addInitScript(t => { if (location.protocol === 'about:') return; localStorage.setItem('nwd-concierge-token', t); localStorage.setItem('nwd-api-override', 'http://localhost:8787/api'); }, T); return c; };
+const ctx = async w => { const c = await b.newContext({ viewport: { width: w, height: 900 } }); await offline(c); await c.route(/googletagmanager|ahrefs|neewoodygh\.workers\.dev/, r => r.abort()); await c.addInitScript(t => { if (location.protocol === 'about:') return; localStorage.setItem('nwd-concierge-token', t); localStorage.setItem('nwd-api-override', 'http://localhost:8787/api'); }, T); return c; };
 const open = async (c, path) => { const p = await c.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => errors.push(path + ' ' + (e.stack || e.message).slice(0, 300))); p.on('dialog', d => { says.push(d.message()); d.accept(d.defaultValue()); }); await p.goto(U + path); return p; };
 let cur; process.on('uncaughtException', async e => { if (out && cur) await cur.screenshot({ path: out + '/stopped.png' }).catch(() => {}); console.log('STOPPED', e.stack.slice(0, 900), errors.join(' | '), says.join(' | ')); process.exit(1); });
 const shot = (p, n) => out ? p.screenshot({ path: `${out}/${n}.png` }) : null, wait = (p, t = 300) => p.waitForTimeout(t);

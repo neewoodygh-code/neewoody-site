@@ -2,6 +2,7 @@
 // Set up as in test-projects.mjs (local Worker on 8787, members 233200000001 and 233200000002, PIN 13579).
 // Run: AXE=<axe.min.js> node scripts/test-tool-projects.mjs [picture folder]      Uses the SECOND member, so it can run beside test-projects.mjs.
 import { createRequire } from 'node:module';
+import { offline } from './test-net.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -25,7 +26,7 @@ await call('/invoices', 'PUT', { data: { v: 1, settings: { updatedAt: 1 }, list:
 await call('/cutsheets', 'PUT', { data: { v: 2, list: [{ id: 'g1', name: 'Old Adjei', updatedAt: 1.76e12, lists: [L('a', 'Wardrobe', 1.76e12), L('b', 'Pantry', 1.759e12)] }] } });
 
 const b = await chromium.launch(), errors = [], says = []; let answer = true;
-const ctx = async (w, member) => { const c = await b.newContext({ viewport: { width: w, height: 900 } }); await c.route(/googletagmanager|ahrefs|neewoodygh\.workers\.dev/, r => r.abort()); await c.addInitScript(t => { if (location.protocol === 'about:') return; if (t) localStorage.setItem('nwd-concierge-token', t); localStorage.setItem('nwd-api-override', 'http://localhost:8787/api'); localStorage.setItem('nwd-cutsheet-clients-migrated', '1'); }, member ? T : ''); return c; };
+const ctx = async (w, member) => { const c = await b.newContext({ viewport: { width: w, height: 900 } }); await offline(c); await c.route(/googletagmanager|ahrefs|neewoodygh\.workers\.dev/, r => r.abort()); await c.addInitScript(t => { if (location.protocol === 'about:') return; if (t) localStorage.setItem('nwd-concierge-token', t); localStorage.setItem('nwd-api-override', 'http://localhost:8787/api'); localStorage.setItem('nwd-cutsheet-clients-migrated', '1'); }, member ? T : ''); return c; };
 const open = async (c, path) => { const p = await c.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => errors.push(path + ' ' + (e.stack || e.message).slice(0, 300))); p.on('dialog', d => { says.push(d.message()); if (d.type() === 'beforeunload') return d.accept(); answer === false ? d.dismiss() : d.accept(typeof answer === 'string' ? answer : d.defaultValue()); }); await p.goto(U + path); return p; };
 let cur; process.on('uncaughtException', async e => { if (out && cur) await cur.screenshot({ path: out + '/stopped.png' }).catch(() => {}); console.log('STOPPED', e.stack.slice(0, 900), errors.join(' | '), says.join(' | ')); process.exit(1); });
 const shot = (p, n) => out ? p.screenshot({ path: `${out}/${n}.png` }) : null, wait = (p, t = 300) => p.waitForTimeout(t);

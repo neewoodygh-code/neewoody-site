@@ -3,6 +3,7 @@
 //    233200000001 and 233200000002 (approved founders, PIN 13579)   2. npx wrangler dev --local --port 8787 --persist-to <same>
 // 3. AXE=<axe.min.js> node scripts/test-projects.mjs [picture folder]
 import { createRequire } from 'node:module';
+import { offline } from './test-net.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -53,7 +54,7 @@ const b = await chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-bloc
 const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } }), p = await ctx.newPage(); p.setDefaultTimeout(8000); p.setDefaultNavigationTimeout(30000);
 p.on('pageerror', e => errors.push(p.url().slice(0, 80) + ' ' + e.message.slice(0, 200))); p.on('dialog', d => { says.push(d.message()); d.accept(); });
 process.on('uncaughtException', async e => { if (out) await p.screenshot({ path: out + '/stopped.png' }).catch(() => {}); console.log('STOPPED', e.message.slice(0, 700), errors.join(' | '), says.join(' | ')); process.exit(1); });
-await ctx.route(/googletagmanager|ahrefs|neewoodygh\.workers\.dev/, r => r.abort());
+await offline(ctx); await ctx.route(/googletagmanager|ahrefs|neewoodygh\.workers\.dev/, r => r.abort());
 await ctx.addInitScript(t => { if (location.protocol === 'about:') return; localStorage.setItem('nwd-concierge-token', t); localStorage.setItem('nwd-api-override', 'http://localhost:8787/api'); localStorage.setItem('nwd-changelog-seen', '9999'); }, A);
 const shot = n => out ? p.screenshot({ path: `${out}/${n}.png`, fullPage: true }) : null;
 const text = () => p.locator('#pjBody').innerText().then(t => t.replace(/\u00a0/g, ' ')), msg = t => p.waitForFunction(t => document.querySelector('#pjBody .pj-msg')?.textContent.includes(t), t);
