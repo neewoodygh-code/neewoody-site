@@ -204,7 +204,7 @@
       }
       return { parts: place(b, out, sp, D), holes: [], L: sp, D: D };
     } else if (b.kind === 'deck') {
-      var bd = b.band === 'all' ? eb(L, D, 2, 2) : b.band === 'front' ? eb(L, D, 1, 0) : NONE;
+      var bd = Array.isArray(b.band) ? eb(L, D, b.band[0], b.band[1]) : b.band === 'all' ? eb(L, D, 2, 2) : b.band === 'front' ? eb(L, D, 1, 0) : NONE;
       add('Deck', 'deck', 0, 0, 0, L, t, D, ['x', 'z'], bd);
     } else if (b.kind === 'contents') {
       // drawn see-through in 3D; the contents rule in build() measures the space round it
@@ -213,7 +213,7 @@
       return { parts: place({ facing: 'front', x: b.x, y: b.y, z: b.z }, out, cs.w, cs.d), holes: [], L: cs.w, D: cs.d };
     } else if (b.kind === 'panel') {
       var layers = Math.max(1, Math.min(3, Math.round(num(b.layers, 1)))), dh = num(b.dbl, 0);
-      var pb = b.band === 'none' ? NONE : b.band === 'top' || b.band === 'bottom' ? eb(L, H, 1, 0) : eb(L, H, dh > 0 ? 1 : 2, 2);   // a doubled top edge comes bare: it is banded in one 36 strip after gluing
+      var pb = Array.isArray(b.band) ? eb(L, H, b.band[0], b.band[1]) : b.band === 'none' ? NONE : b.band === 'top' || b.band === 'bottom' ? eb(L, H, 1, 0) : eb(L, H, dh > 0 ? 1 : 2, 2);   // a doubled top edge comes bare: it is banded in one 36 strip after gluing
       for (var ly = 0; ly < layers; ly++)
         add(ly ? 'Panel, layer ' + (ly + 1) : 'Panel', 'panel', 0, 0, ly * t, L, H, t, ['x', 'y'], pb, ly ? 'glued and screwed behind layer ' + ly : dh > 0 && b.band !== 'none' ? 'top edge left bare, the banded long edge goes at the bottom' : '');
       if (dh > 0) {
@@ -228,6 +228,14 @@
         if (gapX < 0 || (on > 1 && gapX < 40)) warn.push(nm + ': ' + on + ' openings ' + R(ow1) + ' wide leave ' + R(gapX) + ' mm between them.');
         for (var oi = 0; oi < on; oi++) holes.push({ x: ox0 + oi * (ow1 + gapX), y: num(b.openY, 0), z: 0, w: ow1, h: oh1, d: Dfoot });
       }
+      /* its own shape (2026-12-30, a client's bunk: a stair rail with a sloped top). Still cut as a rectangle, sawn in the workshop.
+       * top: [[x, height], ...] along its length, from its left; cuts: [[x, y, w, h], ...] single openings of any size. */
+      (b.cuts || []).forEach(function (c) { holes.push({ x: c[0], y: c[1], z: 0, w: c[2], h: c[3], d: Dfoot, shape: 1 }); });
+      (b.top || []).forEach(function (q, i) {
+        var p = b.top[i - 1]; if (!p || q[0] <= p[0]) return;
+        var flat = p[1] === q[1], k = flat ? 1 : Math.ceil((q[0] - p[0]) / 12), sw = (q[0] - p[0]) / k;
+        for (var j = 0; j < k; j++) { var hh = p[1] + (q[1] - p[1]) * (j + .5) / k; if (hh < H - .5) holes.push({ x: p[0] + j * sw, y: hh, z: 0, w: sw, h: H - hh, d: Dfoot, shape: 1 }); }
+      });
     } else if (b.kind === 'stairs') {
       /* STAIRS (2026-12-23, bunk bed). w wide, climbing away from the front to a deck h off the floor: n treads, going deep,
        * n + 1 equal rises (the last one is the step up on to the deck). Made as one or more stepped boxes that fit a board:
@@ -255,6 +263,7 @@
           for (var i = m0; i < m1; i++) {
             add('Stair Side', 'carcass', sx, 0, i * go, t, rise * (i + 1) - t, go, ['z', 'y'], NONE, 'mark and saw out the steps: ' + R(rise * 10) / 10 + ' up, ' + R(go) + ' in; band the upright edges by hand, the flat ones sit under the treads');
             out[out.length - 1].cut = i === m0 ? [R(ml), R(tops)] : null; out[out.length - 1].whole = ['s', nm, m, sx].join('|');
+            if (sx && b.cuts) out = out.concat(cutOut(out.pop(), b.cuts.map(function (c) { return { x: sx, w: t, z: c[0], y: c[1], d: c[2], h: c[3] }; }), 'x').pieces);   // openings in the right side: [from the front, up, wide, high]
           }
         });
         for (var i = m0; i < m1; i++) {
@@ -315,10 +324,10 @@
     holes.forEach(function (o) {
       // only a panel against the box's face (the hole is a 1 mm slice just in front of it) gets the opening
       if (Math.max(part[nA], o[nA]) - Math.min(part[nA] + part[SZ[nA]], o[nA] + o[SZ[nA]]) > 1) return;
-      var r = { u0: Math.max(P.u0, o[uA]), u1: Math.min(P.u1, o[uA] + o[SZ[uA]]), v0: Math.max(P.v0, o.y), v1: Math.min(P.v1, o.y + o.h) };
+      var r = { u0: Math.max(P.u0, o[uA]), u1: Math.min(P.u1, o[uA] + o[SZ[uA]]), v0: Math.max(P.v0, o.y), v1: Math.min(P.v1, o.y + o.h), shape: o.shape };
       if (r.u1 - r.u0 > .5 && r.v1 - r.v0 > .5) O.push(r);
     });
-    if (!O.length) return { pieces: [part], n: 0 };
+    if (!O.length) return { pieces: [part], n: 0, shaped: 0 };
     function cuts(a, b, k0, k1) { var l = [P[k0], P[k1]]; O.forEach(function (r) { l.push(r[k0], r[k1]); }); return l.filter(function (v, i, x) { return x.indexOf(v) === i; }).sort(function (p, q) { return p - q; }); }
     var us = cuts(0, 0, 'u0', 'u1'), vs = cuts(0, 0, 'v0', 'v1'), out = [];
     for (var j = 0; j < vs.length - 1; j++) {
@@ -336,7 +345,7 @@
     var wid = part.whole || ['c', part.name, part.x, part.y, part.z].join('|');
     out.forEach(function (q) { q.whole = wid; });
     out[0].cut = part.cut;   // the one piece that carries the whole rectangle into the cut list
-    return { pieces: out, n: O.length, size: O.map(function (r) { return R(r.u1 - r.u0) + ' × ' + R(r.v1 - r.v0); }) };
+    return { pieces: out, n: O.length, shaped: O.filter(function (r) { return r.shape; }).length, size: O.map(function (r) { return R(r.u1 - r.u0) + ' × ' + R(r.v1 - r.v0); }) };
   }
 
   // The cut list, read off the placed parts: one row per part name and size (keeps each part's banding).
@@ -433,7 +442,8 @@
         parts.forEach(function (p) {
           if (/^Doubling/.test(p.name)) { cutOnce.push(p); return; }
           var c = cutOut(p, mb.holes, b.facing === 'left' || b.facing === 'right' ? 'x' : 'z');
-          var nt = [p.note, c.n ? (c.n > 1 ? c.n + ' openings ' : 'opening ') + c.size[0] + ', ' + R(num(b.openY, 0)) + ' up from the bottom edge, cut out in the workshop' : ''].filter(Boolean).join('; ');
+          var on = c.n - c.shaped;
+          var nt = [p.note, on ? (on > 1 ? on + ' openings ' : 'opening ') + c.size[0] + ', ' + R(num(b.openY, 0)) + ' up from the bottom edge, cut out in the workshop' : ''].filter(Boolean).join('; ');
           c.pieces.forEach(function (q) { q.note = nt; }); cutOnce = cutOnce.concat(c.pieces);
         });
         mb.parts = parts = cutOnce;

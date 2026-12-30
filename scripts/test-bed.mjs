@@ -163,5 +163,13 @@ yes(many.warnings.some(w => /only the first 3/.test(w)) && !many.clashes.length,
 const names = new Set(bs.blocks.filter(b => b.kind !== 'contents').map(b => b.step));
 yes([...names].every(n => bs.steps[n]) && F.STARTERS.bed().blocks.every(b => b.kind === 'contents' || F.STARTERS.bed().steps[b.step]), 'every build step has its instructions (both beds)');
 
+// shapes of its own (2026-12-30): sloped top, single openings, band given as [edges of length w, edges of the other length]
+const shaped = F.build({ blocks: [{ kind: 'panel', name: 'Rail', facing: 'right', x: 600, y: 0, z: 0, w: 800, h: 1500, layers: 1, dbl: 0, band: [0, 1], top: [[0, 900], [800, 1500]], cuts: [[300, 200, 100, 150]] }, { ...bb('Stairs'), cuts: [[1368, 800, 312, 395]] }] });
+const railB = shaped.boxes.filter(q => /\(Rail\)/.test(q.name)), railA = railB.reduce((a, q) => a + q.h * q.d, 0), railP = shaped.parts.filter(q => /\(Rail\)/.test(q.name));
+yes(railP.length === 1 && railP[0].qty === 1 && Math.max(railP[0].a, railP[0].b) === 1500 && Math.abs(railA - (800 * 1200 - 15000)) < 500, 'a sloped, cut-out panel is drawn to its shape and cut as one rectangle');
+yes(railP[0].band.r === 1 && !railP[0].band.l && !railP[0].band.t && !railP[0].band.b, 'its banding is the one edge asked for');
+const plainS = F.build({ blocks: [bb('Stairs')] }), stairPcs = q => q.parts.filter(p => /Stairs/.test(p.name)).reduce((a, p) => a + p.qty, 0);
+yes(stairPcs(shaped) === stairPcs(plainS) && !shaped.boxes.some(q => /^Stair Side/.test(q.name) && q.x > 500 && q.z < 1600 && q.z + q.d > 1400 && q.y < 1100 && q.y + q.h > 900), 'an opening in the right stair side adds no part');
+
 console.log(failed ? '\n' + failed + ' FAILED' : '\nALL PASS');
 process.exit(failed ? 1 : 0);
