@@ -23,8 +23,22 @@ if (location.hostname === 'neewoodygh.com') { window.dataLayer = window.dataLaye
 .sg { max-width: 1580px; margin: 0 auto; padding: 1.75rem clamp(1rem, 4vw, 2.5rem) 3rem; }
 .roomfrom { margin: .9rem 0 0; padding: .8rem 1rem; background: #f7f3ec; border-left: 3px solid var(--brass); border-radius: 0 6px 6px 0; font-size: var(--t-small); line-height: 1.55; max-width: 75ch; }
 .roomfrom b { font-weight: 600; } .roomfrom a { text-decoration: underline; text-underline-offset: 2px; } .roomfrom .chg { color: var(--err); font-weight: 600; margin-top: .3rem; } .roomfrom ul { margin: .4rem 0 0 1.1rem; }
-.filebar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .8rem 0 0; }
-.filebar .fcur { font-size: var(--t-small); color: var(--stone); flex-basis: 100%; }
+/* the design bar (2026-12-30): what is open, and New, Open, Save, More, at the top of the page */
+.filebar { display: flex; flex-wrap: wrap; gap: .7rem 1.2rem; align-items: center; justify-content: space-between; max-width: 1580px; margin: 0 auto; }
+.fb-wrap { background: #fff; border-bottom: 1px solid var(--hair); padding: .7rem clamp(1rem, 4vw, 2.5rem); position: relative; z-index: 26; }
+.fb-now { flex: 1 1 15rem; min-width: 0; overflow-wrap: anywhere; } .fb-now b { font-weight: 600; margin-right: .5rem; }
+.fb-state { font-size: var(--t-small); color: var(--stone); } .fb-state.off { color: var(--walnut); font-weight: 600; }
+.fcur { display: block; font-size: var(--t-small); color: var(--stone); margin-top: .15rem; } .fcur:empty { display: none; }
+.fb-acts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.fb-more { position: relative; } .fb-more summary { list-style: none; cursor: pointer; } .fb-more summary::-webkit-details-marker { display: none; } .fb-more summary::after { content: " \25BE"; }
+.fb-more > div { position: absolute; right: 0; top: calc(100% + 4px); z-index: 25; min-width: 240px; padding: .35rem; background: #fff; border: 1px solid var(--hair); border-radius: 8px; box-shadow: 0 10px 30px rgba(23,19,15,.18); }
+.fb-more > div button { display: block; width: 100%; text-align: left; font: 500 var(--t-small) var(--sans); color: var(--espresso); background: none; border: 0; border-radius: 5px; padding: .6rem .7rem; cursor: pointer; }
+.fb-more > div button[hidden] { display: none; } .fb-more > div button:hover, .fb-more > div button:focus-visible { background: var(--bone); }
+@media (max-width: 560px) { .fb-acts { width: 100%; } .fb-acts > .ui-btn, .fb-more { flex: 1 1 0; } .fb-acts > .ui-btn, .fb-more summary { padding-left: .5rem; padding-right: .5rem; text-align: center; white-space: nowrap; } #fNew { flex: 1 1 100%; } }
+.mf-dlg .nd-kinds { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; } .mf-dlg .nd-kinds legend { font-size: .85rem; font-weight: 600; margin-bottom: .35rem; }
+.mf-dlg .nd-kinds label { display: flex; align-items: center; gap: .5rem; margin: 0; padding: .6rem .65rem; font-weight: 500; background: #fff; border: 1px solid #c9c0b3; border-radius: 5px; cursor: pointer; } .mf-dlg .nd-kinds input { width: auto; flex: none; margin: 0; accent-color: #1f2f58; }
+.mf-dlg .nd-kinds label:has(:checked) { border-color: #1f2f58; box-shadow: 0 0 0 1px #1f2f58; }
+.mf-dlg .nd-warn { margin-top: .9rem; padding: .65rem .75rem; background: #fff; border-left: 3px solid var(--brass); border-radius: 0 5px 5px 0; font-size: .85rem; line-height: 1.5; } .mf-dlg .nd-warn button { display: block; margin-top: .5rem; padding: .4rem .75rem; }
 .sg-crumb { display: flex; flex-wrap: wrap; gap: .45rem; font-size: var(--t-small); color: var(--stone); margin-bottom: .8rem; }
 .sg-crumb a { color: var(--stone); text-decoration: underline; text-underline-offset: 2px; }
 .sg-crumb a:hover { color: var(--ink, #17130f); }
@@ -98,12 +112,11 @@ details.how summary { cursor: pointer; font-size: var(--t-small); font-weight: 6
 .console h3 { font-size: var(--t-small); font-weight: 600; color: var(--stone); margin: 1rem 0 0; }
 .console .ack { margin-top: .7rem; font-size: .78rem; line-height: 1.45; padding: .6rem .7rem; }
 .console .con-acts { margin-top: .8rem; }
-.console .filebar { margin-top: .5rem; }
 .console .hint { margin-top: .9rem; }
 @media (min-width: 1200px) {
   .sg-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 280px); }
   .console { grid-column: auto; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
-  .console .con-acts, .console .filebar { flex-direction: column; align-items: stretch; }
+  .console .con-acts { flex-direction: column; align-items: stretch; }
   .console .ui-btn { width: 100%; text-align: center; }
 }
 .card { background: #fff; border: 1px solid var(--hair); border-radius: 8px; padding: 1.1rem 1.1rem 1.2rem; }
@@ -274,6 +287,23 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
   </div>
   <nav aria-label="Site"><a href="/tools" data-cc-tools>Free tools</a><a href="https://wa.me/233244633464">WhatsApp</a></nav>
 </header>
+
+  <div class="fb-wrap no-print" role="region" aria-label="This design"><div class="filebar" id="filebar">
+    <div class="fb-now"><b id="fName"></b> <span class="fb-state" id="fState"></span><span class="fcur" id="fCur" role="status"></span></div>
+    <div class="fb-acts">
+      <button type="button" class="ui-btn sm" id="fNew">New design</button>
+      <button type="button" class="ui-btn sm ghost" id="fOpen">Open</button>
+      <button type="button" class="ui-btn sm ghost" id="fSave">Save</button>
+      <details class="fb-more" id="fMore"><summary class="ui-btn sm ghost">More</summary><div>
+        <button type="button" id="fCopy">Save as a copy</button>
+        <button type="button" id="fMeta">Name and folder</button>
+        <button type="button" id="fDown">Download file</button>
+        <button type="button" id="fUp">Upload file</button>
+        <button type="button" id="fPrev" hidden></button>
+      </div></details>
+      <input type="file" id="fUpIn" accept=".json,application/json" aria-label="Upload a design file" hidden>
+    </div>
+  </div></div>
 
 <div class="wip" role="region" aria-label="Under construction">
   <div class="wip-in">
@@ -677,15 +707,7 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
           <button type="button" class="ui-btn sm ghost" id="doPack">Assembly pack, step by step</button>
           <button type="button" class="ui-btn sm ghost" id="exHtml">Client 3D file</button>
           <button type="button" class="ui-btn sm ghost" id="exDae">SketchUp file</button>
-      </div>
-      <h3>My files</h3>
-      <div class="filebar" role="group" aria-label="My files">
-    <button type="button" class="ui-btn sm ghost" id="fSave">Save to My files</button>
-    <button type="button" class="ui-btn sm ghost" id="fOpen">Files: open, rename, delete…</button>
-    <button type="button" class="ui-btn sm ghost" id="fDown">Download file</button>
-    <button type="button" class="ui-btn sm ghost" id="fUp">Upload file</button>
-    <input type="file" id="fUpIn" accept=".json,application/json" hidden>
-    <span class="fcur" id="fCur" role="status"></span>
+          <button type="button" class="ui-btn sm ghost" id="cSave">Save to My files</button>
       </div>
         <p class="hint">Edge banding comes on as standard (doors and fronts all round, the front edge of carcass parts and shelves). In the Cut Sheet, tap an edge to take off what this job doesn't need. The Cut Sheet also works out the boards. Price this job, the client 3D file and the SketchUp file are for members. Price this job opens a new quote in Job Pricing with the materials counted here. The Assembly pack prints for whoever puts it together (not the machine shop): a sorting sheet that tells you where each cut piece belongs, then for a kitchen or a walk-in a page per unit, for a single wardrobe a page per build step, with pictures, the parts in order and the hardware.</p>
     </aside>
@@ -720,7 +742,7 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
 </footer>
 
 <script src="js/concierge.js?v=20261113b"></script>
-<script src="js/my-files.js?v=20261230"></script>
+<script src="js/my-files.js?v=20261230c"></script>
 <script src="js/room.js?v=20261230b"></script>
 <script src="js/tool-bar.js?v=20261229"></script>
 <script>
@@ -928,8 +950,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   $('ws-next').onclick = function () { showTab('design', true); window.scrollTo(0, $('tabs').getBoundingClientRect().top + window.scrollY - 10); };
   $('ws-rebuild').onclick = function () { wSet(function () {}, true); };
   $('ws-new').onclick = function () {
-    if (WS.runs.length && !confirm('Start a new design? Save this one to My files or download it first if you want to keep it.')) return;
-    WS = wBlank(); curFile = null; showCur(''); wRun = 0; wOpen = -1; wSave(); wDraw(); wDrawSetup(); showTab('wsetup'); run();
+    newDialog('wardrobe');
   };
 
   // ---- Design tab: runs, units, sections ----
@@ -1143,7 +1164,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function wPlanner() {
     var h = null; try { h = JSON.parse(get('nwd-planner-handoff') || 'null'); localStorage.removeItem('nwd-planner-handoff'); } catch (e) {}
     if (!h || !h.design || !Array.isArray(h.design.secs) || !h.design.secs.length || Date.now() - (h.at || 0) > 18e5) return false;
-    var d = h.design;
+    var d = h.design; stash('wardrobe'); docs.wardrobe = {};
     wOpenDesign({ w: d.w, h: d.h, d: d.d, units: d.units || 1, hd: d.doorHandle, secs: d.secs.map(function (s) {
       var o = s.door || {}; return { door: !o.on ? 'none' : o.type === 'sliding' ? 'sl' : 'h' + (o.count || 1), low: o.bottom === 'panel', zones: s.zones.map(function (z) { return { type: z.type, h: Math.round(z.h || 0), n: (z.type === 'drawers' ? z.drawers : z.type === 'shelves' ? z.shelves : 0) || 0 }; }) };
     }) }, {});
@@ -1152,7 +1173,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 
   function run() { clearTimeout(timer); timer = setTimeout(go, 150); }
   function go() {
-    drawRoom();
+    drawRoom(); setTimeout(drawBar);   // after the build: it fills in what a design leaves out
     var kit = mode === 'kitchen', fur = mode === 'furniture', wd = !kit && !fur, bad = wd ? wCheck() : null, sp = fur ? fSpec() : kit ? kSpec() : wSpec();
     if (!wd) bad = fur ? fCheck(sp) : kCheck(sp);
     $('pPic').hidden = true;
@@ -1737,37 +1758,84 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   /* ---------------- My files (2026-11-23): save the design to the member's account, in folders by client and job ----------------
    * A file holds the design only (the wardrobe's size and sections, or the whole kitchen editor); construction settings stay
    * each member's own. Download / Upload move a design between devices and accounts as a .nwd.json file. */
-  var curFile = null, fileClients = [];
+  /* What is open (2026-12-30, owner: "lacks the ability to start a new project, it just continues from the last entries").
+   * Each kind of design has its own record, kept on the device beside the design (nwd-smart-docs), so a refresh or a switch
+   * from kitchen to wardrobe never forgets which file is open, and Save never writes one kind over another:
+   *   { file: {id, name, client_id, client, job}, name, proj: {client_id, client, project}, mark, base }
+   * mark = fingerprint of the design when it was last saved, opened or started (none yet = take it at the next draw);
+   * base = fingerprint of what the account held then, to notice a change made on another device.
+   * A design that would be lost is kept as "the previous one" (nwd-smart-prev-<kind>, one per kind): More, Bring back. */
+  var DOCS = 'nwd-smart-docs', KINDS = { wardrobe: 'wardrobe', kitchen: 'kitchen', laundry: 'laundry', furniture: 'furniture' }, fileClients = [], docs, barNote = '', saving = false;
+  try { docs = JSON.parse(get(DOCS) || '{}') || {}; } catch (e) { docs = {}; }
+  Object.keys(KINDS).forEach(function (k) { if (!docs[k]) docs[k] = k === 'furniture' && !get('nwd-smart-furniture') ? {} : { mark: 'old' }; });
+  docs.job = {};   // the owner's job links: never remembered
+  function keepNow() { if (mode === 'kitchen') kSave(); else if (mode === 'furniture') fSave(); else wSave(); }
+  function kind() { return mode === 'kitchen' ? (jobOnly ? 'job' : room) : mode; }
+  function doc() { return docs[kind()]; }
+  function keepDocs() { var o = {}; Object.keys(KINDS).forEach(function (k) { o[k] = docs[k]; }); put(DOCS, JSON.stringify(o)); }
+  function sig(v) {   // the same for the same design, whatever order its settings were written in
+    var s = (function c(x) { return Array.isArray(x) ? '[' + x.map(c).join() + ']' : x && typeof x === 'object' ? '{' + Object.keys(x).sort().filter(function (k) { return x[k] != null; }).map(function (k) { return k + ':' + c(x[k]); }).join() + '}' : JSON.stringify(x == null ? null : x); })(v);
+    for (var a = 5381, b = 52711, i = 0; i < s.length; i++) { var n = s.charCodeAt(i); a = (a * 33 ^ n) | 0; b = (b * 31 ^ n) | 0; }
+    return s.length + '.' + (a >>> 0).toString(36) + (b >>> 0).toString(36);
+  }
+  function stored(k) {   // a kind's design as it is now, on screen or not
+    if (k === kind()) return design();
+    var o = null; try { o = JSON.parse(get({ wardrobe: WKEY, kitchen: 'nwd-smart-kitchen', laundry: 'nwd-smart-laundry', furniture: 'nwd-smart-furniture' }[k]) || 'null'); } catch (e) {}
+    return o && { mode: k, design: k === 'wardrobe' ? Object.assign(wFix(o), { cons: curCons() }) : o };
+  }
+  function isBlank(d) {
+    if (!d || !d.design) return true; var o = d.design;
+    if (d.mode === 'furniture') return !(o.blocks || []).length;
+    var s = o.setup || {}, w = s.walls || {};
+    return !(o.runs || []).length && (d.mode === 'wardrobe' ? !s.layout : !(w.back || w.left || w.right));
+  }
+  function unsaved(k) { var d = stored(k); return !isBlank(d) && docs[k].mark !== undefined && docs[k].mark !== sig(d); }
+  function stash(k) {   // call before a design is replaced; true when there was something unsaved to keep
+    if (!docs[k] || k === 'job' || !unsaved(k)) return false;
+    return put('nwd-smart-prev-' + k, JSON.stringify({ doc: docs[k], d: stored(k) }));
+  }
+  function bringBack(k) {
+    var p = null; try { p = JSON.parse(get('nwd-smart-prev-' + k) || 'null'); } catch (e) {}
+    if (!p || !p.d) return Promise.resolve();
+    localStorage.removeItem('nwd-smart-prev-' + k);
+    applyDesign(p.d); docs[k] = p.doc || { mark: 'old' }; keepDocs(); showCur('This is the ' + KINDS[k] + ' you had before.');
+    return Promise.resolve();
+  }
+  function say(text, undo) { if (window.ToolBar) ToolBar.toast(text, undo); }
+  function sayKept(text, k, kept) { say(text + (kept ? ' The ' + KINDS[k] + ' you had was not saved, so it is kept on this device.' : ''), kept ? function () { return bringBack(k); } : null); }
   function design() {
     if (mode === 'furniture') return { mode: 'furniture', design: JSON.parse(JSON.stringify(FS)) };
     return mode === 'kitchen' ? { mode: room, design: JSON.parse(JSON.stringify(KS)) }
       : { mode: 'wardrobe', design: Object.assign(JSON.parse(JSON.stringify(WS)), { cons: curCons() }) };
   }
-  function applyDesign(dd) {
+  function applyDesign(dd) {   // true when an unsaved design had to make way (it is kept, see stash)
+    var kept = false;
     if (!dd || !dd.design) throw new Error('This file has no design in it.');
     if (dd.mode === 'furniture') {
       if (!FOK) throw new Error('Refresh the page to get the furniture part of the generator, then open the file again.');
       if (!Array.isArray(dd.design.blocks)) throw new Error('This furniture file has no blocks in it.');
+      kept = stash('furniture'); docs.furniture = {};
       FS = dd.design; fTakeCons(); fDraw(); fSave(); setMode('furniture');
     } else if (dd.mode === 'kitchen' || dd.mode === 'laundry') {
       if (!KOK) throw new Error('Refresh the page to get the kitchen part of the generator, then open the file again.');
-      setMode(dd.mode);   // switch first: switching loads that room's own design
+      kept = stash(dd.mode); setMode(dd.mode);   // switch first: switching loads that room's own design
+      docs[dd.mode] = {};
       KS = dd.design; jobOnly = false; kTakeCons(); curRun = 0; kTop(); drawRuns(); kSave(); drawTabs(); go();
     } else {
       if (!dd.design.setup && !Array.isArray(dd.design.secs)) throw new Error('This wardrobe file has no design in it.');
+      kept = stash('wardrobe'); docs.wardrobe = {};
       wOpenDesign(dd.design, dd.design.cons);
       setMode('wardrobe');
     }
-    run();
+    run(); return kept;
   }
   // started from a project page (Projects tab on Home, 2026-12-24): saves, cut lists and prices go to that project
-  var proj = null;
   function inProject() {
-    if (!curFile) return proj && proj.project ? proj : null;
-    var c = fileClients.filter(function (x) { return x.id === curFile.client_id; })[0];
-    return curFile.job ? { client_id: c ? c.id : null, client: c ? c.name : '', project: curFile.job } : null;
+    var f = doc().file, p = doc().proj;
+    if (!f) return p && p.project ? p : null;
+    return f.job ? { client_id: f.client_id, client: f.client || '', project: f.job } : null;
   }
-  function defaultName() { var fr = roomOf(); return fr ? (fr.name + ' design').slice(0, 80) : mode === 'furniture' ? (FS && FS.name || 'Furniture') : mode === 'kitchen' ? (room === 'laundry' ? 'Laundry, ' : 'Kitchen, ') + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : last && last.w ? last.spec.title : 'Wardrobe'; }
+  function defaultName() { var fr = roomOf(); return doc().name ? doc().name : fr ? (fr.name + ' design').slice(0, 80) : mode === 'furniture' ? (FS && FS.name || 'Furniture') : mode === 'kitchen' ? (room === 'laundry' ? 'Laundry, ' : 'Kitchen, ') + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : last && last.w ? last.spec.title : 'Wardrobe'; }
   /* A measured room (concierge/measure.html, 2026-12-28) sends its Setup here once (nwd-room-handoff, ignored after 30
    * minutes). The design keeps `from` = { file, name, mark, notes }: the notes are what the design does not allow for by
    * itself, and the mark tells when the room was measured again. A design never changes by itself. */
@@ -1794,7 +1862,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if ((ward ? WS : KS).runs.length && !confirm('Start a new ' + word + ' from "' + h.room.name + '"? The ' + word + ' on screen is cleared, so press Cancel and save it first if you want to keep it.')) {
       showCur('The measured room was not loaded, and your ' + word + ' is still here. Save it, then press Open in the Smart Generator on the room again.'); return;
     }
-    curFile = null; proj = h.p || null; var bad;
+    stash(kind()); var bad, proj = h.p || null;
     if (ward) {
       WS = wBlank(); WS.from = h.room; ['layout', 'walls', 'h', 'ceil'].forEach(function (k) { WS.setup[k] = su[k]; });
       wRun = 0; wOpen = -1; wSet(function () {}, true); wDraw();
@@ -1806,12 +1874,22 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       if (su.tallTop) KS.tallTop = su.tallTop;
       bad = Object.keys(setupErrors(KS.setup)).length; if (!bad) applySetup(); kSave(); kTop(); drawRuns(); drawTabs(); run();
     }
+    docs[kind()] = { proj: proj }; keepDocs();
     showTab(ward ? 'wsetup' : 'setup');
-    showCur('New design from "' + h.room.name + '".' + (bad ? ' Setup marks in red what still needs sorting out.' : ' Check Setup, then go on.') + (proj && proj.project ? ' Save to My files puts it in ' + (proj.client ? proj.client + ' › ' : '') + proj.project + '.' : ''));
+    showCur('New design from "' + h.room.name + '".' + (bad ? ' Setup marks in red what still needs sorting out.' : ' Check Setup, then go on.') + (proj && proj.project ? ' Save puts it in ' + (proj.client ? proj.client + ' › ' : '') + proj.project + '.' : ''));
   }
-  function showCur(note) {
-    var c = curFile && fileClients.filter(function (x) { return x.id === curFile.client_id; })[0];
-    $('fCur').textContent = note || (curFile ? 'Open: ' + curFile.name + ' (' + (c ? c.name : 'No client') + (curFile.job ? ' › ' + curFile.job : '') + ')' : '');
+  function where(c, j) { return [c, j].filter(Boolean).join(' › '); }
+  function showCur(note) { barNote = note || ''; drawBar(); }
+  function drawBar() {
+    var d = doc(), now = design(), blank = isBlank(now), s = sig(now), f = d.file, k = kind(), w = KINDS[k] || room;
+    if (d.mark === undefined) { d.mark = s; keepNow(); keepDocs(); }
+    $('fName').textContent = f ? f.name : d.name || (blank ? 'New ' + w : mode === 'furniture' && FS.name || 'Unnamed ' + w);
+    var clean = d.mark === s, st = f ? (clean ? 'Saved' : 'Changes not saved') : blank ? '' : 'Not saved yet';
+    $('fState').textContent = st; $('fState').className = 'fb-state' + (st && st !== 'Saved' ? ' off' : '');
+    var p = f ? where(f.client, f.job) : d.proj && where(d.proj.client, d.proj.project);
+    var t = barNote || (f ? 'In My files: ' + (p || 'no client') : p ? 'For ' + p : ''); if ($('fCur').textContent !== t) $('fCur').textContent = t;
+    $('fMeta').disabled = !f; $('fMeta').hidden = !f; $('fCopy').hidden = !f;
+    var pv = !!get('nwd-smart-prev-' + k); $('fPrev').hidden = !pv; if (pv) $('fPrev').textContent = 'Bring back the previous ' + w;
   }
   function needMember(what) {
     if (window.MyFiles && MyFiles.member()) return true;
@@ -1822,62 +1900,153 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function openCutlist(id) {
     if (!needMember('Opening your saved cut lists')) return;
     Concierge.api('/cutlists/' + id).then(function (r) {
-      var c = r.cutlist; fromCutlist(c.config); curFile = null;
-      showCur('Opened "' + c.name + '" from the old Cutlist. Use Save to My files to keep your changes; the old one stays as it was.');
+      var c = r.cutlist, kept = fromCutlist(c.config); docs.wardrobe.name = c.name; keepDocs();
+      showCur('From the old Cutlist. Save keeps your changes in My files; the old one stays as it was.'); sayKept('Opened "' + c.name + '".', 'wardrobe', kept);
     }).catch(function (e) { alert('Could not open that cut list. ' + MyFiles.err(e)); });
   }
   function fromCutlist(cfg) {
     if (!cfg || !cfg.S || !Array.isArray(cfg.S.secs)) throw new Error('This cut list has no design in it.');
-    var o = WK.fromCutlist(cfg); wOpenDesign(o.design, o.cons); setMode('wardrobe');
+    var o = WK.fromCutlist(cfg), kept = stash('wardrobe'); docs.wardrobe = {}; wOpenDesign(o.design, o.cons); setMode('wardrobe'); return kept;
+  }
+  // the member's clients, asked for once; a slow or missing connection must not hold a dialog up
+  var clientsAsk = null;
+  function loadClients() {
+    if (!window.MyFiles || !MyFiles.member()) return Promise.resolve(false);
+    if (!clientsAsk) clientsAsk = MyFiles.clients().then(function (c) { fileClients = c; return true; }, function () { clientsAsk = null; return false; });
+    return Promise.race([clientsAsk, new Promise(function (r) { setTimeout(function () { r(false); }, 4000); })]);
+  }
+  function meta(f, old) {   // what is remembered about a saved file
+    var c = fileClients.filter(function (x) { return x.id === f.client_id; })[0];
+    return { id: f.id, name: f.name, client_id: f.client_id || null, job: f.job || '', client: c ? c.name : old && old.client_id === f.client_id ? old.client : '' };
   }
   function openFile(id) {
     if (!needMember('Opening My files')) return;
-    MyFiles.get(id).then(function (f) {
-      applyDesign(f.data); curFile = f;
-      return MyFiles.clients().then(function (cl) { fileClients = cl; showCur(); });
+    Promise.all([MyFiles.get(id), loadClients()]).then(function (r) {
+      var f = r[0], kept = applyDesign(f.data), d = doc(); d.file = meta(f); d.base = sig(f.data); keepDocs(); showCur();
+      sayKept('Opened "' + f.name + '".', kind(), kept);
     }).catch(function (e) { alert('Could not open that file. ' + MyFiles.err(e)); });
   }
-  $('fSave').onclick = function () {
-    if (!needMember('Saving to My files')) return;
-    var files;
+  // Save: over the open file, or, for a design not saved before (or a copy), after asking for a name and folder. Resolves true when saved.
+  function saveDesign(copy) {
+    if (saving || !needMember('Saving to My files')) return Promise.resolve(false);
+    var d = doc(), data = design(), s = sig(data);
+    function kept(f) { d.file = meta(f, d.file); d.mark = d.base = s; keepDocs(); showCur(); say('Saved "' + f.name + '".'); return true; }
+    function busy(on) { saving = on; $('fSave').disabled = $('cSave').disabled = on; }
+    function asNew() {
+      return Promise.all([MyFiles.clients(), MyFiles.list()]).then(function (r) {
+        fileClients = r[0]; var f = d.file, p = d.proj || {};
+        return MyFiles.folderDialog({ title: copy ? 'Save a copy' : 'Save to My files', name: f ? (copy ? f.name.slice(0, 73) + ' (copy)' : f.name) : defaultName(), clientId: f ? f.client_id : p.client_id, job: f ? f.job : p.project,
+          clients: fileClients, files: r[1].filter(function (x) { return x.tool === 'smart'; }), primary: 'Save' });
+      }).then(function (r) {
+        if (!r) return false; if (r.newClient) fileClients.push(r.newClient);
+        return MyFiles.create({ tool: 'smart', name: r.name, client_id: r.client_id, job: r.job, data: data }).then(function (f) { d.file = null; return kept(f); });
+      });
+    }
+    busy(true); keepNow();
+    return (copy || !d.file ? asNew() : MyFiles.get(d.file.id).then(function (now) {
+      if (d.base && sig(now.data) !== d.base && !confirm('"' + now.name + '" was changed on another device or tab after you opened it here.\n\nSave this one over it? Press Cancel to keep the other one, then use More, Save as a copy.')) return false;
+      return MyFiles.update(d.file.id, { data: data }).then(kept);
+    }, function (e) {
+      if (!e.data || e.data.error !== 'not_found') throw e;
+      alert('"' + d.file.name + '" is no longer in your files, so this will be saved as a new one.'); return asNew();
+    })).catch(function (e) { alert(MyFiles.err(e)); return false; }).then(function (ok) { busy(false); return ok; });
+  }
+  $('fSave').onclick = $('cSave').onclick = function () { saveDesign(); };
+
+  /* ---------------- New design ---------------- */
+  function stdCons(k) { return k === 'wardrobe' ? CONS : k === 'furniture' ? { thick: 18, backThick: 3, gap: 2, runGap: 27, profH: 58, profD: 26, finger: 35, runner: 'side' } : KCONS; }
+  function consChanged(k) { var d = stored(k), c = d && d.design.cons, st = stdCons(k); return !!c && Object.keys(st).some(function (i) { return c[i] != null && String(c[i]) !== String(st[i]); }); }
+  // o: { name, proj, starter, std (true = construction settings back to standard) }
+  function newDesign(k, o) {
+    var kept = stash(k), s = o.std && stdCons(k);
+    if (k === 'wardrobe') {
+      if (s) { Object.keys(s).forEach(function (id) { $(id).value = s[id]; }); saveCons(); }
+      WS = wBlank(); wRun = 0; wOpen = -1; wSave(); wDraw(); setMode(k);
+    } else if (k === 'furniture') {
+      FS = fStarter(o.starter || 'empty'); if (s) FS.cons = Object.assign({}, s); if (o.name) FS.name = o.name; fTakeCons(); fDraw(); fSave(); setMode(k);
+    } else {
+      setMode(k); if (s) Object.keys(s).forEach(function (id) { $(id).value = s[id]; });
+      var cons = kCurCons(); KS = blankKitchen(); KS.cons = cons; jobOnly = false; curRun = 0; kSave(); kTop(); drawRuns();
+    }
+    docs[k] = { name: o.name || '', proj: o.proj || null }; keepDocs();
+    showCur(); showTab(TABS[mode][0][0]); go();
+    sayKept('New ' + KINDS[k] + ' started.', k, kept);
+  }
+  function newDialog(k0, p) {   // p = a project to put it in (from the project page)
+    loadClients().then(function (hasFolders) {
+      var first = KINDS[k0] ? k0 : room, dlg, member = window.MyFiles && MyFiles.member();
+      var NAMES = { wardrobe: 'Wardrobe or walk-in', kitchen: 'Kitchen', laundry: 'Laundry', furniture: 'Furniture' };
+      function picked() { return dlg.querySelector('[name=nd-kind]:checked').value; }
+      MyFiles.folderDialog({ title: p ? 'New design for ' + where(p.client, p.project) : 'New design', nameOptional: true, name: '', nameHint: 'You can leave this empty and name it when you save.',
+        folder: hasFolders, clientId: p && p.client_id, job: p && p.project, clients: fileClients, files: [], primary: 'Start',
+        before: '<fieldset class="nd-kinds"><legend>What are you making?</legend>' + Object.keys(NAMES).filter(function (k) { return k === 'wardrobe' || (k === 'furniture' ? FOK : KOK); }).map(function (k) { return '<label><input type="radio" name="nd-kind" value="' + k + '"' + (k === first ? ' checked' : '') + '>' + NAMES[k] + '</label>'; }).join('') + '</fieldset>',
+        after: '<div id="nd-start"><label for="nd-from">Start from</label><select id="nd-from">' + $('fStarter').innerHTML + '</select></div>' +
+          '<div id="nd-cons"><label for="nd-std">Construction settings</label><select id="nd-std"><option value="">Keep the ones I use now</option><option value="1">Back to standard</option></select></div>' +
+          '<div class="nd-warn" id="nd-warn"></div>',
+        ready: function (d) {
+          dlg = d; d.querySelector('#nd-from').value = 'empty';
+          function show() {
+            var k = picked(), w = d.querySelector('#nd-warn'), un = unsaved(k);
+            d.querySelector('#nd-start').hidden = k !== 'furniture'; d.querySelector('#nd-cons').hidden = !consChanged(k); d.querySelector('#nd-std').value = '';
+            w.hidden = !un; w.innerHTML = un ? 'The ' + KINDS[k] + ' you have open' + (docs[k].file ? ' (' + esc(docs[k].file.name) + ') has changes that are' : ' is') + ' not saved. If you start now it is kept on this device: More, Bring back the previous ' + KINDS[k] + '.' + (member ? '<button type="button" id="nd-save">Save it first</button>' : '') : '';
+            if (un && member) w.querySelector('button').onclick = function () { d.dispatchEvent(new Event('cancel', { cancelable: true })); setMode(k); saveDesign().then(function (ok) { if (ok) newDialog(k, p); }); };
+          }
+          d.querySelectorAll('[name=nd-kind]').forEach(function (r) { r.addEventListener('change', show); }); show();
+        } }).then(function (r) {
+        var k = picked();
+        if (!r) { if (p && isBlank(design())) { doc().proj = p; keepDocs(); showCur(); } return; }
+        if (r.newClient) fileClients.push(r.newClient);
+        var c = fileClients.filter(function (x) { return x.id === r.client_id; })[0];
+        newDesign(k, { name: r.name, starter: dlg.querySelector('#nd-from').value, std: !!dlg.querySelector('#nd-std').value,
+          proj: hasFolders ? (c || r.job ? { client_id: r.client_id, client: c ? c.name : '', project: r.job } : null) : p || null });
+        window.scrollTo(0, $('tabs').getBoundingClientRect().top + window.scrollY - 10);
+        $('t-' + curTab[mode]).focus({ preventScroll: true });
+      });
+    });
+  }
+  $('fNew').onclick = function () { newDialog(kind()); };
+  $('fOpen').onclick = function () { if (window.ToolBar) ToolBar.openFiles(); };
+  $('fCopy').onclick = function () { saveDesign(true); };
+  $('fPrev').onclick = function () { bringBack(kind()); };
+  $('fMeta').onclick = function () {
+    var d = doc(); if (!d.file || !needMember('Naming a file')) return;
     Promise.all([MyFiles.clients(), MyFiles.list()]).then(function (r) {
-      fileClients = r[0]; files = r[1].filter(function (f) { return f.tool === 'smart'; });
-      return MyFiles.folderDialog({ title: curFile ? 'Save this design' : 'Save to My files', name: curFile ? curFile.name : defaultName(),
-        clientId: curFile ? curFile.client_id : proj && proj.client_id, job: curFile ? curFile.job : proj && proj.project, clients: fileClients, files: files,
-        primary: curFile ? 'Save over the open file' : 'Save', secondary: curFile ? 'Save as a new file' : null });
+      fileClients = r[0];
+      return MyFiles.folderDialog({ title: 'Name and folder', name: d.file.name, clientId: d.file.client_id, job: d.file.job, clients: fileClients, files: r[1].filter(function (x) { return x.tool === 'smart'; }), primary: 'Save' });
     }).then(function (r) {
-      if (!r) return;
-      if (r.newClient) fileClients.push(r.newClient);
-      var body = { name: r.name, client_id: r.client_id, job: r.job, data: design() };
-      return (curFile && r.action === 'primary' ? MyFiles.update(curFile.id, body) : MyFiles.create(Object.assign({ tool: 'smart' }, body)))
-        .then(function (f) { curFile = f; showCur(); });
+      if (!r) return; if (r.newClient) fileClients.push(r.newClient);
+      return MyFiles.update(d.file.id, { name: r.name, client_id: r.client_id, job: r.job }).then(function (f) { d.file = meta(f, d.file); keepDocs(); showCur(); });
     }).catch(function (e) { alert(MyFiles.err(e)); });
   };
-  $('fOpen').onclick = function () { if (window.ToolBar) ToolBar.openFiles(); };
+  // the More menu closes on a choice, a click outside or Escape
+  $('fMore').addEventListener('click', function (e) { if (e.target.closest('div')) this.open = false; });
+  document.addEventListener('click', function (e) { if (!$('fMore').contains(e.target)) $('fMore').open = false; });
+  $('fMore').addEventListener('keydown', function (e) { if (e.key === 'Escape' && this.open) { this.open = false; this.querySelector('summary').focus(); } });
   $('fDown').onclick = function () {
     if (!needMember('Downloading a design file')) return;
-    MyFiles.download(curFile ? curFile.name : defaultName(), 'smart', design());
+    MyFiles.download(doc().file ? doc().file.name : defaultName(), 'smart', design());
   };
   $('fUp').onclick = function () { if (needMember('Uploading a design file')) $('fUpIn').click(); };
   $('fUpIn').onchange = function () {
     var f = this.files[0]; this.value = '';
     MyFiles.readUpload(f).then(function (o) {
-      if (o.tool === 'cutlist') fromCutlist(o.data);
-      else if (o.tool !== 'smart') throw new Error('That file is from another tool, not the Smart Generator.');
-      else applyDesign(o.data);
-      curFile = null;
-      showCur('Opened "' + o.name + '" from a file. Use Save to My files to keep it in your account.');
+      if (o.tool !== 'cutlist' && o.tool !== 'smart') throw new Error('That file is from another tool, not the Smart Generator.');
+      var kept = o.tool === 'cutlist' ? fromCutlist(o.data) : applyDesign(o.data);
+      doc().name = String(o.name || '').slice(0, 80); doc().mark = 'old'; keepDocs();   // not in the account yet
+      showCur('Opened from a file. Save keeps it in your account.'); sayKept('Opened "' + o.name + '".', kind(), kept);
     }).catch(function (e) { alert(e.message || 'Could not open that file.'); });
   };
   $('exDae').onclick = function () { exp('dae'); };
 
   // The shared Files panel (js/tool-bar.js, 2026-11-24): open, rename, duplicate, move, download and delete (with Undo)
   // without leaving the tool. Same /api/files storage as before.
-  function afterEdit(it) { return function (f) { if (curFile && curFile.id === it.id) { curFile = f; showCur(); } }; }
+  function eachOpen(id, fn) { Object.keys(docs).forEach(function (k) { if (docs[k].file && docs[k].file.id === id) fn(docs[k]); }); keepDocs(); showCur(); }
+  function afterEdit(it) { return function (f) { eachOpen(it.id, function (d) { d.file = meta(f, d.file); }); }; }
   function oldList() { return Promise.reject(new Error('This one was saved in the old Cutlist. Open it and use Save to My files first; then you can rename, copy or move it.')); }
   if (window.ToolBar) ToolBar.files({
     title: 'Smart Generator designs', noun: 'design', member: true,
-    current: function () { return curFile ? curFile.name : ''; },
+    more: [['New design', function () { newDialog(kind()); }]],
+    current: function () { return doc().file ? doc().file.name : ''; },
     list: function () {
       return Promise.all([MyFiles.clients(), MyFiles.list(), Concierge.api('/cutlists').catch(function () { return {}; })]).then(function (r) {
         fileClients = r[0]; var old = (r[2].cutlists || []).map(function (c) { return { id: 'c' + c.id, cl: c.id, name: c.name, where: 'From the old Cutlist', updated: c.updated_at }; }), nm = {}; r[0].forEach(function (c) { nm[c.id] = c.name; });
@@ -1887,7 +2056,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       });
     },
     open: function (it) { if (it.cl) openCutlist(it.cl); else openFile(it.id); },
-    save: function () { $('fSave').click(); },
+    save: function () { return saveDesign(); },
     upload: function () { $('fUp').click(); },
     rename: function (it, name) { if (it.cl) return oldList(); return MyFiles.update(it.id, { name: name }).then(afterEdit(it)); },
     move: function (it) {
@@ -1901,7 +2070,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       if (it.cl) return Concierge.api('/cutlists/' + it.cl).then(function (r) { return Concierge.api('/cutlists/' + it.cl, { method: 'DELETE' }).then(function () { return function () { return Concierge.api('/cutlists', { method: 'POST', body: { name: r.cutlist.name, config: r.cutlist.config } }); }; }); });
       return MyFiles.get(it.id).then(function (f) {
         return MyFiles.remove(it.id).then(function () {
-          if (curFile && curFile.id === it.id) { curFile = null; showCur(''); }
+          eachOpen(it.id, function (d) { d.name = d.file.name; d.file = null; d.mark = 'old'; });
           return function () { return MyFiles.create({ tool: 'smart', name: f.name, client_id: f.client_id, job: f.job, data: f.data }); };
         });
       });
@@ -2674,8 +2843,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     };
   });
   $('fLoad').onclick = function () {
-    if (FS.blocks.length && !confirm('Replace the furniture on screen with this starter? Save it to My files or download it first if you want to keep it.')) return;
-    FS = fStarter($('fStarter').value); fDraw(); fSave(); run();
+    newDesign('furniture', { starter: $('fStarter').value, proj: doc().file ? null : doc().proj });   // never over the open file
   };
   ['f-thick', 'f-bthick', 'f-gap', 'f-rungap', 'f-profh', 'f-profd', 'f-finger', 'f-runner'].forEach(function (id) { $(id).addEventListener('input', function () { if (!FS) return; FS.cons = fCons(); fSave(); run(); }); });
   if (FOK) fLoad();
@@ -3326,10 +3494,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   });
   $('su-next').onclick = function () { if (!this.disabled) showTab('runs'); };
   $('su-new').onclick = function () {
-    if (KS.runs.length && !confirm('Start a new ' + roomWord() + ' from a blank Setup? The ' + roomWord() + ' on screen is cleared, so save it to My files or download it first if you want to keep it.')) return;
-    var cons = kCurCons(); KS = blankKitchen(); KS.cons = cons;   // your construction settings stay
-    jobOnly = false; curRun = 0; kSave(); kTop(); drawRuns(); drawTabs(); run(); showTab('setup');
-    $('su-back').focus();
+    newDialog(room);
   };
   $('su-rebuild').onclick = function () { if (confirm('Make the runs again from this setup? The changes you made to them by hand will be lost.')) { applySetup(); drawSetup(); } };
 
@@ -3596,6 +3761,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (KOK && KS && r2 !== room) { kSave(); jobOnly = false; room = r2; kLoad(); }   // each room keeps its own design
     room = r2;
     if (m === 'furniture' && !FOK) m = 'wardrobe';
+    barNote = '';
     mode = m === 'kitchen' || m === 'laundry' ? 'kitchen' : m === 'furniture' ? 'furniture' : 'wardrobe'; put(MODE, mode === 'kitchen' ? room : mode);
     var on = mode === 'kitchen' ? room : mode;
     document.querySelectorAll('.mode button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === on ? 'true' : 'false'); });
@@ -3628,8 +3794,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     setMode(start);
     if (fileHash) openFile(+fileHash[1]);
     if (oldId) openCutlist(+oldId[1]);
-    proj = window.MyFiles && MyFiles.takeProject ? MyFiles.takeProject('smart') : null;
-    if (proj) showCur('For ' + (proj.client ? proj.client + ' › ' : '') + proj.project + '. Save to My files puts the design in that project. If the design on screen is from another job, start a new one first.');
+    var pj = window.MyFiles && MyFiles.takeProject ? MyFiles.takeProject('smart') : null;
+    loadClients(); if (pj) newDialog(kind(), pj);
     var rh = takeRoom(); if (rh) openRoom(rh);
     if (fromPlanner) showCur('Your design from the wardrobe planner is loaded. Every part and the materials price are on this page: check the sizes against your room before you buy or cut.');
   }

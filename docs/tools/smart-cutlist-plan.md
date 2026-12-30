@@ -400,3 +400,14 @@ Owner: "In any tool, we should be able to switch from mm to cm like you've done 
 - Always mm: the Settings tab, the checks box (it says so in cm), cut list, prints, packs, 3D part sizes.
 - Wardrobe planner and price estimator: same switch; their WhatsApp message uses the chosen unit. Cut Sheet: its own switch reads and sets the same choice. Job Pricing and Invoices take no sizes.
 - Test: `npm run build && node scripts/test-units-page.mjs [picture folder]` (about 25 s): the same design typed in mm and in cm gives the same stored design and cut list.
+
+## 13. The design bar: New, Open, Save (built 2026-12-30)
+Owner: "Smart generator seems to lack the ability to start a new project, it just continues from the last entries input. There should be options at the top that tap into file management and creation."
+
+- **Where:** first thing under the tool bar, above the under-construction notice, so it is on the first screen of a phone. The console keeps one Save to My files button; the old My files buttons there are gone.
+- **New design** (`newDialog`, `newDesign`): kind, optional name, client and project (members), a starter for furniture, and Keep mine / Back to standard when the construction settings are not standard. Start a new kitchen / wardrobe and the furniture starter button go the same way. "New design" on a project page opens this box with the project filled in; before, the old design stayed on screen.
+- **What is open** is kept per kind in `nwd-smart-docs` (file, name, project, fingerprint of the last save). Before this one variable served all four kinds and was lost on refresh, so a refresh forgot the open file, and saving a kitchen after opening a wardrobe offered to save over the wardrobe file.
+- **Save** goes straight over the open file. If the account's copy was changed elsewhere since it was opened, it asks first; if the file was deleted, it is saved as a new one.
+- **Nothing unsaved is thrown away:** `stash(kind)` keeps the design being replaced (one per kind, `nwd-smart-prev-<kind>`, on this device). Undo on the message, or More, Bring back the previous one.
+- The state is drawn after the build, because the build fills in what a design leaves out (drawn before it, a saved wardrobe looked changed after a refresh).
+- Test: `node scripts/test-files-bar.mjs` (pretend account, no server needed).

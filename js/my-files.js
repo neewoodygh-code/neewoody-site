@@ -102,7 +102,7 @@
   };
 
   // ---------- the folder dialog: name, client, job ----------
-  var css = '.mf-dlg{border:none;border-radius:8px;padding:0;max-width:440px;width:calc(100% - 32px);color:#17130f;background:#f7f3ec;box-shadow:0 12px 40px rgba(0,0,0,.3)}' +
+  var css = '.mf-dlg{margin:auto;border:none;border-radius:8px;padding:0;max-width:440px;width:calc(100% - 32px);color:#17130f;background:#f7f3ec;box-shadow:0 12px 40px rgba(0,0,0,.3)}' +
     '.mf-dlg::backdrop{background:rgba(23,19,15,.45)}.mf-dlg form{padding:1.2rem 1.3rem 1.3rem}.mf-dlg h2{font-size:1.15rem;font-weight:600;margin:0 0 .8rem}' +
     '.mf-dlg label{display:block;font-size:.85rem;font-weight:600;margin:.7rem 0 .3rem}.mf-dlg input,.mf-dlg select{width:100%;font:inherit;font-size:1rem;padding:.6rem .7rem;border:1px solid #c9c0b3;border-radius:5px;background:#fff;box-sizing:border-box}' +
     '.mf-dlg .mf-hint{font-size:.8rem;color:#554d43;margin-top:.3rem}.mf-dlg .mf-acts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.1rem}' +
@@ -119,6 +119,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   M.esc = esc;
 
+  // also: before / after (html above the name / under the folders), ready(dialog), folder false (no client or project), nameOptional, nameHint
   // opts: {title, name, clientId, job, clients, files (for job suggestions), primary, secondary, askName}
   // resolves {action:'primary'|'secondary', name, client_id, job} or null (cancelled); a new client is created first
   M.folderDialog = function (o) {
@@ -127,14 +128,14 @@
       var d = document.createElement('dialog'); d.className = 'mf-dlg';
       var cl = (o.clients || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
       var jobs = {}; (o.files || []).forEach(function (f) { if (f.job) jobs[f.job] = 1; });
-      d.innerHTML = '<form method="dialog"><h2>' + esc(o.title) + '</h2>' +
-        (o.askName === false ? '' : '<label for="mf-name">Name</label><input id="mf-name" maxlength="80" required value="' + esc(o.name || '') + '">') +
-        '<label for="mf-client">Client (the folder)</label><select id="mf-client"><option value="">No client</option>' +
+      d.innerHTML = '<form method="dialog"><h2>' + esc(o.title) + '</h2>' + (o.before || '') +
+        (o.askName === false ? '' : '<label for="mf-name">Name</label><input id="mf-name" maxlength="80"' + (o.nameOptional ? '' : ' required') + ' value="' + esc(o.name || '') + '">' + (o.nameHint ? '<div class="mf-hint">' + esc(o.nameHint) + '</div>' : '')) +
+        '<div' + (o.folder === false ? ' hidden' : '') + '><label for="mf-client">Client (the folder)</label><select id="mf-client"><option value="">No client</option>' +
         cl.map(function (c) { return '<option value="' + c.id + '"' + (+o.clientId === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') +
         '<option value="new">New client…</option></select>' +
         '<div id="mf-newwrap" hidden><label for="mf-new">New client name</label><input id="mf-new" maxlength="80"></div>' +
         (o.askJob === false ? '<input type="hidden" id="mf-job" value="">' : '<label for="mf-job">' + esc(o.jobLabel || 'Project (a folder inside the client)') + '</label><input id="mf-job" maxlength="80" list="mf-jobs" placeholder="e.g. Kitchen, Laundry" value="' + esc(o.job || '') + '">' +
-        '<datalist id="mf-jobs">' + Object.keys(jobs).map(function (j) { return '<option value="' + esc(j) + '">'; }).join('') + '</datalist>') +
+        '<datalist id="mf-jobs">' + Object.keys(jobs).map(function (j) { return '<option value="' + esc(j) + '">'; }).join('') + '</datalist>') + '</div>' + (o.after || '') +
         '<div class="mf-acts"><button type="button" class="mf-go" data-a="primary">' + esc(o.primary || 'Save') + '</button>' +
         (o.secondary ? '<button type="button" data-a="secondary">' + esc(o.secondary) + '</button>' : '') +
         '<button type="button" data-a="cancel">Cancel</button></div><div class="mf-msg" role="status"></div></form>';
@@ -147,7 +148,7 @@
         b.addEventListener('click', function () {
           var a = b.dataset.a; if (a === 'cancel') return done(null);
           var nameEl = d.querySelector('#mf-name'), name = nameEl ? nameEl.value.trim() : '';
-          if (nameEl && !name) { msg.textContent = 'Give it a name.'; nameEl.focus(); return; }
+          if (nameEl && !name && !o.nameOptional) { msg.textContent = 'Give it a name.'; nameEl.focus(); return; }
           var job = d.querySelector('#mf-job').value.trim();
           if (o.needJob && !job) { msg.textContent = 'Give the project a name.'; d.querySelector('#mf-job').focus(); return; }
           if (sel.value === 'new') {
@@ -161,8 +162,9 @@
           done({ action: a, name: name, client_id: sel.value ? +sel.value : null, job: job });
         });
       });
+      if (o.ready) o.ready(d);
       d.showModal();
-      var first = d.querySelector('#mf-name') || sel; first.focus();
+      var first = d.querySelector('input[type=radio]:checked') || d.querySelector('#mf-name') || sel; first.focus();
     });
   };
 
