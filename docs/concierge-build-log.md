@@ -143,3 +143,13 @@ Owner: "the problem was just data entry not being user friendly." `js/measure-wa
 - "New ... here" uses the project page's hand-over (`sendProject`) and reloads the tool; Job Pricing starts the quote in place.
 - Job Pricing now loads `concierge.js`; it asks before unsaved quote changes are left, and opening another quote while one is open shows the right one (the editor is keyed by quote).
 - Test: `node scripts/test-tool-projects.mjs` (second test member, so it can run beside `test-projects.mjs`).
+
+## Project picker in Invoices and Job Pricing (2026-12-31)
+Owner: "tried to move the bed and bunk bed invoices into the appropriate folder so it would join the cut sheets and found the functionality missing".
+- `MyFiles.filer(tool, changed)` = which project each save is in (`of`, `load`, `set`, `choose`), from `/api/places`. Nothing is added to the quote or invoice.
+- Invoices: project line under Save, button per row in My invoices, Put in a project in the Files menu. One not saved yet keeps its choice as `INV.fileIn` until the first save. The printed field is now called "Project name on the document".
+- Job Pricing: Project on the Setup tab, in the quote menu and for several ticked quotes; the card shows it. A quote moved to another client leaves the old client's project.
+- The first save of something in no project asks once (`quiet`: not asked with no projects or no connection; the save itself never waits). Copies stay in the same project.
+- Files panel: Move on every save inside a project (groups of several cut lists are moved from the Cut Sheet).
+- `nwd-invoice-handoff` carries `home` (the quote's project); the Cut Sheet's Price this job now sends the project of lists filed later too (it only sent projects chosen before the first save).
+- Review the same day: 43 pages, 410 links, every button in the tools and member tabs. Fixed: 404 page scrolled sideways on phones, Job Pricing blocked zooming on phones, unlabelled fields in Invoices.

@@ -836,8 +836,8 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 </div>
 
 <script src="js/concierge.js?v=20261113b"></script>
-<script src="js/tool-bar.js?v=20261231"></script>
-<script src="js/my-files.js?v=20261231"></script>
+<script src="js/tool-bar.js?v=20261231b"></script>
+<script src="js/my-files.js?v=20261231b"></script>
 <script>
 /* Inside Carpentry Concierge the way "home" is the Concierge, not the Neewoody site (owner 2026-11-17):
    members go to their member area, everyone else to the Concierge front page. Only the NW logo leads to neewoodygh.com. */
@@ -1580,7 +1580,7 @@ if(window.ToolBar) ToolBar.files({
     p.lists.unshift({ id:'l'+now, name:csFreeName(p,l.name), savedAt:now, data:JSON.parse(JSON.stringify(l.data||{})) }); p.updatedAt=now;
     projSave(arr); renderListChips(); renderProjectCount();
   },
-  move:function(it){
+  moveLabel:'Put in a project', move:function(it){
     if(csMember()) return csAsk(it.pid, it.lid);
     var to=(prompt('Move "'+it.name+'" to which project? Type the project\'s name (a new name makes a new project).', it.where)||'').trim();
     if(!to || to.toLowerCase()===it.where.toLowerCase()) return false;
@@ -2252,7 +2252,7 @@ function priceJob(){
     lines.push({group:'Edge banding application', name:'Edge banding application, per roll', qty:rolls, price:num(U.applyPrice,0)});
   }
   var hp=curProjId&&findProj(projStore(),curProjId);
-  PricingHandoff.send({ from:'Cut Sheet', project:hp&&hp.home||null, item:printLabel()||'', note:'Cut Sheet: '+gs.length+' colour'+(gs.length!==1?'s':'')+', '+(bandMM/1000).toFixed(1)+' m edge band. Hardware is not on a cut sheet: add it under Fixtures.', lines:lines });
+  PricingHandoff.send({ from:'Cut Sheet', project:csMember() ? csWhere(hp) : null, item:printLabel()||'', note:'Cut Sheet: '+gs.length+' colour'+(gs.length!==1?'s':'')+', '+(bandMM/1000).toFixed(1)+' m edge band. Hardware is not on a cut sheet: add it under Fixtures.', lines:lines });
 }
 // Print running header, rendered as a repeating <thead> cell (see renderSheet).
 function buildPrintHead(gs){

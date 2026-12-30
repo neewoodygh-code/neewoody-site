@@ -91,8 +91,8 @@
 <div id="root"></div>
 <script src="js/concierge.js?v=20261113b"></script>
 <script src="js/tool-settings.js?v=20261124"></script>
-<script src="js/tool-bar.js?v=20261231"></script>
-<script src="js/my-files.js?v=20261231"></script>
+<script src="js/tool-bar.js?v=20261231b"></script>
+<script src="js/my-files.js?v=20261231b"></script>
 <script src="js/quote-calc.js?v=20261224"></script>
 <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
@@ -301,8 +301,8 @@ const CtrlInp=({value,onChange,placeholder,style:st={},...rest})=>(
   <input value={value||''} onChange={onChange} placeholder={placeholder||''}
     style={{background:S.bgAlt,border:`1px solid ${S.border}`,borderRadius:4,color:S.dark,padding:'7px 10px',fontFamily:FB,fontSize:'.88rem',outline:'none',width:'100%',...st}} {...rest}/>
 );
-const CtrlSel=({value,onChange,children,style:st={}})=>(
-  <select value={value} onChange={onChange}
+const CtrlSel=({value,onChange,children,style:st={},...more})=>(
+  <select {...more} value={value} onChange={onChange}
     style={{background:S.bgAlt,border:`1px solid ${S.border}`,borderRadius:4,color:S.dark,padding:'7px 10px',fontFamily:FB,fontSize:'.88rem',outline:'none',width:'100%',appearance:'none',...st}}>
     {children}
   </select>
@@ -874,7 +874,7 @@ function ChecklistRow({ done, label, onClick }) {
 }
 
 // ── Quote actions menu (⋯ on each dashboard card) ──────────────────────
-function QuoteMenu({ q, onOpen, onRename, onDuplicate, onMove, onStatus, onDelete }) {
+function QuoteMenu({ q, onOpen, onRename, onDuplicate, onMove, onFile, filed, onStatus, onDelete }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -898,6 +898,7 @@ function QuoteMenu({ q, onOpen, onRename, onDuplicate, onMove, onStatus, onDelet
           {item('Open', onOpen)}
           {item('Rename item…', onRename)}
           {item('Duplicate', onDuplicate)}
+          {item(filed ? 'Move to another project…' : 'Put in a project…', onFile)}
           {item('Move to another client…', onMove)}
           <div style={{borderTop:`1px solid ${S.border}`,margin:'4px 0',padding:'6px 14px 2px',fontSize:'.6rem',letterSpacing:'.12em',textTransform:'uppercase',color:S.muted,fontFamily:FB}}>Mark as</div>
           <div style={{display:'flex',flexWrap:'wrap',gap:4,padding:'2px 10px 6px'}}>
@@ -945,7 +946,7 @@ function MoveDialog({ count, clients, currentId, onCancel, onMove }) {
 }
 
 function Dashboard({ session, quotes, clients, overheadCfg, onNew, onOpen, onSettings, onClients, onLogout, onSaveOverhead,
-                     onRenameQuote, onDuplicate, onMove, onStatus, onDelete, onRenameClient, undo, onUndo }) {
+                     onRenameQuote, onDuplicate, onMove, onFile, projectOf, onStatus, onDelete, onRenameClient, undo, onUndo }) {
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState({});
   const [query, setQuery] = useState('');
@@ -1058,6 +1059,7 @@ function Dashboard({ session, quotes, clients, overheadCfg, onNew, onOpen, onSet
                   <option value="">Mark as…</option>
                   {Object.entries(STATUS_META).map(([k,m])=><option key={k} value={k}>{m.label}</option>)}
                 </CtrlSel>
+                <Btn ch="Put in a project…" onClick={()=>onFile(selIds).then(done=>{ if (done) clearSel(); })} size="sm" outline color={S.cream} style={{borderColor:'rgba(240,232,208,.4)'}}/>
                 <Btn ch="Move…" onClick={()=>setMoving({ids:selIds,currentId:null})} size="sm" outline color={S.cream} style={{borderColor:'rgba(240,232,208,.4)'}}/>
                 <Btn ch="Duplicate" onClick={()=>{ onDuplicate(selIds); clearSel(); }} size="sm" outline color={S.cream} style={{borderColor:'rgba(240,232,208,.4)'}}/>
                 <Btn ch="Delete" onClick={()=>deleteQ(selIds)} size="sm" color={S.err}/>
@@ -1084,8 +1086,8 @@ function Dashboard({ session, quotes, clients, overheadCfg, onNew, onOpen, onSet
                         <div style={{fontSize:'.68rem',color:S.muted,fontFamily:FM}}>{g.quotes.length} quote{g.quotes.length!==1?'s':''}{selInGroup.length>0?` · ${selInGroup.length} selected`:''}</div>
                       </div>
                       <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
-                        {selInGroup.length>0 && <Btn ch={`Send ${selInGroup.length} to Invoice →`} onClick={()=>sendMultipleToInvoice(selInGroup,g.name,overheadCfg)} size="sm" color={S.accent}/>}
-                        {selInGroup.length>1 && <Btn ch="Send as options →" onClick={()=>sendMultipleToInvoice(selInGroup,g.name,overheadCfg,true)} size="sm" outline/>}
+                        {selInGroup.length>0 && <Btn ch={`Send ${selInGroup.length} to Invoice →`} onClick={()=>sendMultipleToInvoice(selInGroup,g.name,overheadCfg,false,projectOf)} size="sm" color={S.accent}/>}
+                        {selInGroup.length>1 && <Btn ch="Send as options →" onClick={()=>sendMultipleToInvoice(selInGroup,g.name,overheadCfg,true,projectOf)} size="sm" outline/>}
                         <Btn ch="+ Quote" onClick={()=>onNew({id:g.clientId, name:g.name})} size="sm" outline/>
                       </div>
                     </div>
@@ -1102,7 +1104,7 @@ function Dashboard({ session, quotes, clients, overheadCfg, onNew, onOpen, onSet
                                 <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:6}}>
                                   <div style={{minWidth:0}}>
                                     <button onClick={()=>onOpen(q.id)} style={{background:'transparent',border:'none',padding:0,textAlign:'left',cursor:'pointer',fontFamily:FD,fontSize:'1.15rem',fontWeight:600,color:S.dark}}>{q.item || 'Untitled item'}</button>
-                                    <div style={{fontSize:'.72rem',color:S.muted,fontFamily:FM,marginTop:2}}>{q.refId} · {q.jobType==='cabinetry'?'Cabinetry':'Hardwood'} · {q.createdAt?fmtDate(q.createdAt):''}{q.updatedAt && q.updatedAt.slice(0,10)!==(q.createdAt||'').slice(0,10)?` · edited ${fmtDate(q.updatedAt)}`:''}</div>
+                                    <div style={{fontSize:'.72rem',color:S.muted,fontFamily:FM,marginTop:2}}>{projectOf(q.id) ? MyFiles.projectLabel(projectOf(q.id))+' · ' : ''}{q.refId} · {q.jobType==='cabinetry'?'Cabinetry':'Hardwood'} · {q.createdAt?fmtDate(q.createdAt):''}{q.updatedAt && q.updatedAt.slice(0,10)!==(q.createdAt||'').slice(0,10)?` · edited ${fmtDate(q.updatedAt)}`:''}</div>
                                   </div>
                                   <div style={{display:'flex',gap:6,alignItems:'center',flexShrink:0}}>
                                     <span style={{fontSize:'.68rem',fontWeight:600,color:sm.color,fontFamily:FM,background:`${sm.color}18`,padding:'3px 8px',borderRadius:4}}>{sm.label}</span>
@@ -1110,6 +1112,7 @@ function Dashboard({ session, quotes, clients, overheadCfg, onNew, onOpen, onSet
                                       onOpen={()=>onOpen(q.id)}
                                       onRename={()=>renameQ(q)}
                                       onDuplicate={()=>onDuplicate([q.id])}
+                                      onFile={()=>onFile([q.id])} filed={!!projectOf(q.id)}
                                       onMove={()=>setMoving({ids:[q.id],currentId:q.clientId})}
                                       onStatus={st=>onStatus([q.id],st)}
                                       onDelete={()=>deleteQ([q.id])}/>
@@ -1255,7 +1258,7 @@ function applyHandoff(q, h, quotes, isOwner) {
 let unsavedQuote = false;
 const mayLeave = () => !unsavedQuote || confirm('This quote has changes that are not saved. Leave it without saving?');
 window.addEventListener('beforeunload', e => { if (unsavedQuote) { e.preventDefault(); e.returnValue = ''; } });
-function QuoteEditor({ quote:initial, clients, ensureClient, overheadCfg, session, onSave, onBack, startTab }) {
+function QuoteEditor({ quote:initial, clients, ensureClient, overheadCfg, session, onSave, onBack, startTab, project, onFile }) {
   const [q, setQ]       = useState(initial);
   const [tab, setTab]   = useState(startTab || 'setup');
   const [saving, setSaving] = useState(false);
@@ -1293,10 +1296,11 @@ function QuoteEditor({ quote:initial, clients, ensureClient, overheadCfg, sessio
         {TABS.map(t=><button key={t.id} onClick={()=>setTab(t.id)} style={{background:'transparent',border:'none',marginBottom:-1,borderBottom:tab===t.id?`2px solid ${S.accent}`:'2px solid transparent',color:tab===t.id?S.accent:S.muted,padding:'9px 14px',fontFamily:FB,fontSize:'.78rem',fontWeight:600,cursor:'pointer',whiteSpace:'nowrap'}}>{t.l}</button>)}
       </div>
       <div style={{flex:1,overflowY:'auto',padding:16,maxWidth:700,width:'100%',margin:'0 auto'}}>
-        {tab==='setup'     && <SetupTab q={q} upd={upd} calc={calc} overheadCfg={overheadCfg} clients={clients}/>}
+        {tab==='setup'     && <SetupTab q={q} upd={upd} calc={calc} overheadCfg={overheadCfg} clients={clients} project={project}
+          onFile={()=>onFile([q.id]).then(v=>{ if (v && v.project && v.project.client && !(q.client||'').trim()) upd({client:v.project.client, clientId:v.project.client_id}); })}/>}
         {tab==='materials' && <MaterialsTab q={q} upd={upd}/>}
         {tab==='logistics' && <LogisticsTab q={q} upd={upd}/>}
-        {tab==='summary'   && <SummaryTab q={q} calc={calc} cfg={overheadCfg} session={session} brand={overheadCfg?.brand} onStatusChange={s=>upd({status:s})} onSave={save}/>}
+        {tab==='summary'   && <SummaryTab project={project} q={q} calc={calc} cfg={overheadCfg} session={session} brand={overheadCfg?.brand} onStatusChange={s=>upd({status:s})} onSave={save}/>}
         {tab==='costs'     && <CostsTab q={q} upd={upd} calc={calc}/>}
         {tab==='notes'     && <div><Lbl ch="Notes"/><CtrlTA value={q.notes} onChange={e=>upd({notes:e.target.value})} rows={8} placeholder="Client context, special requirements, follow-up notes…"/></div>}
         {(() => {
@@ -1315,7 +1319,7 @@ function QuoteEditor({ quote:initial, clients, ensureClient, overheadCfg, sessio
 }
 
 // ── Setup Tab ─────────────────────────────────────────────────────────
-function SetupTab({ q, upd, calc, overheadCfg, clients }) {
+function SetupTab({ q, upd, calc, overheadCfg, clients, project, onFile }) {
   const totalDays = (q.workshopDays||0)+(q.siteDays||0);
   const addCrewRow = () => upd({crew:[...q.crew,{id:uid(),roleId:'hand',count:1,days:null}]});
   const updCrew = (id,u) => upd({crew:q.crew.map(r=>r.id===id?{...r,...u}:r)});
@@ -1330,7 +1334,7 @@ function SetupTab({ q, upd, calc, overheadCfg, clients }) {
           {(() => {
             const linked = !!(q.clientId && (clients||[]).some(c=>c.id===q.clientId));
             return (<React.Fragment>
-              <CtrlSel value={linked?String(q.clientId):''} onChange={e=>{
+              <CtrlSel aria-label="Client" value={linked?String(q.clientId):''} onChange={e=>{
                 const v = e.target.value;
                 if (!v) { upd({clientId:null}); return; }
                 const c = (clients||[]).find(c=>String(c.id)===v);
@@ -1345,7 +1349,16 @@ function SetupTab({ q, upd, calc, overheadCfg, clients }) {
           <div style={{fontSize:'.68rem',color:S.muted,fontFamily:FM,marginTop:4}}>Select an existing client, or leave "+ New client…" and type a name below — saved to your shared Clients list, same one the Cut Sheet Generator uses.</div>
         </div>
         <div>
-          <Lbl ch="Item / project"/>
+          <Lbl ch="Project"/>
+          <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'6px 14px',fontFamily:FB,fontSize:'.9rem'}}>
+            {project && <button type="button" onClick={()=>ToolBar.openFiles(project)} title="Everything saved in this project"
+              style={{background:'transparent',border:'none',padding:'6px 0',font:'inherit',fontWeight:600,color:S.dark,textDecoration:'underline',textUnderlineOffset:3,cursor:'pointer',textAlign:'left'}}>{MyFiles.projectLabel(project)}</button>}
+            <Btn ch={project?'Change':'Put in a project'} onClick={onFile} size="sm" outline/>
+          </div>
+          <div style={{fontSize:'.68rem',color:S.muted,fontFamily:FM,marginTop:4}}>Keeps this quote with the cut sheets, designs and invoices of the same job.</div>
+        </div>
+        <div>
+          <Lbl ch="Item"/>
           <CtrlInp value={q.item} onChange={e=>upd({item:e.target.value})} placeholder="e.g. Kitchen cabinets, Built-in wardrobe"/>
           <div style={{fontSize:'.68rem',color:S.muted,fontFamily:FM,marginTop:4}}>What this specific quote is for — a client can have several quotes, each for a different piece.</div>
         </div>
@@ -1896,9 +1909,9 @@ function InternalSheet({ kind, q, calc, cfg, session, brand, onClose }) {
 // Both tools are same-origin, so we hand off via localStorage and navigate.
 // The invoice tool seeds a new draft on load, then the member itemises /
 // adds terms / prints.
-function sendToInvoice(q, calc, qty) {
+function sendToInvoice(q, calc, qty, home) {
   const payload = {
-    v: 1, ts: Date.now(),
+    v: 1, ts: Date.now(), home: home || null,
     client: q.client || '', project: q.item || '', ref: q.refId || '',
     total: Math.round(calc.quotedPrice || 0),
     qty: Math.max(1, Math.round(+qty || 1)),
@@ -1914,19 +1927,20 @@ function sendToInvoice(q, calc, qty) {
 // asOptions → the invoice generator builds one "client picks one" options
 // section on a Quote (e.g. laminate vs plywood vs drywall panelling) instead
 // of adding the quotes together as separate lines.
-function sendMultipleToInvoice(quotes, clientName, overheadCfg, asOptions) {
+function sendMultipleToInvoice(quotes, clientName, overheadCfg, asOptions, projectOf) {
+  const home = projectOf(quotes[0].id), same = home && quotes.every(q => MyFiles.sameProject(projectOf(q.id), home));   // all in one project: the invoice goes there too
   const items = quotes.map(q => ({
     desc: asOptions ? (q.item || q.refId || 'Option') : (q.item || 'Bespoke furniture') + (q.refId ? ' (' + q.refId + ')' : ''),
     qty: 1,
     unit: Math.round(calcQuote(q, overheadCfg).quotedPrice || 0),
   }));
-  const payload = { v: 1, ts: Date.now(), client: clientName || '', project: '', items, asOptions: !!asOptions };
+  const payload = { v: 1, ts: Date.now(), client: clientName || '', project: '', items, asOptions: !!asOptions, home: same ? home : null };
   try { localStorage.setItem('nwd-invoice-handoff', JSON.stringify(payload)); } catch (e) {}
   window.location.href = '/invoice-generator.html';
 }
 
 // ── Summary Tab ───────────────────────────────────────────────────────
-function SummaryTab({ q, calc, cfg, session, brand, onStatusChange, onSave }) {
+function SummaryTab({ project, q, calc, cfg, session, brand, onStatusChange, onSave }) {
   const [showClient, setShowClient] = useState(false);
   const [sheet, setSheet] = useState(null); // 'market' | 'cost' | null
   const [sendQty, setSendQty] = useState(1);
@@ -2005,7 +2019,7 @@ function SummaryTab({ q, calc, cfg, session, brand, onStatusChange, onSave }) {
               : 'One line item at the full quoted price'}
           </div>
         </div>
-        <Btn ch="Send to Invoice Generator →" onClick={()=>sendToInvoice(q,calc,sendQty)} full color={S.accent}/>
+        <Btn ch="Send to Invoice Generator →" onClick={()=>sendToInvoice(q,calc,sendQty,project)} full color={S.accent}/>
       </div>}/>
       <Card ch={<div>
         <Lbl ch="Quote status"/>
@@ -2254,6 +2268,18 @@ function App() {
   // The shared Files panel (js/tool-bar.js, 2026-11-24): the quotes, without leaving the quote you are in.
   // live.current always holds this render's state and actions, so the panel never works on a stale list.
   const live = useRef({});
+  // which project each quote is in: My files' own record (2026-12-31); the quote itself is not marked
+  const [, redrawFiled] = useState(0);
+  const filed = useRef(null);
+  if (!filed.current) filed.current = MyFiles.filer('quote', () => redrawFiled(n => n + 1));
+  const projectAt = id => projectOf.current[id] || filed.current.of(id);
+  const fileQuotes = (ids, o) => {
+    const q = quotes.find(x => x.id === ids[0]) || {};
+    return filed.current.choose(ids, { title: ids.length > 1 ? `Put ${ids.length} quotes in a project` : `Put "${q.item || q.refId || 'this quote'}" in a project`, saves: { quotes }, ...o })
+      .then(v => { if (v) { ids.forEach(id => { delete projectOf.current[id]; }); ToolBar.toast(v.project ? 'Put in ' + v.project.project + '.' : 'Not in a project.'); } return v; })
+      .catch(e => { alert(e && e.data ? MyFiles.err(e) : (e && e.message) || 'Could not do that. Check your connection and try again.'); return null; });
+  };
+  useEffect(() => { if (session) filed.current.load().catch(() => {}); }, [session]);
   useEffect(() => {
     if (!window.ToolBar) return;
     const L = () => live.current;
@@ -2264,11 +2290,12 @@ function App() {
       startIn: p => { if (mayLeave()) L().startInProject(p); },
       current: () => { const q = L().screen === 'editor' && L().quotes.find(x => x.id === L().activeId); return q ? (q.item || 'Untitled item') : ''; },
       more: [['All quotes (dashboard)', () => { setScreen('dashboard'); window.scrollTo(0, 0); }], ['New quote', () => L().createNew()]],
-      list: () => Promise.resolve(L().quotes.map(q => ({ id: q.id, name: q.item || 'Untitled item', where: [q.client, q.refId].filter(Boolean).join(' · '), updated: q.updatedAt || q.createdAt || '', q }))),
+      list: () => Promise.resolve(L().quotes.map(q => ({ id: q.id, name: q.item || 'Untitled item', where: [L().projectOf(q.id) ? MyFiles.projectLabel(L().projectOf(q.id)) : q.client, q.refId].filter(Boolean).join(' · '), updated: q.updatedAt || q.createdAt || '', q }))),
       open: it => { if (!mayLeave()) return; L().openQuote(it.id); window.scrollTo(0, 0); },
       rename: (it, name) => L().renameQuote(it.id, name),
       duplicate: it => L().duplicateQuotes([it.id]),
-      move: it => { const n = prompt('Move "' + it.name + '" to which client? Type the client\'s name.', it.q.client || ''); if (n == null || !n.trim()) return false; return L().moveQuotes([it.id], n.trim()); },
+      moveLabel: 'Put in a project', move: it => L().fileQuotes([it.id]).then(v => !!v),
+      placed: () => filed.current.load().catch(() => {}),
       download: it => { if (window.MyFiles) MyFiles.download((it.q.refId ? it.q.refId + ' ' : '') + it.name, 'quote', it.q); },
       upload: () => ToolBar.pickFile(f => MyFiles.readUpload(f).then(o => {
         if (o.tool !== 'quote' || !o.data) throw new Error('That file is from another tool, not Job Pricing.');
@@ -2320,10 +2347,8 @@ function App() {
     await saveQuotes(next);
     const p = projectOf.current[updated.id];
     if (p && (updated.clientId || null) === (p.client_id || null))   // moved to another client: leave it there
-      try {   // this page has its own API helper (no concierge.js); a failure is tried again at the next save
-        const r = await carpFetch('/places', 'PUT', { tool: 'quote', ref: updated.id, client_id: p.client_id || null, job: p.project });
-        if (r && r.ok) delete projectOf.current[updated.id];
-      } catch (e) {}
+      try { await filed.current.set(updated.id, p); delete projectOf.current[updated.id]; } catch (e) { ToolBar.toast('Saved, but not put in ' + p.project + ' yet. Press Save again when you have a connection.'); }
+    else if (!p && !updated.updatedAt && !filed.current.of(updated.id)) fileQuotes([updated.id], { title: 'Which project is this quote for?', quiet: true, saves: { quotes: next } });
   };
 
   // ── Dashboard project-management actions ──
@@ -2348,7 +2373,9 @@ function App() {
   const setQuoteStatus = (ids, status) => patchQuotes(ids, q => ({ ...q, status }));
   const moveQuotes = async (ids, name) => {
     const c = await ensureClient(name);
-    return patchQuotes(ids, q => ({ ...q, client: c ? c.name : name, clientId: c ? c.id : null }));
+    await patchQuotes(ids, q => ({ ...q, client: c ? c.name : name, clientId: c ? c.id : null }));
+    // a quote given to another client leaves the old client's project
+    for (const id of ids) { const p = filed.current.of(id); if (p && p.client_id !== (c ? c.id : null)) try { await filed.current.set(id, null); } catch (e) {} }
   };
   const duplicateQuotes = ids => {
     dropUndo();
@@ -2360,6 +2387,7 @@ function App() {
       const copy = JSON.parse(JSON.stringify(q));
       n += 1;
       copy.id = uid();
+      const home = projectAt(q.id); if (home) filed.current.set(copy.id, home).catch(() => {});   // the copy goes in the same project
       copy.refId = `${refPrefix}-${String(n).padStart(3,'0')}`;
       copy.item = `${q.item || 'Untitled item'} (copy)`;
       copy.status = 'draft';
@@ -2375,7 +2403,7 @@ function App() {
     const q = { ...JSON.parse(JSON.stringify(data)), id: uid(), refId: `${refPrefix}-${String(n).padStart(3,'0')}`, createdAt: nowISO(), updatedAt: nowISO() };
     return saveQuotes([...quotes, q]).then(() => { setActiveId(q.id); setScreen('editor'); });
   };
-  live.current = { quotes, screen, activeId, createNew, startInProject: p => fromProject(p, quotes, { business_name: session && session.workshopName }), openQuote, renameQuote, duplicateQuotes, moveQuotes, saveQuotes, importQuote };
+  live.current = { quotes, screen, activeId, createNew, startInProject: p => fromProject(p, quotes, { business_name: session && session.workshopName }), openQuote, renameQuote, duplicateQuotes, fileQuotes, projectOf: projectAt, saveQuotes, importQuote };
   const deleteQuotes = ids => {
     const before = quotes;
     const n = ids.length;
@@ -2436,6 +2464,8 @@ function App() {
       onRenameQuote={renameQuote}
       onDuplicate={duplicateQuotes}
       onMove={moveQuotes}
+      onFile={fileQuotes}
+      projectOf={projectAt}
       onStatus={setQuoteStatus}
       onDelete={deleteQuotes}
       onRenameClient={renameClient}
@@ -2474,6 +2504,8 @@ function App() {
         overheadCfg={overheadCfg}
         session={session}
         startTab={editorTab}
+        project={projectAt(q.id)}
+        onFile={fileQuotes}
         onSave={async updated => { await saveQuote(updated); }}
         onBack={()=>{ setEditorTab('setup'); setScreen('dashboard'); }}/>
     );

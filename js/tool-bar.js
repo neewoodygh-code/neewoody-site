@@ -198,12 +198,13 @@
       var i = open.push(o) - 1, t = '<b>' + esc(name) + '</b><small>' + esc(small.filter(Boolean).join(' · ')) + '</small>';
       return '<li class="fp-row">' + (o.href ? '<a class="fp-open" href="' + esc(o.href) + '">' + t + '</a>' : '<button type="button" class="fp-open" data-i="' + i + '">' + t + '</button>') + (end || '') + '</li>';
     };
+    var put = function (l, r, text, label) { return '<button type="button" class="fp-put" data-r="' + l.indexOf(r) + '" aria-label="' + esc(label) + '">' + text + '</button>'; };
     var mine = function (r) { return r.tool === adapter.kind || (r.tool === 'cutlist' && adapter.kind === 'smart'); };
     var save = function (r, end) {   // a save; a group of cut lists shows each of its lists
       var word = MyFiles.TOOL[r.tool] || '', lists = r.group && !end ? r.group.lists || [] : [];
       if (lists.length) return lists.filter(function (l) { return has(l.name + ' ' + r.name); }).map(function (l) {
         return row(mine(r) ? { r: r, sub: l } : { href: '/cut-sheet.html#list=' + encodeURIComponent(r.ref + '|' + l.id) }, l.name, [l.savedAt ? when(l.savedAt) : '']); }).join('');
-      return has(r.name + ' ' + word + ' ' + r.folder) ? row(mine(r) ? { r: r } : { href: MyFiles.openHref(r) }, r.name, [end ? word : '', end ? r.folder : '', when(r.t)], end) : '';
+      return has(r.name + ' ' + word + ' ' + r.folder) ? row(mine(r) ? { r: r } : { href: MyFiles.openHref(r) }, r.name, [end ? word : '', end ? r.folder : '', when(r.t)], end || put(p.rows, r, 'Move', 'Move ' + r.name + ' to another project')) : '';
     };
     var p = at && at !== 'loose' && pj.projects.filter(function (x) { return MyFiles.sameProject(MyFiles.asProject(x), at); })[0];
     if (at && at !== 'loose' && !p) at = null;
@@ -219,7 +220,7 @@
       if (!html) html = '<li class="fp-msg">' + (q ? 'Nothing matches "' + esc(qEl.value.trim()) + '".' : 'Nothing saved in this project yet.') + '</li>';
     } else if (at === 'loose') {
       dlg.querySelector('#fp-title').textContent = 'Not in a project'; curEl.textContent = 'Put in a project only changes where it is listed. Nothing changes inside the tools.';
-      html = loose.slice().sort(by).map(function (r) { return save(r, '<button type="button" class="fp-put" data-r="' + loose.indexOf(r) + '" aria-label="Put ' + esc(r.name) + ' in a project">Put in a project</button>'); }).join('') || '<li class="fp-msg">' + (q ? 'Nothing matches "' + esc(qEl.value.trim()) + '".' : 'Everything is in a project.') + '</li>';
+      html = loose.slice().sort(by).map(function (r) { return save(r, put(loose, r, 'Put in a project', 'Put ' + r.name + ' in a project')); }).join('') || '<li class="fp-msg">' + (q ? 'Nothing matches "' + esc(qEl.value.trim()) + '".' : 'Everything is in a project.') + '</li>';
     } else {
       dlg.querySelector('#fp-title').textContent = 'Projects'; curEl.textContent = '';
       acts.push(['New project', function () { MyFiles.newProject(pj.st.clients).then(function (x) { if (x) { at = x; return loadProjects(); } }).catch(fail); }, true]);
@@ -244,12 +245,12 @@
       at = o.loose ? 'loose' : MyFiles.asProject(o.p); qEl.value = ''; drawProjects(); listEl.scrollTop = 0; box.firstChild.focus();
     }; });
     listEl.querySelectorAll('.fp-put').forEach(function (b) { b.onclick = function () {
-      var r = loose[+b.dataset.r];
-      MyFiles.pickProject({ title: 'Put "' + r.name + '" in a project', primary: 'Put in project', saves: adapter.saves ? adapter.saves() : null }).then(function (v) {
-        if (!v) return;
-        return MyFiles.putIn(r, v.project.client_id, v.project.project).then(function () {
+      var r = (p ? p.rows : loose)[+b.dataset.r], from = p && MyFiles.asProject(p);
+      MyFiles.pickProject({ title: from ? 'Move "' + r.name + '"' : 'Put "' + r.name + '" in a project', primary: from ? 'Move' : 'Put in project', on: from, none: from && 'Not in a project', saves: adapter.saves ? adapter.saves() : null }).then(function (v) {
+        if (!v || MyFiles.sameProject(v.project, from)) return;
+        return MyFiles.putIn(r, v.project ? v.project.client_id : from.client_id, v.project ? v.project.project : '').then(function () {
           if (adapter.placed) adapter.placed(r, v.project); return loadProjects();
-        }).then(function () { showToast('Put in ' + v.project.project + '.'); });
+        }).then(function () { showToast(v.project ? 'Put in ' + v.project.project + '.' : 'Taken out of ' + from.project + '.'); });
       }).catch(fail);
     }; });
   }
@@ -267,7 +268,7 @@
       run(adapter.rename(f, n), 'Renamed');
     }]);
     if (adapter.duplicate) opts.push(['Duplicate', function () { run(adapter.duplicate(f), 'Copied'); }]);
-    if (adapter.move) opts.push(['Move to a folder', function () { run(adapter.move(f), ''); }]);
+    if (adapter.move) opts.push([adapter.moveLabel || 'Move to a folder', function () { run(adapter.move(f), ''); }]);
     if (adapter.download) opts.push(['Download', function () { run(adapter.download(f), '', true); }]);
     if (adapter.remove) opts.push(['Delete', function () {
       Promise.resolve(adapter.remove(f)).then(function (undo) {

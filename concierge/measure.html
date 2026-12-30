@@ -124,8 +124,8 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
 </footer>
 
 <script src="/js/concierge.js?v=20261113b"></script>
-<script src="/js/my-files.js?v=20261231"></script>
-<script src="/js/tool-bar.js?v=20261231"></script>
+<script src="/js/my-files.js?v=20261231b"></script>
+<script src="/js/tool-bar.js?v=20261231b"></script>
 <script src="/js/smart/size-units.js?v=20261223"></script>
 <script src="/js/room.js?v=20261230b"></script>
 <script src="/js/room-photos.js?v=20261230"></script>
@@ -490,6 +490,7 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
   function forget(id) { Object.keys(store).forEach(function (k) { if (store[k].id === id) delete store[k]; }); if (R && R.id === id) home(); keep(); }
   ToolBar.files({
     title: 'Measured rooms', noun: 'room', member: true, kind: 'room', tab: 'Rooms', one: 'room', openRow: function (r) { openFile(r.file.id); }, more: [['New room', function () { $('newRoom').onclick(); }]],
+    placed: function (r, p) { if (r.file) after({ id: r.file.id })({ name: r.name, client_id: p ? p.client_id : r.file.client_id, job: p ? p.project : '' }); },
     current: function () { return R ? R.name : ''; },
     list: function () { return Promise.all([F.list(), names()]).then(function (r) { return r[0].filter(function (f) { return f.tool === 'room'; }).map(function (f) { return { id: f.id, name: f.name, where: [cname(f.client_id), f.job].filter(Boolean).join(' › '), updated: f.updated_at, f: f }; }); }); },
     open: function (it) { openFile(it.id); },

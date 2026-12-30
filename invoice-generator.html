@@ -43,7 +43,7 @@
   .ig-top a{color:var(--cream);text-decoration:none;opacity:.9}
   .ig-top a:hover{opacity:1;color:#fff}
   .ig-top .sep{opacity:.4}
-  .ig-top .pill{margin-left:auto;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(200,146,42,.4);background:rgba(200,146,42,.12);padding:.22rem .6rem;border-radius:3px}
+  .ig-top .pill{margin-left:auto;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:#e3bd85;border:1px solid rgba(200,146,42,.4);background:rgba(200,146,42,.12);padding:.22rem .6rem;border-radius:3px}
 
   /* ── HERO ── */
   .ig-hero{background:var(--navy);color:#fff;padding:2rem 0 1.7rem;position:relative;overflow:hidden}
@@ -60,6 +60,9 @@
 
   /* ── ACTION BAR ── */
   .ig-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+  .ig-proj{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .6rem;margin:-.3rem 0 1rem;font-size:.88rem;color:var(--muted)}
+  .ig-proj[hidden],.ig-proj button[hidden]{display:none}
+  .ig-proj button{font:inherit;font-weight:600;color:var(--navy);background:none;border:0;padding:.35rem 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
   .btn{border:1.5px solid var(--navy);background:var(--navy);color:#fff;border-radius:6px;padding:.5rem .95rem;font-size:.83rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:.4rem}
   .btn:hover{background:var(--navy-lt)}
   .btn.gold{background:var(--gold);border-color:var(--gold);color:#241a05}
@@ -218,8 +221,8 @@
   .ig-panel{background:var(--cream);border-radius:12px;max-width:560px;width:100%;padding:1.3rem 1.3rem 1.5rem}
   .ig-panel h3{font-family:var(--serif);color:var(--navy);margin-bottom:.2rem}
   .ig-panel .sub{font-size:.8rem;color:var(--muted);margin-bottom:1rem}
-  .lib-row{background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:.7rem .8rem;margin-bottom:.6rem;display:flex;align-items:center;gap:.7rem}
-  .lib-row .li-main{flex:1;min-width:0}
+  .lib-row{background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:.7rem .8rem;margin-bottom:.6rem;display:flex;flex-wrap:wrap;align-items:center;gap:.7rem}
+  .lib-row .li-main{flex:1 1 12rem;min-width:0}
   .lib-row .li-t{font-weight:600;font-size:.9rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lib-row .li-m{font-size:.72rem;color:var(--muted);font-family:var(--mono)}
   .lib-row .li-tot{font-family:var(--serif);font-weight:700;color:var(--navy);font-size:.95rem;white-space:nowrap}
@@ -323,6 +326,7 @@
           <button class="btn ghost" onclick="openLib()">📂 My invoices</button>
           <button class="btn ghost sm" onclick="newInvoice()">＋ New</button>
         </div>
+        <div class="ig-proj" id="igProj" hidden><span>Project</span> <button type="button" id="igProjOpen" onclick="openInvProject()"></button><button type="button" id="igProjPick" onclick="chooseInvProject()"></button></div>
         <div id="syncNote" style="display:none;font-family:var(--mono);font-size:.66rem;letter-spacing:.04em;color:var(--ok);margin:-.4rem 0 .8rem"></div>
 
         <!-- Document -->
@@ -338,13 +342,13 @@
             <div class="hint" style="margin-top:.3rem">Receipt hides the payment options and relabels the document.</div>
           </div>
           <div class="grid2">
-            <div class="fld"><label>Number <span style="text-transform:none;color:var(--muted)">(auto from date)</span></label><input id="f_number" oninput="onField('number',this.value)" /><div class="hint">e.g. NWD-409182026 · edit to override</div></div>
-            <div class="fld"><label>Currency</label><input id="f_currency" oninput="onField('currency',this.value)" /></div>
-            <div class="fld"><label>Date</label><input id="f_date" type="date" oninput="onField('date',this.value)" /></div>
-            <div class="fld"><label>Due date <span style="text-transform:none;color:var(--muted)">(optional)</span></label><input id="f_dueDate" type="date" oninput="onField('dueDate',this.value)" /></div>
+            <div class="fld"><label for="f_number">Number <span style="text-transform:none;color:var(--muted)">(auto from date)</span></label><input id="f_number" oninput="onField('number',this.value)" /><div class="hint">e.g. NWD-409182026 · edit to override</div></div>
+            <div class="fld"><label for="f_currency">Currency</label><input id="f_currency" oninput="onField('currency',this.value)" /></div>
+            <div class="fld"><label for="f_date">Date</label><input id="f_date" type="date" oninput="onField('date',this.value)" /></div>
+            <div class="fld"><label for="f_dueDate">Due date <span style="text-transform:none;color:var(--muted)">(optional)</span></label><input id="f_dueDate" type="date" oninput="onField('dueDate',this.value)" /></div>
           </div>
-          <div class="fld"><label>Invoice for (client name and address)</label><textarea id="f_client" rows="3" placeholder="e.g. The Clerk to Parliament&#10;Office of Parliament&#10;Osu, Accra" oninput="onField('client',this.value)"></textarea></div>
-          <div class="fld"><label>Project</label><input id="f_project" placeholder="e.g. Fitted Furniture" oninput="onField('project',this.value)" /></div>
+          <div class="fld"><label for="f_client">Invoice for (client name and address)</label><textarea id="f_client" rows="3" placeholder="e.g. The Clerk to Parliament&#10;Office of Parliament&#10;Osu, Accra" oninput="onField('client',this.value)"></textarea></div>
+          <div class="fld"><label for="f_project">Project name on the document</label><input id="f_project" placeholder="e.g. Fitted Furniture" oninput="onField('project',this.value)" /></div>
         </div>
 
         <!-- Line items -->
@@ -369,7 +373,7 @@
                 <button type="button" data-d="percent" class="on" onclick="setDiscType('percent')">%</button>
                 <button type="button" data-d="amount" onclick="setDiscType('amount')">GH₵</button>
               </div>
-              <input id="f_discount" class="num" type="number" min="0" step="0.01" placeholder="0" oninput="onField('discountValue',this.value)" style="flex:1;text-align:right;font-family:var(--mono)" />
+              <input id="f_discount" class="num" type="number" aria-label="Discount" min="0" step="0.01" placeholder="0" oninput="onField('discountValue',this.value)" style="flex:1;text-align:right;font-family:var(--mono)" />
             </div>
             <div class="hint" id="discHint"></div>
           </div>
@@ -378,23 +382,23 @@
             <div class="hint">Turn off to send prices for comparison only, with no bottom line.</div>
           </div>
           <div class="grid2" style="margin-top:.7rem">
-            <div class="fld"><label>Amount paid <span style="text-transform:none;color:var(--muted)">(optional)</span></label><input id="f_paid" class="num" type="number" min="0" placeholder="0" oninput="onField('paid',this.value)" /></div>
-            <div class="fld"><label>Balance due</label><input id="f_balance" readonly style="background:var(--cream-dk);font-weight:600" /></div>
+            <div class="fld"><label for="f_paid">Amount paid <span style="text-transform:none;color:var(--muted)">(optional)</span></label><input id="f_paid" class="num" type="number" min="0" placeholder="0" oninput="onField('paid',this.value)" /></div>
+            <div class="fld"><label for="f_balance">Balance due</label><input id="f_balance" readonly style="background:var(--cream-dk);font-weight:600" /></div>
           </div>
         </div>
 
         <!-- Business header (settings) -->
         <details class="card" id="setBiz">
           <summary><span class="dot"></span>Business header <span class="chev">▾</span></summary>
-          <div class="fld"><label>Business name (Paid to)</label><input id="s_bizName" oninput="onSetting('bizName',this.value)" /></div>
-          <div class="fld"><label>Tagline <span style="text-transform:none;color:var(--muted)">(optional — the line under your name)</span></label><input id="s_tagline" placeholder="e.g. Kitchens &amp; wardrobes · Kumasi" oninput="onSetting('tagline',this.value)" /></div>
+          <div class="fld"><label for="s_bizName">Business name (Paid to)</label><input id="s_bizName" oninput="onSetting('bizName',this.value)" /></div>
+          <div class="fld"><label for="s_tagline">Tagline <span style="text-transform:none;color:var(--muted)">(optional — the line under your name)</span></label><input id="s_tagline" placeholder="e.g. Kitchens &amp; wardrobes · Kumasi" oninput="onSetting('tagline',this.value)" /></div>
           <div class="grid2">
-            <div class="fld"><label>Address line 1</label><input id="s_addr1" oninput="onSetting('addr1',this.value)" /></div>
-            <div class="fld"><label>Address line 2</label><input id="s_addr2" oninput="onSetting('addr2',this.value)" /></div>
-            <div class="fld"><label>Email</label><input id="s_email" oninput="onSetting('email',this.value)" /></div>
-            <div class="fld"><label>Phone</label><input id="s_phone" oninput="onSetting('phone',this.value)" /></div>
-            <div class="fld"><label>Instagram</label><input id="s_instagram" oninput="onSetting('instagram',this.value)" /></div>
-            <div class="fld"><label>WhatsApp</label><input id="s_whatsapp" oninput="onSetting('whatsapp',this.value)" /></div>
+            <div class="fld"><label for="s_addr1">Address line 1</label><input id="s_addr1" oninput="onSetting('addr1',this.value)" /></div>
+            <div class="fld"><label for="s_addr2">Address line 2</label><input id="s_addr2" oninput="onSetting('addr2',this.value)" /></div>
+            <div class="fld"><label for="s_email">Email</label><input id="s_email" oninput="onSetting('email',this.value)" /></div>
+            <div class="fld"><label for="s_phone">Phone</label><input id="s_phone" oninput="onSetting('phone',this.value)" /></div>
+            <div class="fld"><label for="s_instagram">Instagram</label><input id="s_instagram" oninput="onSetting('instagram',this.value)" /></div>
+            <div class="fld"><label for="s_whatsapp">WhatsApp</label><input id="s_whatsapp" oninput="onSetting('whatsapp',this.value)" /></div>
           </div>
           <div class="fld"><label style="display:flex;align-items:center;gap:.4rem;text-transform:none;font-weight:500;color:var(--ink);font-size:.85rem"><input type="checkbox" id="s_logoOn" onchange="onSetting('logoOn',this.checked)" style="width:auto" /> Show my logo on the document</label></div>
         </details>
@@ -437,7 +441,7 @@
             <div class="sig-prev"><img id="sigPrev" alt="Your saved signature" /></div>
             <div class="sig-btns"><button type="button" class="btn-sm" onclick="sigRemove()">Remove signature</button></div>
           </div>
-          <div class="fld" style="margin-top:.6rem"><label>Name under the signature (optional)</label><input id="s_sigName" placeholder="e.g. Kwame Mensah, Director" oninput="onSetting('sigName',this.value)" /></div>
+          <div class="fld" style="margin-top:.6rem"><label for="s_sigName">Name under the signature (optional)</label><input id="s_sigName" placeholder="e.g. Kwame Mensah, Director" oninput="onSetting('sigName',this.value)" /></div>
           <label class="chk" style="margin-top:.2rem"><input type="checkbox" id="s_sigOn" onchange="onSetting('sigOn',this.checked)" /> Add my signature to documents</label>
         </details>
 
@@ -445,16 +449,16 @@
         <details class="card" id="setPay">
           <summary><span class="dot"></span>Payment options <span class="chev">▾</span></summary>
           <div class="pay-block">
-            <div class="fld"><label>Option 1 — heading</label><input id="s_payTitle1" oninput="onSetting('payTitle1',this.value)" /></div>
-            <div class="fld"><label>Details</label><textarea id="s_payBody1" rows="5" oninput="onSetting('payBody1',this.value)"></textarea></div>
+            <div class="fld"><label for="s_payTitle1">Option 1 — heading</label><input id="s_payTitle1" oninput="onSetting('payTitle1',this.value)" /></div>
+            <div class="fld"><label for="s_payBody1">Details</label><textarea id="s_payBody1" rows="5" oninput="onSetting('payBody1',this.value)"></textarea></div>
           </div>
           <div class="pay-block">
-            <div class="fld"><label>Option 2 — heading</label><input id="s_payTitle2" oninput="onSetting('payTitle2',this.value)" /></div>
-            <div class="fld"><label>Details</label><textarea id="s_payBody2" rows="5" oninput="onSetting('payBody2',this.value)"></textarea></div>
+            <div class="fld"><label for="s_payTitle2">Option 2 — heading</label><input id="s_payTitle2" oninput="onSetting('payTitle2',this.value)" /></div>
+            <div class="fld"><label for="s_payBody2">Details</label><textarea id="s_payBody2" rows="5" oninput="onSetting('payBody2',this.value)"></textarea></div>
           </div>
           <div class="pay-block">
-            <div class="fld"><label>Option 3 — heading</label><input id="s_payTitle3" oninput="onSetting('payTitle3',this.value)" /></div>
-            <div class="fld"><label>Details</label><textarea id="s_payBody3" rows="4" oninput="onSetting('payBody3',this.value)"></textarea></div>
+            <div class="fld"><label for="s_payTitle3">Option 3 — heading</label><input id="s_payTitle3" oninput="onSetting('payTitle3',this.value)" /></div>
+            <div class="fld"><label for="s_payBody3">Details</label><textarea id="s_payBody3" rows="4" oninput="onSetting('payBody3',this.value)"></textarea></div>
           </div>
           <p class="hint">These stay the same across every invoice. Edit once. Leave a heading blank to hide that option.</p>
         </details>
@@ -500,8 +504,8 @@
 </div>
 
 <script src="js/concierge.js?v=20261113b"></script>
-<script src="js/tool-bar.js?v=20261231"></script>
-<script src="js/my-files.js?v=20261231"></script>
+<script src="js/tool-bar.js?v=20261231b"></script>
+<script src="js/my-files.js?v=20261231b"></script>
 <script src="js/tool-settings.js?v=20261124"></script>
 <script>
 /* ============================================================
@@ -843,8 +847,8 @@ function chooseOpt(sid,oid){ var sc=secById(sid); if(!sc) return; sc.chosen=oid|
 function rowHtml(it,ph){
   return '<div class="item-row" data-id="'+it.id+'">'
     +'<input value="'+esc(it.desc)+'" placeholder="'+(ph||'Description')+'" oninput="itemField(\''+it.id+'\',\'desc\',this.value)" />'
-    +'<input class="num" type="number" min="0" step="1" value="'+(it.qty!=null?it.qty:'')+'" oninput="itemField(\''+it.id+'\',\'qty\',this.value)" />'
-    +'<input class="num" type="number" min="0" step="0.01" value="'+(it.unit!=null?it.unit:'')+'" oninput="itemField(\''+it.id+'\',\'unit\',this.value)" />'
+    +'<input class="num" type="number" aria-label="Quantity" min="0" step="1" value="'+(it.qty!=null?it.qty:'')+'" oninput="itemField(\''+it.id+'\',\'qty\',this.value)" />'
+    +'<input class="num" type="number" aria-label="Unit price" min="0" step="0.01" value="'+(it.unit!=null?it.unit:'')+'" oninput="itemField(\''+it.id+'\',\'unit\',this.value)" />'
     +'<div class="lineTot">'+money(lineTotal(it))+'</div>'
     +'<button class="rm" title="Remove" onclick="rmItem(\''+it.id+'\')">×</button>'
     +'</div>';
@@ -1057,8 +1061,8 @@ function doPrint(){
 /* ── saved invoices (library) ── */
 function getList(){ return load(K_LIST, []) || []; }
 function setList(l){ warnStore(lsSet(K_LIST,l)); schedulePush(); }
-function saveInvoice(){
-  var list=getList();
+function saveInvoice(quiet){   // quiet: don't ask which project it belongs to
+  var list=getList(), first=!INV.savedId;
   var snap=JSON.parse(JSON.stringify(INV)), home=snap.fileIn; delete snap.fileIn;   // home = the project it was started from
   if(!snap.savedId){ snap.savedId=uid(); INV.savedId=snap.savedId; persist(); }
   var entry={ savedId:snap.savedId, number:snap.number, docType:snap.docType, client:snap.client,
@@ -1066,8 +1070,37 @@ function saveInvoice(){
   var i=list.findIndex(function(x){return x.savedId===snap.savedId;});
   if(i>=0) list[i]=entry; else list.unshift(entry);
   setList(list);
-  if(home) MyFiles.place('invoice', snap.savedId, home).then(function(){ if(INV.savedId===snap.savedId){ delete INV.fileIn; persist(); } }).catch(function(){});
+  if(home) FILED.set(snap.savedId, home).then(function(){ if(INV.savedId===snap.savedId){ delete INV.fileIn; persist(); paintProj(); } }).catch(function(){ toast('Saved, but not put in '+home.project+' yet. Press Save again when you have a connection.'); });
   toast('Saved · '+ (snap.number||'invoice'));
+  if(first && !home && quiet!==true) FILED.choose([snap.savedId], { title:'Which project is this '+docLabel(snap.docType).toLowerCase()+' for?', quiet:true, saves:{ invoices:getList() } }).catch(projFail);
+}
+/* ── the project a document is in (2026-12-31): My files' own record, never written into the document. One that is not
+   saved yet carries its project as INV.fileIn until the first save. ── */
+var FILED=MyFiles.filer('invoice', function(){ paintProj(); });
+function invProject(){ return INV ? INV.fileIn || (INV.savedId && FILED.of(INV.savedId)) || null : null; }
+function paintProj(){
+  var p=invProject(), o=document.getElementById('igProjOpen');
+  document.getElementById('igProj').hidden=false; o.hidden=!p; o.textContent=p?MyFiles.projectLabel(p):''; o.title='Everything saved in this project';
+  document.getElementById('igProjPick').textContent=p?'Change':'Put in a project';
+}
+function openInvProject(){ var p=invProject(); if(p) ToolBar.openFiles(p); }
+function projFail(e){ alert(e && e.data ? MyFiles.err(e) : (e && e.message) || 'Could not do that. Check your connection and try again.'); }
+function fileInvoice(id){   // a saved one: ask, then file it
+  var e=getList().find(function(x){ return x.savedId===id; }); if(!e) return Promise.resolve(false);
+  return FILED.choose([id], { title:'Put "'+invName(e)+'" in a project', saves:{ invoices:getList() } }).then(function(v){
+    if(!v) return false;
+    if(INV.savedId===id && INV.fileIn){ delete INV.fileIn; persist(); paintProj(); }
+    ToolBar.toast(v.project ? 'Put in '+v.project.project+'.' : 'Not in a project.');
+  });
+}
+function chooseInvProject(){
+  if(INV.savedId) return fileInvoice(INV.savedId).catch(projFail);
+  MyFiles.pickProject({ title:'Which project is this for?', primary:'Choose', on:INV.fileIn, none:'Not in a project', saves:{ invoices:getList() } }).then(function(v){
+    if(!v) return;
+    if(!v.project) delete INV.fileIn;
+    else { INV.fileIn=v.project; if(!INV.client) INV.client=v.project.client; if(!INV.project) INV.project=v.project.project; }
+    persist(); syncForm(); renderDoc();
+  }).catch(projFail);
 }
 // The shared Files panel (js/tool-bar.js, 2026-11-24): open, duplicate, download, upload and delete (with Undo) saved
 // documents without leaving the page. Same storage as My invoices (this device + account sync).
@@ -1078,7 +1111,7 @@ if(window.ToolBar) ToolBar.files({
   openRow:function(r){ loadInvoice(r.inv.savedId); window.scrollTo(0,0); },
   current:function(){ return INV && INV.savedId ? invName(INV) : ''; },
   more:[['New', function(){ newInvoice(); }]],
-  list:function(){ return getList().map(function(e){ return { id:e.savedId, name:invName(e), where:e.project||'', updated:new Date(e.savedAt||0).toISOString() }; }); },
+  list:function(){ return getList().map(function(e){ return { id:e.savedId, name:invName(e), where:FILED.of(e.savedId) ? MyFiles.projectLabel(FILED.of(e.savedId)) : e.project||'', updated:new Date(e.savedAt||0).toISOString() }; }); },
   open:function(it){ loadInvoice(it.id); window.scrollTo(0,0); },
   save:function(){ saveInvoice(); },
   upload:function(){ ToolBar.pickFile(function(f){ MyFiles.readUpload(f).then(function(o){
@@ -1086,7 +1119,9 @@ if(window.ToolBar) ToolBar.files({
     INV=JSON.parse(JSON.stringify(o.data)); INV.savedId=null; if(!INV.currency) INV.currency='GH₵';
     persist(); syncForm(); renderItems(); renderDoc(); syncBalance(); toast('Opened "'+o.name+'". Press Save to keep it.');
   }).catch(function(e){ alert(e.message || 'Could not open that file.'); }); }); },
-  duplicate:function(it){ dupInvoice(it.id); saveInvoice(); },
+  duplicate:function(it){ dupInvoice(it.id); saveInvoice(true); },
+  moveLabel:'Put in a project', move:function(it){ return fileInvoice(it.id); },
+  placed:function(){ FILED.load().catch(function(){}); },
   download:function(it){ var e=getList().find(function(x){ return x.savedId===it.id; }); if(e) MyFiles.download(invName(e), 'invoice', e.data); },
   remove:function(it){
     var all=getList(), e=all.find(function(x){ return x.savedId===it.id; }); if(!e) return null;
@@ -1111,9 +1146,10 @@ function renderLib(){
     return '<div class="lib-row">'
       +'<div class="li-main" style="cursor:pointer" onclick="loadInvoice(\''+e.savedId+'\')">'
       +  '<div class="li-t">'+esc((e.client||'').split(/\n/)[0]||'(no client)')+(e.project?' · '+esc(e.project):'')+'</div>'
-      +  '<div class="li-m">'+t+' '+esc(e.number||'')+' · '+fmtDate(e.date)+'</div>'
+      +  '<div class="li-m">'+t+' '+esc(e.number||'')+' · '+fmtDate(e.date)+(FILED.of(e.savedId)?' · in '+esc(MyFiles.projectLabel(FILED.of(e.savedId))):'')+'</div>'
       +'</div>'
       +'<div class="li-tot">'+moneyR({min:+e.total||0, max:(e.totalMax!=null?+e.totalMax:+e.total||0)})+'</div>'
+      +'<button class="btn ghost sm" onclick="fileInvoice(\''+e.savedId+'\').then(renderLib).catch(projFail)">'+(FILED.of(e.savedId)?'Move':'Put in a project')+'</button>'
       +'<button class="btn ghost sm" onclick="dupInvoice(\''+e.savedId+'\')">Copy</button>'
       +'<button class="rm" style="font-size:1.2rem" title="Delete" onclick="delInvoice(\''+e.savedId+'\')">×</button>'
       +'</div>';
@@ -1127,7 +1163,7 @@ function loadInvoice(id){
 function dupInvoice(id){
   var e=getList().find(function(x){return x.savedId===id;}); if(!e) return;
   var copy=JSON.parse(JSON.stringify(e.data));
-  copy.savedId=null; copy.date=todayISO(); copy.numberEdited=false; copy.number=numberForDate(copy.date); copy.paid=0;
+  copy.savedId=null; copy.date=todayISO(); copy.numberEdited=false; copy.number=numberForDate(copy.date); copy.paid=0; var home=FILED.of(id); if(home) copy.fileIn=home;   // the copy goes in the same project
   INV=copy; persist(); syncForm(); renderItems(); renderDoc(); syncBalance(); closeLib();
   toast('Copied to a new '+docLabel(copy.docType).toLowerCase());
 }
@@ -1169,6 +1205,7 @@ function restore(inp){
 
 /* ── sync form inputs from state ── */
 function syncForm(){
+  paintProj();
   document.getElementById('f_number').value=INV.number||'';
   document.getElementById('f_currency').value=INV.currency||'GH₵';
   document.getElementById('f_date').value=INV.date||'';
@@ -1310,6 +1347,10 @@ function checkHandoff(){
   try{ localStorage.removeItem('nwd-invoice-handoff'); }catch(e){}
   var h; try{ h=JSON.parse(raw); }catch(e){ return; }
   if(!h || (h.ts && (Date.now()-h.ts) > 15*60*1000)) return;  // stale guard (15 min)
+  var was=INV; importHandoff(h);
+  if(INV!==was && h.home && h.home.project){ INV.fileIn=h.home; persist(); paintProj(); }   // the quote's project: the invoice joins it at the first save
+}
+function importHandoff(h){
 
   // Multiple quotes bundled onto one invoice (Dashboard "Send N to Invoice"):
   // each selected quote arrives as its own {desc,qty,unit} line.
@@ -1417,6 +1458,7 @@ async function boot(){
   document.getElementById('app').style.display='';
   if(!INV.currency) INV.currency='GH₵';
   syncForm(); renderItems(); renderDoc(); syncBalance();
+  FILED.load().catch(function(){});
   var fromProj=window.MyFiles && MyFiles.takeProject('invoice'), before=INV, sent=false;
   try{ sent=!!localStorage.getItem('nwd-invoice-handoff'); }catch(e){}
   checkHandoff();  // a quote pushed from the Pricing tool → seed a new draft

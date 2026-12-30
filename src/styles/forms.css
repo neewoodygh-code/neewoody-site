@@ -68,4 +68,5 @@
 .prose a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .page-head.nf { min-height: 78svh; }
 .page-head.nf p { max-width: 46ch; margin-bottom: 1rem; }
+.nf-links .ulink { white-space: normal; }
 .nf-links { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.8rem; margin-top: 1.6rem; max-width: none !important; }

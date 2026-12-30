@@ -149,13 +149,14 @@
     return keys.map(function (k) { return '<optgroup label="' + esc(k) + '">' + g[k] + '</optgroup>'; }).join('');
   };
   // Choose one of your projects, or make one. o: { title, primary, on, saves (what M.saves takes), name (ask for a name too),
-  // nameLabel, none (text of a "no project" choice), check (text of a tick box), checked }
+  // nameLabel, none (text of a "no project" choice), check (text of a tick box), checked,
+  // quiet (asking uninvited, after a save: do nothing when there are no projects or they can't be loaded) }
   // resolves null (cancelled) or { project: {client_id, client, project} | null, name, checked }
   M.pickProject = function (o) {
     addCss();
     return M.saves(o.saves).then(function (st) {
-      if (st.down) throw new Error('Your projects could not be loaded. Check your connection and try again.');
-      var m = M.model(st);
+      if (st.down) { if (o.quiet) return null; throw new Error('Your projects could not be loaded. Check your connection and try again.'); }
+      var m = M.model(st); if (o.quiet && !m.projects.length) return null;
       return new Promise(function (done) {
         var d = document.createElement('dialog'); d.className = 'mf-dlg';
         d.innerHTML = '<form method="dialog" novalidate><h2>' + esc(o.title) + '</h2>' +
@@ -174,6 +175,33 @@
         d.showModal(); (nm || sel).focus();
       });
     });
+  };
+
+  // Which project each of a tool's saves is in, for tools whose saves live outside My files (invoices, quotes; 2026-12-31).
+  // changed() runs whenever the answer may have changed. of(ref) = { client_id, client, project } or null.
+  M.filer = function (tool, changed) {
+    var at = {}, f = {
+      of: function (ref) { return at[String(ref)] || null; },
+      load: function () {
+        return Promise.all([api('/places'), M.clients()]).then(function (r) {
+          var names = {}; r[1].forEach(function (c) { names[c.id] = c.name; }); at = {};
+          (r[0].places || []).forEach(function (p) { if (p.tool === tool && p.job) at[p.ref] = { client_id: names[p.client_id] ? p.client_id : null, client: names[p.client_id] || '', project: p.job }; });
+          changed();
+        });
+      },
+      set: function (ref, p) {   // p null: out of its project, back to where the tool itself puts it
+        return (p ? M.place(tool, ref, p) : api('/places', { method: 'PUT', body: { tool: tool, ref: String(ref), reset: true } })).then(function () { if (p) at[String(ref)] = p; else delete at[String(ref)]; changed(); });
+      },
+      // ask, then file them: resolves null (cancelled) or { project } (null when taken out of its project)
+      choose: function (refs, o) {
+        var on = refs.length === 1 ? f.of(refs[0]) : null;
+        return M.pickProject(Object.assign({ primary: 'Put in project', on: on, none: 'Not in a project' }, o)).then(function (v) {
+          if (!v) return null;
+          return refs.reduce(function (p, ref) { return p.then(function () { if (v.project || f.of(ref)) return f.set(ref, v.project); }); }, Promise.resolve()).then(function () { return v; });
+        });
+      }
+    };
+    return f;
   };
 
   // delete saved files, keeping a copy until the page closes: resolves { done, failed, undo }. If they can't be put back
