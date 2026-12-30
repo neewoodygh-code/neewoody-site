@@ -9,6 +9,11 @@
  *   ToolBar.files({ title, noun, member: true, list(), open(item), save(), upload(), rename(item, name),
  *                   duplicate(item), move(item), download(item), remove(item) -> Promise<undo fn | null>, current() })
  * list() resolves [{ id, name, where, updated }]. Leave out what a tool can't do; the menu only shows what it can.
+ * Projects tab (2026-12-30, owner: "clicking my projects should give a list of actual projects, not just cut sheets"): members
+ * get a second tab with the real projects from Home (js/my-files.js groups them), each opening to everything saved in it. What
+ * belongs to this tool opens here, the rest in its own tool. Adapter: kind (its name in MyFiles.TOOL), tab (label of its own
+ * tab), one ('cut list', for "New cut list here"), saves() (its own newest list, see MyFiles.saves), openRow(row, sub).
+ * ToolBar.openFiles('projects') opens that tab, ToolBar.openFiles({client_id, client, project}) one project.
  * A tool that keeps its own file screen for now registers { screen: fn } and Files opens that.
  * Page: <body data-tool="measure|cutsheet|smart|pricing|invoices">. Needs nothing else (works before concierge.js). */
 (function () {
@@ -50,6 +55,9 @@
     '.fp-more{background:none;border:0;padding:.55rem .8rem;margin-right:.4rem;border-radius:5px;font-size:1.2rem;line-height:1;color:#554d43}.fp-more:hover,.fp-more[aria-expanded=true]{background:#e9e1d4}' +
     '.fp-pop{position:fixed;background:#fff;border:1px solid #ddd3c4;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:.3rem;z-index:5;min-width:190px}.fp-pop button{display:block;width:100%;text-align:left;background:none;border:0;padding:.55rem .75rem;border-radius:5px}' +
     '.fp-pop button:hover,.fp-pop button:focus-visible{background:#efe9df}.fp-pop .del{color:#8a2a1a}' +
+    '.fp-tabs{display:flex;gap:.3rem;padding:.6rem 1rem 0}.fp-tabs[hidden]{display:none}.fp-tabs button{flex:1;border:0;border-bottom:3px solid transparent;background:none;padding:.5rem .4rem;font-weight:600;color:#554d43}.fp-tabs button:hover{background:#efe9df}.fp-tabs button[aria-pressed=true]{color:#1f2f58;border-color:#1f2f58}' +
+    '.fp-list a.fp-open{text-decoration:none;box-sizing:border-box}.fp-in button.fp-put{border:1px solid #1f2f58;background:none;color:#1f2f58;border-radius:5px;padding:.4rem .6rem;margin:0 .8rem 0 .3rem;font-size:.8rem;font-weight:600;flex:none}' +
+    '.fp-acts a{display:inline-flex;align-items:center;color:#1f2f58;font-weight:600;font-size:.88rem;padding:.5rem .3rem}.fp-in :focus-visible{outline:2px solid #1f2f58;outline-offset:-2px}' +
     '.fp-msg{padding:1rem;color:#554d43}.fp-toast{position:absolute;left:1rem;right:1rem;bottom:1rem;background:#17130f;color:#fff;border-radius:6px;padding:.7rem .9rem;display:flex;gap:.8rem;align-items:center;font-size:.9rem}' +
     '.fp-toast button{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:5px;padding:.35rem .7rem;font-weight:600}' +
     '@media (max-width:520px){.tb .tb-lbl{display:none}.tb .tb-files .tb-lbl{display:inline}}' +
@@ -64,7 +72,7 @@
   var TB = window.ToolBar = {
     member: member,
     files: function (a) { adapter = a; },
-    openFiles: function () { openFiles(); },
+    openFiles: function (at) { openFiles(at); },
     toast: function (text, undo) { showToast(text, undo); },
     // pick a .nwd.json file from the device and hand it to cb (used by every tool's Upload)
     pickFile: function (cb) {
@@ -94,22 +102,25 @@
     menuBtn.addEventListener('click', function () { setMenu(menu.hidden); });
     document.addEventListener('click', function (e) { if (!menu.hidden && !bar.contains(e.target)) setMenu(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
-    bar.querySelector('.tb-files').addEventListener('click', openFiles);
+    bar.querySelector('.tb-files').addEventListener('click', function () { openFiles(); });
   }
   function setMenu(on) { menu.hidden = !on; menuBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) menu.querySelector('a').focus(); }
 
   // ---------------- the Files panel ----------------
-  var dlg, listEl, curEl, qEl, sortEl, items = [], toastT;
-  function openFiles() {
+  var dlg, listEl, curEl, qEl, sortEl, items = [], toastT, tab = 'own', at = null, pj = null;   // at: the project (or 'loose') open in the Projects tab; pj: what was loaded for it
+  function hasProjects() { return !!(member() && window.MyFiles && MyFiles.saves && adapter && adapter.kind); }
+  function openFiles(to) {
     if (!adapter) { location.href = member() ? '/concierge/profile.html#files' : '/concierge/login.html'; return; }
     if (adapter.screen) { adapter.screen(); return; }
     if (!dlg) makePanel();
-    dlg.showModal();
+    tab = to && hasProjects() ? 'projects' : 'own'; at = to && to.project ? to : null; qEl.value = '';
+    if (!dlg.open) dlg.showModal();
     refresh();
   }
   function makePanel() {
     dlg = h('dialog', { class: 'fp', 'aria-labelledby': 'fp-title' });
     dlg.innerHTML = '<div class="fp-in"><div class="fp-head"><h2 id="fp-title"></h2><button type="button" class="fp-x" aria-label="Close">×</button></div>' +
+      '<div class="fp-tabs" role="group" aria-label="Show"><button type="button" data-t="own"></button><button type="button" data-t="projects">Projects</button></div>' +
       '<div class="fp-acts"></div><div class="fp-cur" role="status"></div>' +
       '<div class="fp-tools"><input type="search" placeholder="Search" aria-label="Search"><select aria-label="Sort"><option value="new">Newest first</option><option value="az">A to Z</option></select></div>' +
       '<ul class="fp-list" aria-live="polite"></ul></div>';
@@ -117,7 +128,8 @@
     listEl = dlg.querySelector('.fp-list'); curEl = dlg.querySelector('.fp-cur'); qEl = dlg.querySelector('input'); sortEl = dlg.querySelector('select');
     dlg.querySelector('.fp-x').onclick = function () { dlg.close(); };
     dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
-    qEl.addEventListener('input', draw); sortEl.addEventListener('change', draw);
+    qEl.addEventListener('input', redraw); sortEl.addEventListener('change', redraw);
+    dlg.querySelectorAll('.fp-tabs button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; at = null; qEl.value = ''; refresh(); }; });
   }
   function acts() {
     var a = dlg.querySelector('.fp-acts'); a.innerHTML = '';
@@ -129,7 +141,13 @@
     var c = adapter.current && adapter.current();
     curEl.textContent = c ? 'Open now: ' + c : '';
   }
+  function redraw() { if (tab === 'projects') drawProjects(); else draw(); }
   function refresh() {
+    var tabs = dlg.querySelector('.fp-tabs'); tabs.hidden = !hasProjects(); if (tabs.hidden) tab = 'own';
+    tabs.querySelector('[data-t=own]').textContent = adapter.tab || adapter.title || 'Files';
+    tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t === tab ? 'true' : 'false'); });
+    var old = dlg.querySelector('.fp-pop'); if (old) old.remove();
+    if (tab === 'projects') return loadProjects();
     acts();
     if (adapter.member && !member()) {
       dlg.querySelector('.fp-acts').innerHTML = ''; curEl.textContent = '';
@@ -139,8 +157,8 @@
     }
     dlg.querySelector('.fp-tools').hidden = false;
     listEl.innerHTML = '<li class="fp-msg">Loading…</li>';
-    Promise.resolve(adapter.list()).then(function (l) { items = l || []; draw(); })
-      .catch(function (e) { listEl.innerHTML = '<li class="fp-msg">' + esc((e && e.message) || 'Could not load your files.') + '</li>'; });
+    Promise.resolve(adapter.list()).then(function (l) { items = l || []; if (tab === 'own') draw(); })
+      .catch(function (e) { if (tab !== 'own') return; listEl.innerHTML = '<li class="fp-msg">' + esc((e && e.message) || 'Could not load your files.') + '</li>'; });
   }
   function draw() {
     var q = qEl.value.trim().toLowerCase(), az = sortEl.value === 'az';
@@ -158,6 +176,87 @@
     listEl.innerHTML = html;
     listEl.querySelectorAll('.fp-open').forEach(function (b) { b.onclick = function () { var f = items[+b.dataset.i]; dlg.close(); adapter.open(f); }; });
     listEl.querySelectorAll('.fp-more').forEach(function (b) { b.onclick = function () { pop(b, items[+b.dataset.i]); }; });
+  }
+  // ---------------- the Projects tab: the real projects, and everything saved in each ----------------
+  function n(x, w) { return x + ' ' + w + (x === 1 ? '' : 's'); }
+  function when(t) { return t ? 'saved ' + new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+  function loadProjects() {
+    dlg.querySelector('.fp-tools').hidden = false; dlg.querySelector('#fp-title').textContent = 'Projects'; curEl.textContent = '';
+    if (pj) drawProjects(); else { dlg.querySelector('.fp-acts').innerHTML = ''; listEl.innerHTML = '<li class="fp-msg">Loading your projects…</li>'; }
+    return MyFiles.saves(adapter.saves ? adapter.saves() : null).then(function (st) {
+      if (st.down) throw new Error('Your projects could not be loaded. Check your connection and try again.');
+      pj = MyFiles.model(st); pj.st = st; if (tab === 'projects') drawProjects();
+    }).catch(function (e) { if (tab === 'projects') { pj = null; dlg.querySelector('.fp-acts').innerHTML = ''; listEl.innerHTML = '<li class="fp-msg">' + esc(e.message || 'Could not load your projects.') + '</li>'; } });
+  }
+  function drawProjects() {
+    if (!pj) return;
+    var box = dlg.querySelector('.fp-acts'), q = qEl.value.trim().toLowerCase(), az = sortEl.value === 'az', html = '', acts = [], refocus = box.contains(document.activeElement);
+    var by = function (a, b) { return az ? a.name.localeCompare(b.name) : (b.t || 0) - (a.t || 0); }, has = function (s) { return !q || s.toLowerCase().indexOf(q) !== -1; };
+    var STAGE = {}; MyFiles.STAGES.forEach(function (s) { STAGE[s[0]] = s[1]; });
+    var loose = [], open = []; pj.clients.forEach(function (g) { loose = loose.concat(g.loose); });
+    var row = function (o, name, small, end) {   // one line that opens something: here (a button) or in its own tool (a link)
+      var i = open.push(o) - 1, t = '<b>' + esc(name) + '</b><small>' + esc(small.filter(Boolean).join(' · ')) + '</small>';
+      return '<li class="fp-row">' + (o.href ? '<a class="fp-open" href="' + esc(o.href) + '">' + t + '</a>' : '<button type="button" class="fp-open" data-i="' + i + '">' + t + '</button>') + (end || '') + '</li>';
+    };
+    var mine = function (r) { return r.tool === adapter.kind || (r.tool === 'cutlist' && adapter.kind === 'smart'); };
+    var save = function (r, end) {   // a save; a group of cut lists shows each of its lists
+      var word = MyFiles.TOOL[r.tool] || '', lists = r.group && !end ? r.group.lists || [] : [];
+      if (lists.length) return lists.filter(function (l) { return has(l.name + ' ' + r.name); }).map(function (l) {
+        return row(mine(r) ? { r: r, sub: l } : { href: '/cut-sheet.html#list=' + encodeURIComponent(r.ref + '|' + l.id) }, l.name, [l.savedAt ? when(l.savedAt) : '']); }).join('');
+      return has(r.name + ' ' + word + ' ' + r.folder) ? row(mine(r) ? { r: r } : { href: MyFiles.openHref(r) }, r.name, [end ? word : '', end ? r.folder : '', when(r.t)], end) : '';
+    };
+    var p = at && at !== 'loose' && pj.projects.filter(function (x) { return MyFiles.sameProject(MyFiles.asProject(x), at); })[0];
+    if (at && at !== 'loose' && !p) at = null;
+    if (at) acts.push(['‹ All projects', function () { at = null; qEl.value = ''; drawProjects(); dlg.querySelector('.fp-open') && dlg.querySelector('.fp-open').focus(); }]);
+    if (p) {
+      dlg.querySelector('#fp-title').textContent = p.name;
+      curEl.textContent = [p.client, p.rec ? STAGE[p.rec.stage] : 'No stage yet', p.rec && p.rec.address].filter(Boolean).join(' · ');
+      acts.push(['New ' + (adapter.one || 'file') + ' here', function () { startIn(p); }, true]);
+      Object.keys(MyFiles.TOOL).forEach(function (t) {
+        var l = p.rows.filter(function (r) { return r.tool === t; }).sort(by).map(function (r) { return save(r); }).join('');
+        if (l) html += '<li class="fp-grp">' + esc(MyFiles.TOOL[t]) + '</li>' + l;
+      });
+      if (!html) html = '<li class="fp-msg">' + (q ? 'Nothing matches "' + esc(qEl.value.trim()) + '".' : 'Nothing saved in this project yet.') + '</li>';
+    } else if (at === 'loose') {
+      dlg.querySelector('#fp-title').textContent = 'Not in a project'; curEl.textContent = 'Put in a project only changes where it is listed. Nothing changes inside the tools.';
+      html = loose.slice().sort(by).map(function (r) { return save(r, '<button type="button" class="fp-put" data-r="' + loose.indexOf(r) + '" aria-label="Put ' + esc(r.name) + ' in a project">Put in a project</button>'); }).join('') || '<li class="fp-msg">' + (q ? 'Nothing matches "' + esc(qEl.value.trim()) + '".' : 'Everything is in a project.') + '</li>';
+    } else {
+      dlg.querySelector('#fp-title').textContent = 'Projects'; curEl.textContent = '';
+      acts.push(['New project', function () { MyFiles.newProject(pj.st.clients).then(function (x) { if (x) { at = x; return loadProjects(); } }).catch(fail); }, true]);
+      var done = function (x) { return x.rec && (x.rec.stage === 'paid' || x.rec.stage === 'lost'); };
+      [['', pj.projects.filter(function (x) { return !done(x); })], ['Finished', pj.projects.filter(done)]].forEach(function (s) {
+        var l = s[1].filter(function (x) { return has(x.name + ' ' + x.client); }).sort(by).map(function (x) {
+          var c = x.rows.reduce(function (k, r) { return k + (r.group ? (r.group.lists || []).length : 1); }, 0);
+          return row({ p: x }, x.name, [x.client || 'No client', x.rec ? STAGE[x.rec.stage] : '', c ? n(c, 'save') : 'nothing saved yet']); }).join('');
+        if (l) html += (s[0] ? '<li class="fp-grp">' + s[0] + '</li>' : '') + l;
+      });
+      if (!html) html = '<li class="fp-msg">' + (q ? 'No project matches "' + esc(qEl.value.trim()) + '".' : 'No projects yet. Press New project to make the first one.') + '</li>';
+      if (loose.length && !q) html += '<li class="fp-grp">Saved, but not in a project</li>' + row({ loose: 1 }, 'Not in a project', [n(loose.length, 'save')]);
+    }
+    if (pj.st.warn.length) html = '<li class="fp-msg">' + esc(pj.st.warn.join(' ')) + '</li>' + html;
+    listEl.innerHTML = html; box.innerHTML = '';
+    acts.forEach(function (a) { var b = h('button', { type: 'button', class: a[2] ? 'go' : '' }, esc(a[0])); b.onclick = a[1]; box.appendChild(b); });
+    if (at !== 'loose') box.appendChild(h('a', { href: '/concierge/profile.html#' + (p ? 'project=' + (p.id || 'c' + p.cid + '/' + encodeURIComponent(p.name)) : 'projects') }, p ? 'Project page' : 'Projects page'));
+    if (refocus && box.firstChild) box.firstChild.focus();
+    listEl.querySelectorAll('button.fp-open').forEach(function (b) { b.onclick = function () {
+      var o = open[+b.dataset.i];
+      if (o.r) { dlg.close(); adapter.openRow(o.r, o.sub); return; }
+      at = o.loose ? 'loose' : MyFiles.asProject(o.p); qEl.value = ''; drawProjects(); listEl.scrollTop = 0; box.firstChild.focus();
+    }; });
+    listEl.querySelectorAll('.fp-put').forEach(function (b) { b.onclick = function () {
+      var r = loose[+b.dataset.r];
+      MyFiles.pickProject({ title: 'Put "' + r.name + '" in a project', primary: 'Put in project', saves: adapter.saves ? adapter.saves() : null }).then(function (v) {
+        if (!v) return;
+        return MyFiles.putIn(r, v.project.client_id, v.project.project).then(function () {
+          if (adapter.placed) adapter.placed(r, v.project); return loadProjects();
+        }).then(function () { showToast('Put in ' + v.project.project + '.'); });
+      }).catch(fail);
+    }; });
+  }
+  function startIn(p) {   // the same hand-over as "New ..." on the project page
+    if (adapter.startIn) { dlg.close(); adapter.startIn(MyFiles.asProject(p)); return; }
+    if (!MyFiles.sendProject(adapter.kind, MyFiles.asProject(p))) { alert('This browser is blocking storage, so the project could not be passed on.'); return; }
+    dlg.close(); history.replaceState(null, '', location.pathname); location.reload();
   }
   function pop(btn, f) {
     var old = dlg.querySelector('.fp-pop'); if (old) { old.remove(); if (old._for === btn) return; }

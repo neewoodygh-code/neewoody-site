@@ -9,7 +9,7 @@
 <script>
 if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('script'); ga.async = true; ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-ZP77WR6BNH'; document.head.appendChild(ga); window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-ZP77WR6BNH'); }
 </script>
-<link rel="stylesheet" href="/css/app.css?v=20261230" />
+<link rel="stylesheet" href="/css/app.css?v=20261231" />
 <style>
 /* Measure a room (2026-12-28). Used standing up, on a phone, often with no signal: big boxes, one wall at a time.
    Sums are in js/room.js. Rules: --t-* sizes only, one label style, no animations. */
@@ -124,8 +124,8 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
 </footer>
 
 <script src="/js/concierge.js?v=20261113b"></script>
-<script src="/js/my-files.js?v=20261230c"></script>
-<script src="/js/tool-bar.js?v=20261229"></script>
+<script src="/js/my-files.js?v=20261231"></script>
+<script src="/js/tool-bar.js?v=20261231"></script>
 <script src="/js/smart/size-units.js?v=20261223"></script>
 <script src="/js/room.js?v=20261230b"></script>
 <script src="/js/room-photos.js?v=20261230"></script>
@@ -489,7 +489,7 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
   function after(it) { return function (f) { if (R && R.id === it.id) { R.name = f.name; R.client_id = f.client_id; R.client = cname(f.client_id); R.project = f.job || ''; $('rName').value = f.name; where(); store[R.key] = R; keep(); } }; }
   function forget(id) { Object.keys(store).forEach(function (k) { if (store[k].id === id) delete store[k]; }); if (R && R.id === id) home(); keep(); }
   ToolBar.files({
-    title: 'Measured rooms', noun: 'room', member: true, more: [['New room', function () { $('newRoom').onclick(); }]],
+    title: 'Measured rooms', noun: 'room', member: true, kind: 'room', tab: 'Rooms', one: 'room', openRow: function (r) { openFile(r.file.id); }, more: [['New room', function () { $('newRoom').onclick(); }]],
     current: function () { return R ? R.name : ''; },
     list: function () { return Promise.all([F.list(), names()]).then(function (r) { return r[0].filter(function (f) { return f.tool === 'room'; }).map(function (f) { return { id: f.id, name: f.name, where: [cname(f.client_id), f.job].filter(Boolean).join(' › '), updated: f.updated_at, f: f }; }); }); },
     open: function (it) { openFile(it.id); },

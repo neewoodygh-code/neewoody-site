@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="robots" content="noindex,nofollow"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="theme-color" content="#f0e8d0"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-title" content="Carpenter Pricing"/>
   <title>Job Pricing Tool — Neewoody</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="css/app.css?v=20261230"/>
+  <link rel="stylesheet" href="css/app.css?v=20261231"/>
   <style>
     *{box-sizing:border-box;margin:0;padding:0;}
     :root{
@@ -89,9 +89,10 @@
   <nav aria-label="Site"><a href="/concierge/directory.html#tools">Member tools</a><a href="/concierge/directory.html">Members area</a></nav>
 </header>
 <div id="root"></div>
+<script src="js/concierge.js?v=20261113b"></script>
 <script src="js/tool-settings.js?v=20261124"></script>
-<script src="js/tool-bar.js?v=20261229"></script>
-<script src="js/my-files.js?v=20261230c"></script>
+<script src="js/tool-bar.js?v=20261231"></script>
+<script src="js/my-files.js?v=20261231"></script>
 <script src="js/quote-calc.js?v=20261224"></script>
 <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
@@ -1250,12 +1251,18 @@ function applyHandoff(q, h, quotes, isOwner) {
 }
 
 // ── Quote Editor ──────────────────────────────────────────────────────
+// a quote with edits that are not saved: asked before another one opens, and the browser asks before the page is left (2026-12-30)
+let unsavedQuote = false;
+const mayLeave = () => !unsavedQuote || confirm('This quote has changes that are not saved. Leave it without saving?');
+window.addEventListener('beforeunload', e => { if (unsavedQuote) { e.preventDefault(); e.returnValue = ''; } });
 function QuoteEditor({ quote:initial, clients, ensureClient, overheadCfg, session, onSave, onBack, startTab }) {
   const [q, setQ]       = useState(initial);
   const [tab, setTab]   = useState(startTab || 'setup');
   const [saving, setSaving] = useState(false);
   const upd  = u => setQ(prev=>({...prev,...u}));
   const calc = useMemo(()=>calcQuote(q,overheadCfg),[q,overheadCfg]);
+  const savedQ = useRef(initial);
+  useEffect(() => { unsavedQuote = q !== savedQ.current; return () => { unsavedQuote = false; }; }, [q]);
   const save = async () => {
     setSaving(true);
     let next = q;
@@ -1266,7 +1273,7 @@ function QuoteEditor({ quote:initial, clients, ensureClient, overheadCfg, sessio
     } else if (q.clientId) {
       next = { ...q, clientId: null }; // cleared the name → unlink
     }
-    setQ(next);
+    savedQ.current = next; setQ(next); unsavedQuote = false;
     await onSave(next);
     setSaving(false);
   };
@@ -2251,11 +2258,14 @@ function App() {
     if (!window.ToolBar) return;
     const L = () => live.current;
     ToolBar.files({
-      title: 'My quotes', noun: 'quote', member: true,
+      title: 'My quotes', noun: 'quote', member: true, kind: 'quote', tab: 'Quotes', one: 'quote',
+      saves: () => ({ quotes: L().quotes }),
+      openRow: r => { if (!mayLeave()) return; L().openQuote(r.q.id); window.scrollTo(0, 0); },
+      startIn: p => { if (mayLeave()) L().startInProject(p); },
       current: () => { const q = L().screen === 'editor' && L().quotes.find(x => x.id === L().activeId); return q ? (q.item || 'Untitled item') : ''; },
       more: [['All quotes (dashboard)', () => { setScreen('dashboard'); window.scrollTo(0, 0); }], ['New quote', () => L().createNew()]],
       list: () => Promise.resolve(L().quotes.map(q => ({ id: q.id, name: q.item || 'Untitled item', where: [q.client, q.refId].filter(Boolean).join(' · '), updated: q.updatedAt || q.createdAt || '', q }))),
-      open: it => { L().openQuote(it.id); window.scrollTo(0, 0); },
+      open: it => { if (!mayLeave()) return; L().openQuote(it.id); window.scrollTo(0, 0); },
       rename: (it, name) => L().renameQuote(it.id, name),
       duplicate: it => L().duplicateQuotes([it.id]),
       move: it => { const n = prompt('Move "' + it.name + '" to which client? Type the client\'s name.', it.q.client || ''); if (n == null || !n.trim()) return false; return L().moveQuotes([it.id], n.trim()); },
@@ -2365,7 +2375,7 @@ function App() {
     const q = { ...JSON.parse(JSON.stringify(data)), id: uid(), refId: `${refPrefix}-${String(n).padStart(3,'0')}`, createdAt: nowISO(), updatedAt: nowISO() };
     return saveQuotes([...quotes, q]).then(() => { setActiveId(q.id); setScreen('editor'); });
   };
-  live.current = { quotes, screen, activeId, createNew, openQuote, renameQuote, duplicateQuotes, moveQuotes, saveQuotes, importQuote };
+  live.current = { quotes, screen, activeId, createNew, startInProject: p => fromProject(p, quotes, { business_name: session && session.workshopName }), openQuote, renameQuote, duplicateQuotes, moveQuotes, saveQuotes, importQuote };
   const deleteQuotes = ids => {
     const before = quotes;
     const n = ids.length;
@@ -2457,7 +2467,7 @@ function App() {
     const q = quotes.find(x => x.id === activeId);
     if (!q) return null;
     return (
-      <QuoteEditor
+      <QuoteEditor key={q.id}
         quote={q}
         clients={clients}
         ensureClient={ensureClient}

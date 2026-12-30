@@ -63,7 +63,7 @@ answer = false; await p.click('#fMore summary'); const [fc] = await Promise.all(
 await add(p, 'Extra', 100, 100); await p.evaluate(() => clearAll()); ok(await names(p) === '' && /From a phone 2/.test(await store(p)), 'Clear leaves the saved list alone', await store(p)); await more(p, '#fPrev'); ok(await names(p) === 'Side,Shelf,Extra' && (await bar(p))[1] === 'Changes not saved', 'and can be undone');
 await p.evaluate(() => loadExample()); await is(p, ['Wardrobe', 'Not saved yet', 'Example home'], 'example'); await more(p, '#fPrev'); ok(await names(p) === 'Side,Shelf,Extra', 'example can be undone');
 await p.click('#fMore summary'); await shot(p, 'more'); await axe(p, 'page with the menu open'); await p.keyboard.press('Escape'); ok(!await p.evaluate(() => document.getElementById('fMore').open), 'Escape closes the menu');
-await more(p, '#fAll'); ok(await p.isVisible('#projPage'), 'My projects'); await p.click('#projPage .ll-btn:has-text("+ New list")'); ok(await p.isVisible('#newDlg') && await p.inputValue('#new-proj') !== '', 'new list inside a project'); await p.click('#newNo');
+await more(p, '#fAll'); ok(await p.isVisible('#projPage'), 'All cut lists'); await p.click('#projPage .ll-btn:has-text("+ New list")'); ok(await p.isVisible('#newDlg') && await p.inputValue('#new-proj') !== '', 'new list inside a project'); await p.click('#newNo');
 // parts sent from the Smart Generator over an unsaved list
 await start(p, '', ''); await add(p, 'Mine', 400, 400); await p.evaluate(() => localStorage.setItem('nwd-smart-handoff', JSON.stringify({ at: Date.now(), name: 'Kitchen', thick: 18, parts: [{ name: 'Back', L: 700, W: 500, qty: 1, code: 'Matte' }] }))); says.length = 0; await p.reload(); await wait(p); ok(await names(p) === 'Back' && says.length === 1, 'sent parts open as a new list, asked once', says); await more(p, '#fPrev'); ok(await names(p) === 'Mine', 'the unsaved list is kept');
 // device storage full: asked before anything is lost
@@ -71,7 +71,7 @@ await p.evaluate(() => { const s = Storage.prototype.setItem; Storage.prototype.
 await p.context().close();
 
 // a member: saved again on another device since
-const m = await page({ member: true }); await add(m, 'A', 500, 500); await m.fill('#s-listname', 'Shared'); await m.fill('#s-proj', 'Home'); await m.click('#fSave'); await m.waitForTimeout(1900); ok(cloud.list.length === 1, 'member: synced');
+const m = await page({ member: true }); await add(m, 'A', 500, 500); await m.fill('#s-listname', 'Shared'); await m.click('#fSave'); await m.click('.mf-dlg .mf-go'); await m.waitForTimeout(1900); ok(cloud.list.length === 1, 'member: synced');
 cloud.list[0].lists[0].savedAt += 5000; cloud.list[0].lists[0].data.parts[0].name = 'B'; await m.reload(); await m.waitForTimeout(700); ok(await names(m) === 'B' && (await bar(m))[1] === 'Saved', 'the newer copy from another device is shown', [await names(m), await bar(m)]);
 await m.context().close();
 // phone

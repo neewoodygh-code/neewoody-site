@@ -16,7 +16,7 @@
 (function () {
   'use strict';
   var C = window.Concierge, F = window.MyFiles, Q = window.QuoteCalc, E = F.esc, O, host;
-  var STAGES = [['enquiry', 'Enquiry'], ['quoted', 'Quoted'], ['approved', 'Approved'], ['workshop', 'In the workshop'], ['installed', 'Installed'], ['paid', 'Paid'], ['lost', 'Did not go ahead']];
+  var STAGES = F.STAGES;
   var LABEL = {}; STAGES.forEach(function (s) { LABEL[s[0]] = s[1]; });
   var DONE = { paid: 1, lost: 1 };
   var QSTAT = { draft: 'Draft', sent: 'Sent', accepted: 'Accepted', declined: 'Declined' };
@@ -30,34 +30,7 @@
   function day(v) { return v ? new Date(v + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
-  // ---------- the model: projects and clients read off what is saved ----------
-  function model() {
-    var st = O.state(), m = { projects: [], clients: [], byId: {} }, idOf = {}, map = {}, groups = {};
-    (st.clients || []).forEach(function (c) { m.byId[c.id] = c; idOf[low(c.name)] = c.id; });
-    function group(cid, name) {
-      var k = cid ? 'c' + cid : 't' + low(name);
-      return groups[k] || (groups[k] = { cid: cid, name: name, rec: m.byId[cid] || null, loose: [], projects: [], t: 0 });
-    }
-    function add(cid, name, rec) {
-      var g = group(cid, cid ? m.byId[cid].name : ''), p = { id: rec ? rec.id : null, rec: rec, cid: cid, client: g.name, name: name, rows: [], t: rec ? O.ms(rec.updated_at) : 0 };
-      g.projects.push(p); m.projects.push(p); return p;
-    }
-    (st.projects || []).forEach(function (r) {
-      var cid = m.byId[r.client_id] ? r.client_id : 0, p = add(cid, r.name, r), k = cid + '|' + low(r.name);
-      if (!map[k]) map[k] = p;
-    });
-    (st.clients || []).forEach(function (c) { group(c.id, c.name); });
-    (st.rows || []).forEach(function (r) {
-      var cid = idOf[low(r.folder)] || 0, g;
-      if (r.job) {
-        var k = cid + '|' + low(r.job), p = map[k] || (map[k] = add(cid, r.job, null));
-        p.rows.push(r); p.t = Math.max(p.t, r.t || 0); g = group(cid, p.client);
-      } else { g = group(cid, cid ? m.byId[cid].name : r.folder); g.loose.push(r); }
-      g.t = Math.max(g.t, r.t || 0);
-    });
-    m.clients = Object.keys(groups).map(function (k) { return groups[k]; });
-    return m;
-  }
+  function model() { return F.model(O.state()); }   // js/my-files.js: the Files panel in the tools shows the same projects
   function stageOf(p) { return p.rec ? p.rec.stage : ''; }
   function late(p) { var s = stageOf(p); return !!(p.rec && p.rec.due_date && p.rec.due_date < today() && !DONE[s] && s !== 'installed'); }
   function href(p) { return '#project=' + (p.id ? p.id : 'c' + p.cid + '/' + encodeURIComponent(p.name)); }
@@ -302,10 +275,7 @@
     }
     var u = await C.api('/projects/' + p.id, { method: 'PUT', body: body }); put(u.project); return u.project;
   }
-  async function file(r, cid, job) {   // put one save in a folder (job '' = under the client, in no project)
-    if (r.file) return F.update(r.file.id, { client_id: cid || null, job: job });
-    return C.api('/places', { method: 'PUT', body: { tool: r.tool, ref: r.ref, client_id: cid || null, job: job } });
-  }
+  function file(r, cid, job) { return F.putIn(r, cid, job); }
   // put saves back where they were: a file in its old folder, an older tool's save in its old place or its tool's own client
   function where(list) {
     var was = list.map(function (r) { return { r: r, f: r.file ? { client_id: r.file.client_id || null, job: r.file.job || '' } : null, p: r.place || null }; });

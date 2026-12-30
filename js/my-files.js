@@ -47,6 +47,135 @@
   };
   M.place = function (tool, ref, p) { return api('/places', { method: 'PUT', body: { tool: tool, ref: String(ref), client_id: p.client_id || null, job: p.project } }); };
 
+  // ---------- every tool's saves, and the projects they make (moved here from Home 2026-12-30, so Home and the Files
+  // panel in every tool show the same projects). A project is a client + job folder; /api/projects adds stage and dates.
+  M.STAGES = [['enquiry', 'Enquiry'], ['quoted', 'Quoted'], ['approved', 'Approved'], ['workshop', 'In the workshop'], ['installed', 'Installed'], ['paid', 'Paid'], ['lost', 'Did not go ahead']];
+  M.TOOL = { room: 'Measured room', smart: 'Smart Generator', cutlist: 'Wardrobe cut list', cutsheet: 'Cut Sheet', quote: 'Job Pricing', invoice: 'Invoice' };
+  // each tool opens the exact item from these (2026-11-24); the wardrobe cutlist was retired 2026-12-23 and opens in the Smart Generator
+  var OPEN = { cutlist: '/smart-generator.html?m=wardrobe#cutlist=', cutsheet: '/cut-sheet.html#project=', quote: '/carpenter-pricing.html#quote=', invoice: '/invoice-generator.html#invoice=' };
+  var FILE_AT = { room: '/concierge/measure.html#room=', smart: '/smart-generator.html#file=' };
+  M.openHref = function (r) { return r.file ? (FILE_AT[r.tool] || FILE_AT.smart) + r.file.id : r.ref ? OPEN[r.tool] + encodeURIComponent(r.ref) : OPEN[r.tool].split('#')[0]; };
+  M.ms = function (v) {
+    if (!v) return 0; if (typeof v === 'number') return v;
+    var d = new Date(String(v).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(v)) || String(v).indexOf('T') > 0 ? '' : 'Z'));
+    return isNaN(d) ? 0 : +d;
+  };
+  function low(s) { return String(s || '').trim().toLowerCase(); }
+  // o: { config: true } also loads the pricing settings; { cutsheets, quotes, invoices } = the open tool's own list, newer
+  // than the account's. Never fails as a whole: what could not be loaded is named in `warn`.
+  M.saves = function (o) {
+    o = o || {};
+    var names = ['My files', 'your clients', 'cutlists', 'Cut Sheet projects', 'Job Pricing quotes', 'invoices', 'your folders', 'your project details', 'your pricing settings'], none = Promise.resolve(null);
+    var calls = [M.list(), M.clients(), api('/cutlists'), o.cutsheets ? none : api('/cutsheets'), o.quotes ? none : api('/pricing/quotes'), o.invoices ? none : api('/invoices'), api('/places'), api('/projects'), o.config ? api('/pricing/config') : none];
+    return Promise.all(calls.map(function (p) { return p.then(function (v) { return { v: v }; }, function (e) { return { e: e }; }); })).then(function (res) {
+      var V = function (i) { return res[i].v || null; }, data = function (i) { return ((V(i) || {}).data || {}).list || []; }, rows = [];
+      var files = V(0) || [], clients = V(1) || [], quotes = o.quotes || (V(4) || {}).quotes || [], cutlists = (V(2) || {}).cutlists || [], byId = {}, byName = {}, places = {};
+      clients.forEach(function (c) { byId[c.id] = c; byName[low(c.name)] = c; });
+      ((V(6) || {}).places || []).forEach(function (p) { places[p.tool + ':' + p.ref] = p; });
+      function folderOf(id, text) { if (id && byId[id]) return byId[id].name; var t = String(text || '').trim(); return t && byName[low(t)] ? byName[low(t)].name : t; }
+      // a folder chosen in My files for an older tool's save wins over the tool's own client (the tool is never written)
+      function old(tool, ref, folder, name, date, more) {
+        ref = ref == null ? '' : String(ref);
+        var p = ref && places[tool + ':' + ref], r = { tool: tool, ref: ref, own: folder, folder: folder, job: '', name: name, date: date };
+        if (p) { r.place = p; r.folder = folderOf(p.client_id); r.job = p.job || ''; }
+        rows.push(Object.assign(r, more));
+      }
+      files.forEach(function (f) { rows.push({ tool: f.tool, folder: folderOf(f.client_id), job: f.job || '', name: f.name, date: f.updated_at, file: f }); });
+      cutlists.forEach(function (c) { old('cutlist', c.id, '', c.name, c.updated_at); });
+      (o.cutsheets || data(3)).forEach(function (g) {
+        var n = (g.lists || []).length;
+        old('cutsheet', g.id, folderOf(g.clientId, g.name), (g.name || 'Project') + ': ' + n + ' cut list' + (n === 1 ? '' : 's'), g.updatedAt, { group: g });
+      });
+      quotes.forEach(function (q) { old('quote', q.id || q.refId, folderOf(q.clientId, q.client), (q.refId ? q.refId + ' ' : '') + (q.item || 'Quote'), q.updatedAt || q.createdAt, { q: q }); });
+      (o.invoices || data(5)).forEach(function (e) {
+        var kind = e.docType === 'quote' ? 'Quote' : e.docType === 'receipt' ? 'Receipt' : 'Invoice';
+        old('invoice', e.savedId || e.number, folderOf(null, e.client), kind + ' ' + (e.number || '') + (e.project ? ', ' + e.project : ''), e.savedAt, { inv: e });
+      });
+      rows.forEach(function (r) { r.t = M.ms(r.date); });
+      return { files: files, clients: clients, quotes: quotes, cutlistCount: cutlists.length, projects: (V(7) || {}).projects || [], config: (V(8) || {}).config || null, rows: rows,
+        warn: names.filter(function (n, i) { return res[i].e; }).map(function (n) { return 'Could not load ' + n + ' just now.'; }),
+        down: !!(res[1].e || res[6].e || res[7].e) };   // down: without these the projects would be wrong
+    });
+  };
+  M.model = function (st) {
+    var m = { projects: [], clients: [], byId: {} }, idOf = {}, map = {}, groups = {};
+    (st.clients || []).forEach(function (c) { m.byId[c.id] = c; idOf[low(c.name)] = c.id; });
+    function group(cid, name) {
+      var k = cid ? 'c' + cid : 't' + low(name);
+      return groups[k] || (groups[k] = { cid: cid, name: name, rec: m.byId[cid] || null, loose: [], projects: [], t: 0 });
+    }
+    function add(cid, name, rec) {
+      var g = group(cid, cid ? m.byId[cid].name : ''), p = { id: rec ? rec.id : null, rec: rec, cid: cid, client: g.name, name: name, rows: [], t: rec ? M.ms(rec.updated_at) : 0 };
+      g.projects.push(p); m.projects.push(p); return p;
+    }
+    (st.projects || []).forEach(function (r) {
+      var cid = m.byId[r.client_id] ? r.client_id : 0, p = add(cid, r.name, r), k = cid + '|' + low(r.name);
+      if (!map[k]) map[k] = p;
+    });
+    (st.clients || []).forEach(function (c) { group(c.id, c.name); });
+    (st.rows || []).forEach(function (r) {
+      var cid = idOf[low(r.folder)] || 0, g;
+      if (r.job) {
+        var k = cid + '|' + low(r.job), p = map[k] || (map[k] = add(cid, r.job, null));
+        p.rows.push(r); p.t = Math.max(p.t, r.t || 0); g = group(cid, p.client);
+      } else { g = group(cid, cid ? m.byId[cid].name : r.folder); g.loose.push(r); }
+      g.t = Math.max(g.t, r.t || 0);
+    });
+    m.clients = Object.keys(groups).map(function (k) { return groups[k]; });
+    return m;
+  };
+  M.putIn = function (r, cid, job) {   // put one save in a folder (job '' = under the client, in no project)
+    if (r.file) return M.update(r.file.id, { client_id: cid || null, job: job });
+    return M.place(r.tool, r.ref, { client_id: cid, project: job });
+  };
+  // the same shape everywhere a tool is handed a project: { client_id, client, project }
+  M.asProject = function (p) { return { client_id: p.cid || null, client: p.client || '', project: p.name }; };
+  M.sameProject = function (a, b) { return !!(a && b && (a.client_id || 0) === (b.client_id || 0) && low(a.project) === low(b.project)); };
+  M.projectLabel = function (p) { return (p.client ? p.client + ' › ' : '') + p.project; };
+  M.newProject = function (clients, cid) {   // resolves { client_id, client, project, id } or null
+    return M.folderDialog({ title: 'New project', askName: false, clientId: cid, clients: clients || [], files: [], primary: 'Create project', jobLabel: 'Project name', needJob: true }).then(function (d) {
+      if (!d) return null; var c = d.newClient || (clients || []).filter(function (x) { return x.id === d.client_id; })[0];
+      return api('/projects', { method: 'POST', body: { client_id: d.client_id, name: d.job } }).then(function (r) { return { client_id: d.client_id || null, client: c ? c.name : '', project: r.project.name, id: r.project.id }; });
+    });
+  };
+  // the <option>s of a project list: by client, latest work first, finished ones left out unless chosen
+  M.projectOptions = function (m, on) {
+    var g = {}, keys = [];
+    m.projects.slice().sort(function (a, b) { return b.t - a.t; }).forEach(function (p) {
+      var sel = M.sameProject(M.asProject(p), on); if (!sel && p.rec && (p.rec.stage === 'paid' || p.rec.stage === 'lost')) return;
+      var k = p.client || 'No client'; if (!g[k]) { g[k] = ''; keys.push(k); }
+      g[k] += '<option value="' + m.projects.indexOf(p) + '"' + (sel ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+    });
+    return keys.map(function (k) { return '<optgroup label="' + esc(k) + '">' + g[k] + '</optgroup>'; }).join('');
+  };
+  // Choose one of your projects, or make one. o: { title, primary, on, saves (what M.saves takes), name (ask for a name too),
+  // nameLabel, none (text of a "no project" choice), check (text of a tick box), checked }
+  // resolves null (cancelled) or { project: {client_id, client, project} | null, name, checked }
+  M.pickProject = function (o) {
+    addCss();
+    return M.saves(o.saves).then(function (st) {
+      if (st.down) throw new Error('Your projects could not be loaded. Check your connection and try again.');
+      var m = M.model(st);
+      return new Promise(function (done) {
+        var d = document.createElement('dialog'); d.className = 'mf-dlg';
+        d.innerHTML = '<form method="dialog" novalidate><h2>' + esc(o.title) + '</h2>' +
+          (o.name != null ? '<label for="mf-pn">' + esc(o.nameLabel || 'Name') + '</label><input id="mf-pn" maxlength="80" value="' + esc(o.name) + '">' : '') +
+          '<label for="mf-pp">Project</label><select id="mf-pp">' + (o.none ? '<option value="">' + esc(o.none) + '</option>' : '') + M.projectOptions(m, o.on) + '<option value="new">A new project…</option></select>' +
+          (o.check ? '<label class="mf-ck"><input type="checkbox" id="mf-pc"' + (o.checked ? ' checked' : '') + '> ' + esc(o.check) + '</label>' : '') +
+          '<div class="mf-acts"><button type="submit" class="mf-go">' + esc(o.primary) + '</button><button type="button">Cancel</button></div><div class="mf-msg" role="status"></div></form>';
+        document.body.appendChild(d); var sel = d.querySelector('select'), nm = d.querySelector('#mf-pn'), ck = d.querySelector('#mf-pc'), end = function (v) { d.close(); d.remove(); done(v); };
+        d.addEventListener('cancel', function (e) { e.preventDefault(); end(null); }); d.querySelector('button[type=button]').onclick = function () { end(null); };
+        d.querySelector('form').onsubmit = function (e) {
+          e.preventDefault(); var v = sel.value, out = { name: nm ? nm.value.trim() : '', checked: !!(ck && ck.checked), project: null };
+          if (nm && !out.name) { d.querySelector('.mf-msg').textContent = 'Give it a name.'; nm.focus(); return; }
+          if (v === '') return end(out); if (v !== 'new') { out.project = M.asProject(m.projects[+v]); return end(out); }
+          M.newProject(st.clients).then(function (p) { if (p) { out.project = p; end(out); } }).catch(function (e) { d.querySelector('.mf-msg').textContent = M.err(e); });
+        };
+        d.showModal(); (nm || sel).focus();
+      });
+    });
+  };
+
   // delete saved files, keeping a copy until the page closes: resolves { done, failed, undo }. If they can't be put back
   // (a lapsed membership can delete but not save), the copies are downloaded instead, so nothing is lost.
   M.removeUndo = async function (files) {
@@ -112,6 +241,7 @@
     '.mf-dlg .mf-list button{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid #e1d9cc;border-radius:0;padding:.6rem .2rem;color:#17130f;font-weight:500}' +
     '.mf-dlg .mf-list button:hover,.mf-dlg .mf-list button:focus{background:#efe9df}.mf-dlg .mf-grp{font-size:.8rem;font-weight:600;color:#554d43;margin:.8rem 0 .2rem}' +
     '.mf-dlg .mf-list small{display:block;color:#554d43;font-weight:400;font-size:.78rem}' +
+    '.mf-dlg .mf-ck{display:flex;gap:.55rem;align-items:flex-start;font-weight:400;font-size:.92rem;line-height:1.4;margin-top:.9rem}.mf-dlg .mf-ck input{width:auto;margin:.2rem 0 0}' +
     '.mf-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:1rem;z-index:100;width:max-content;max-width:calc(100% - 2rem);box-sizing:border-box;background:#17130f;color:#fff;border-radius:6px;padding:.7rem .9rem;display:flex;gap:.9rem;align-items:center;font-size:.9rem;line-height:1.4}' +
     '.mf-toast button{font:inherit;font-weight:600;background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:5px;padding:.4rem .8rem;cursor:pointer}';
   function addCss() { if (document.getElementById('mf-css')) return; var s = document.createElement('style'); s.id = 'mf-css'; s.textContent = css; document.head.appendChild(s); }

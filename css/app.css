@@ -88,6 +88,7 @@
 .fb-now { flex: 1 1 15rem; min-width: 0; overflow-wrap: anywhere; } .fb-now b { font-weight: 600; margin-right: .5rem; }
 .fb-state { font-size: var(--t-small); color: var(--stone); } .fb-state.off { color: var(--walnut); font-weight: 600; }
 .fcur { display: block; font-size: var(--t-small); color: var(--stone); margin-top: .15rem; } .fcur:empty { display: none; }
+.fb-proj { display: block; font: 500 var(--t-small) var(--sans); color: var(--navy, #1f2f58); background: none; border: 0; padding: .3rem 0; min-height: 24px; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .fb-proj[hidden] { display: none; }
 .fb-acts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .fb-more { position: relative; } .fb-more summary { list-style: none; cursor: pointer; } .fb-more summary::-webkit-details-marker { display: none; } .fb-more summary::after { content: " \25BE"; }
 .fb-more > div { position: absolute; right: 0; top: calc(100% + 4px); z-index: 25; min-width: 240px; padding: .35rem; background: #fff; border: 1px solid var(--hair); border-radius: 8px; box-shadow: 0 10px 30px rgba(23,19,15,.18); }

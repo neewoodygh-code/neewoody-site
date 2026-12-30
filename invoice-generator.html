@@ -8,7 +8,7 @@
 <title>Invoice &amp; Quote Generator — Carpentry Concierge</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Jost:wght@300;400;500;600&family=Roboto+Mono:wght@400;500;600&family=Montserrat:wght@500;600;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/app.css?v=20261230" />
+<link rel="stylesheet" href="css/app.css?v=20261231" />
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   :root{
@@ -500,8 +500,8 @@
 </div>
 
 <script src="js/concierge.js?v=20261113b"></script>
-<script src="js/tool-bar.js?v=20261229"></script>
-<script src="js/my-files.js?v=20261230c"></script>
+<script src="js/tool-bar.js?v=20261231"></script>
+<script src="js/my-files.js?v=20261231"></script>
 <script src="js/tool-settings.js?v=20261124"></script>
 <script>
 /* ============================================================
@@ -1073,7 +1073,9 @@ function saveInvoice(){
 // documents without leaving the page. Same storage as My invoices (this device + account sync).
 function invName(e){ var c=(e.client||'').split(/\n/)[0]; return docLabel(e.docType)+' '+(e.number||'')+(c?' · '+c:''); }
 if(window.ToolBar) ToolBar.files({
-  title:'Invoices, quotes and receipts', noun:'document', member:true,
+  title:'Invoices, quotes and receipts', noun:'document', member:true, kind:'invoice', tab:'Documents', one:'invoice',
+  saves:function(){ return { invoices:getList() }; },
+  openRow:function(r){ loadInvoice(r.inv.savedId); window.scrollTo(0,0); },
   current:function(){ return INV && INV.savedId ? invName(INV) : ''; },
   more:[['New', function(){ newInvoice(); }]],
   list:function(){ return getList().map(function(e){ return { id:e.savedId, name:invName(e), where:e.project||'', updated:new Date(e.savedAt||0).toISOString() }; }); },

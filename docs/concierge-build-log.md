@@ -136,3 +136,10 @@ Owner: "the problem was just data entry not being user friendly." `js/measure-wa
 - Heights given before for the same kind of thing are one tap ("2100 again"). The ceiling is asked once, after the first wall. Three widths, uneven ceiling, photos and the open side are extra buttons, so they do not slow a simple room.
 - Phones (under 900 px) start a new room there; wide screens start with the boxes and have the button. Kept for use with no signal by `measure-sw.js`, which takes every script on the page.
 - Test: `node scripts/test-measure-walk.mjs` (needs the local Worker, like `test-measure-page.mjs`).
+
+## Projects in every tool's Files panel (2026-12-31)
+- `js/my-files.js`: `saves(o)` loads and merges every tool's saves (o = the open tool's own newer list, or `config: true`), `model(st)` groups them into projects and clients, `openHref`, `putIn`, `newProject`, `projectOptions`, `pickProject`. Home (`profile.html`, `js/projects.js`) uses the same functions. No server change.
+- `js/tool-bar.js`: tabs own files | Projects. Adapter fields: `kind`, `tab`, `one`, `saves()`, `openRow(row, sub)`, optional `startIn(p)` and `placed(row, p)`. `ToolBar.openFiles('projects')` or `ToolBar.openFiles({client_id, client, project})`.
+- "New ... here" uses the project page's hand-over (`sendProject`) and reloads the tool; Job Pricing starts the quote in place.
+- Job Pricing now loads `concierge.js`; it asks before unsaved quote changes are left, and opening another quote while one is open shows the right one (the editor is keyed by quote).
+- Test: `node scripts/test-tool-projects.mjs` (second test member, so it can run beside `test-projects.mjs`).

@@ -46,7 +46,7 @@ h4{font-size: 1.05rem;}
 .breadcrumb-sep{opacity: .4;}
 @media (max-width: 768px){:root{--space-2xl: 4rem; --space-xl: 2.5rem;}}
 </style>
-<link rel="stylesheet" href="css/app.css?v=20261230" />
+<link rel="stylesheet" href="css/app.css?v=20261231" />
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 
 <style>
@@ -113,6 +113,8 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.7rem}
 .fld label{display:block;font-size:.66rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--clr-muted);margin-bottom:.28rem}
 .fld input,.fld select{width:100%;font-family:var(--font-body);font-size:.92rem;padding:.5rem .6rem;border:1.5px solid var(--clr-border);border-radius:var(--r);background:#fff;color:var(--clr-dark)}
+#fProj[hidden],#newPick[hidden],#newType[hidden],#projPick[hidden],#conProjs[hidden],#s-proj[hidden]{display:none}
+.fld .proj-pick{width:100%;text-align:left;justify-content:flex-start;font-size:.92rem;padding:.5rem .6rem;color:var(--clr-dark);white-space:normal}
 .fld input:focus,.fld select:focus{outline:none;border-color:var(--clr-accent)}
 .fld .hint{font-size:.6rem;color:var(--clr-muted);margin-top:.22rem}
 .fld.big input{font-size:1rem;font-weight:600;letter-spacing:.03em}
@@ -492,7 +494,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 </header>
 
 <div class="fb-wrap" role="region" aria-label="This cut list"><div class="filebar">
-  <div class="fb-now"><b id="fName"></b> <span class="fb-state" id="fState" role="status"></span><span class="fcur" id="fCur"></span></div>
+  <div class="fb-now"><b id="fName"></b> <span class="fb-state" id="fState" role="status"></span><span class="fcur" id="fCur"></span><button type="button" class="fb-proj" id="fProj" hidden></button></div>
   <div class="fb-acts">
     <button type="button" class="ui-btn sm fb-new" id="fNew">New cut list</button>
     <button type="button" class="ui-btn sm ghost" id="fOpen">Open</button>
@@ -502,7 +504,8 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
       <button type="button" id="fMeta">Name and project</button>
       <button type="button" id="fDown">Download file</button>
       <button type="button" id="fUp">Upload file</button>
-      <button type="button" id="fAll">My projects</button>
+      <button type="button" id="fProjs" hidden>My projects</button>
+      <button type="button" id="fAll">All cut lists</button>
       <button type="button" id="fPrev" hidden></button>
     </div></details>
   </div>
@@ -511,7 +514,8 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
   <form id="newForm" novalidate>
     <h2 id="newT">New cut list</h2>
     <p id="newWarn" class="new-warn" hidden></p>
-    <div class="fld"><label for="new-proj">Project, home or client</label><input id="new-proj" list="new-projs" autocomplete="off" placeholder="e.g. Adjei, Cantonments"><datalist id="new-projs"></datalist></div>
+    <div class="fld" id="newPick" hidden><label for="new-pick">Project</label><select id="new-pick"></select></div>
+    <div class="fld" id="newType"><label for="new-proj">Project, home or client</label><input id="new-proj" list="new-projs" autocomplete="off" placeholder="e.g. Adjei, Cantonments"><datalist id="new-projs"></datalist></div>
     <div class="fld"><label for="new-name">Which piece?</label><input id="new-name" autocomplete="off" placeholder="e.g. Master wardrobe"></div>
     <div class="fld"><label for="new-code">Board / colour code</label><input id="new-code" autocomplete="off" placeholder="e.g. 18mm Oak Melamine"></div>
     <p>You can leave any of these blank. Board size, kerf and prices stay as they are now.</p>
@@ -596,9 +600,9 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
           <li><b>Mark edge banding</b> on the sheet — tap an edge once to band it (1 tick), twice to double the board then band (3 ticks), again to clear. Type how many finished parts you need: a doubled part prints as 2 singles each, and the board count follows. Tap the middle of a box to flip the grain.</li>
           <li><b>Different colours?</b> Put a different code in a row's <i>Board</i> column — each colour prints on its own page.</li>
           <li><b>Print / Save PDF</b> — every page carries your logo and number. Hand it to the cutting shop.</li>
-          <li><b>Save it under a project</b> — a project is a home or client; each can hold several cut lists (a wardrobe, a kitchen, a TV unit). Name the project and the cut list, press <b>Save cut list</b>, and switch between a project's lists with the chips. Browse everything under <b>My projects</b>. Names stay off the printed sheet unless you tick "Show project &amp; list name".</li>
+          <li><b>Save it under a project</b> — a project is a home or client; each can hold several cut lists (a wardrobe, a kitchen, a TV unit). Name the project and the cut list, press <b>Save cut list</b>, and switch between a project's lists with the chips. Members choose one of their real projects from <b>My projects</b>, and see its designs, quotes and invoices there too. <b>All cut lists</b> is for printing or merging several at once. Names stay off the printed sheet unless you tick "Show project &amp; list name".</li>
         </ol>
-        The current sheet and your saved projects live <b>on this device</b> (this browser) — they don't sync between your phone and computer yet.
+        The current sheet and your saved projects live <b>on this device</b> (this browser). Members' saved cut lists also follow them to their other devices.
       </div>
     </details>
 
@@ -606,8 +610,9 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
     <div class="card">
       <div class="card-t"><span class="dot"></span>Project &amp; cut lists</div>
       <div class="grid2" style="margin-bottom:.55rem">
-        <div class="fld"><label for="s-proj">Project — home / client</label>
-          <input id="s-proj" placeholder="e.g. Adjei — Cantonments" oninput="onProjName()"></div>
+        <div class="fld"><label for="s-proj" id="projLbl">Project — home / client</label>
+          <input id="s-proj" placeholder="e.g. Adjei — Cantonments" oninput="onProjName()">
+          <button type="button" class="mini-btn proj-pick" id="projPick" aria-describedby="projLbl" onclick="chooseProject()" hidden></button></div>
         <div class="fld"><label for="s-listname">This cut list — which piece?</label>
           <input id="s-listname" placeholder="e.g. Master wardrobe" oninput="onListName()"></div>
       </div>
@@ -755,7 +760,8 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
         <button class="mini-btn primary" onclick="saveCurrentList()">&#128190; Save cut list</button>
         <button class="mini-btn" onclick="newList()">+ New list</button>
         <button class="mini-btn" onclick="newProject()">+ New project</button>
-        <button class="mini-btn" onclick="openLibrary()">&#128193; My projects (<span id="projCount">0</span>)</button>
+        <button class="mini-btn" id="conProjs" onclick="myProjects()" hidden>&#128193; My projects</button>
+        <button class="mini-btn" onclick="openLibrary()">All cut lists (<span id="projCount">0</span>)</button>
       </div>
       <div id="projStatus" class="proj-status"></div>
   </aside>
@@ -807,9 +813,9 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 </div>
 
 <!-- ════ MY PROJECTS LIBRARY ════ -->
-<div id="projPage" class="qg-page" style="display:none" aria-label="My projects">
+<div id="projPage" class="qg-page" style="display:none" aria-label="All cut lists">
   <div class="qg-bar">
-    <div class="qg-bar-l"><button class="qg-back" onclick="closeLibrary()">&#8592; Done</button><span class="qg-title">My projects</span></div>
+    <div class="qg-bar-l"><button class="qg-back" onclick="closeLibrary()">&#8592; Done</button><span class="qg-title">All cut lists</span></div>
     <div class="qg-bar-r">
       <button class="qg-print" onclick="exportProjects()" title="Save all projects to a file">&#8681; Back up</button>
       <button class="qg-print" onclick="document.getElementById('projImport').click()" title="Restore projects from a backup file">&#8679; Restore</button>
@@ -818,7 +824,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
     </div>
   </div>
   <div class="qg-scroll">
-    <div class="qg-lead">Each project is a home or client. Open a project to see its cut lists — a wardrobe, a kitchen, a TV unit — and tap one to work on it. Tick cut lists to <b>print several at once</b> or <b>merge them into a new list</b>, or use a project's <b>Print all</b>. Projects are saved on this device — use <b>Back up</b> to keep a copy you can <b>Restore</b> on any device.</div>
+    <div class="qg-lead">Every cut list you have saved, grouped by project. Tap one to work on it. Tick cut lists to <b>print several at once</b> or <b>merge them into a new list</b>, or use a project's <b>Print all</b>. Projects are saved on this device — use <b>Back up</b> to keep a copy you can <b>Restore</b> on any device.</div>
     <div id="projLib"></div>
   </div>
   <div id="libPrintBar" style="display:none">
@@ -830,8 +836,8 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 </div>
 
 <script src="js/concierge.js?v=20261113b"></script>
-<script src="js/tool-bar.js?v=20261229"></script>
-<script src="js/my-files.js?v=20261230c"></script>
+<script src="js/tool-bar.js?v=20261231"></script>
+<script src="js/my-files.js?v=20261231"></script>
 <script>
 /* Inside Carpentry Concierge the way "home" is the Concierge, not the Neewoody site (owner 2026-11-17):
    members go to their member area, everyone else to the Concierge front page. Only the NW logo leads to neewoodygh.com. */
@@ -1069,10 +1075,12 @@ function mergeProjectArrays(a, b){
       if(!lids[l.id]){ ex.lists.push(l); lids[l.id]=l; }
       else if((l.savedAt||0) > (lids[l.id].savedAt||0)){ ex.lists[ex.lists.indexOf(lids[l.id])]=l; lids[l.id]=l; } // newer wins
     });
-    if((p.updatedAt||0) >= (ex.updatedAt||0)){ ex.name=p.name; ex.updatedAt=p.updatedAt; ex.clientId=p.clientId; }
+    if((p.updatedAt||0) >= (ex.updatedAt||0)){ ex.name=p.name; ex.updatedAt=p.updatedAt; ex.clientId=p.clientId; if(p.home) ex.home=p.home; }
   }
   (a||[]).forEach(add); (b||[]).forEach(add);
-  return order.map(function(id){ return byId[id]; });
+  // a list moved to another group on one device: the copy left in the old group on the other one goes
+  var at={}; order.forEach(function(id){ byId[id].lists.forEach(function(l){ if(l.at && l.at.g===id && !(at[l.id] && at[l.id].t>l.at.t)) at[l.id]=l.at; }); });
+  return order.map(function(id){ var g=byId[id], n=g.lists.length; g.lists=g.lists.filter(function(l){ return !at[l.id] || at[l.id].g===id; }); return n && !g.lists.length ? null : g; }).filter(Boolean);
 }
 async function cloudSync(){
   cloudEnabled=true;
@@ -1086,7 +1094,7 @@ async function cloudSync(){
   var libOpen=document.getElementById('projPage'); if(libOpen && libOpen.style.display!=='none') renderLibrary();
   if(merged.length) projStatus('☁ Synced with your account — '+merged.length+' project'+(merged.length!==1?'s':''));
   migrateProjectsToClients();
-  csDeepLink();
+  csDeepLink(); csPlaces();
 }
 
 // ── CLIENTS (shared registry — also used by the Job Pricing tool) ──
@@ -1095,13 +1103,13 @@ async function cloudSync(){
 // record with the same name and stores its id back on the project. Fire-and-
 // forget — never blocks a local save, and safe to retry (find-or-create).
 async function linkProjectToClient(proj, arr){
-  if(!(window.Concierge && Concierge.tokenAlive())) return;
+  if(!(window.Concierge && Concierge.tokenAlive()) || low(proj.name)==='loose cut lists') return;   // the catch-all is nobody's name
   // started from a project page: it belongs to that client, so its own name must not make or rename a client
   if(proj.home){ if(proj.home.client_id){ proj.clientId=proj.home.client_id; projSave(arr); } return; }
   try{
     var res = proj.clientId ? await Concierge.saveClient({name:proj.name}, proj.clientId)
                              : await Concierge.saveClient({name:proj.name});
-    if(res && res.client){ proj.clientId=res.client.id; projSave(arr); }
+    if(res && res.client){ proj.clientId=res.client.id; var a=projStore(), x=findProj(a,proj.id); if(x){ x.clientId=res.client.id; projSave(a); } }   // read again: another save may have happened meanwhile
   }catch(e){ /* offline/lapsed — local project still works untagged */ }
 }
 // One-time backfill for projects saved before the clients registry existed.
@@ -1223,7 +1231,10 @@ function drawBar(){
   var g=function(id){ return document.getElementById(id); }, st=listState(), prev=prevList(), set=function(e,t){ if(e.textContent!==t) e.textContent=t; };
   set(g('fName'), (U.listName||'').trim() || (st ? 'Unnamed cut list' : 'New cut list'));
   set(g('fState'), st); g('fState').className='fb-state'+(st && st!=='Saved' ? ' off' : '');
-  set(g('fCur'), (U.proj||'').trim());
+  var mem=csMember(), w=mem && csWhere(findProj(projStore(),curProjId)), name=(U.proj||'').trim();   // members: the real project, a click away
+  set(g('fCur'), w ? '' : name);
+  if(mem){ var t=w ? MyFiles.projectLabel(w) : curListId||hasContent()||name ? 'Put in a project' : 'Choose a project';
+    set(g('fProj'), t); set(g('projPick'), w ? t+' (change)' : name ? name+': not in a project yet' : 'Choose a project'); g('fProj').title=w ? 'Everything saved in this project' : ''; }
   g('fPrev').hidden=!prev; if(prev) g('fPrev').textContent='Bring back "'+(prev.U.listName||'Unnamed cut list')+'"';
 }
 // A list that is not saved is never thrown away: it is put aside here before another one takes its place.
@@ -1252,24 +1263,39 @@ function bringBack(){
 function blankList(pname, lname, code){
   var proj=null; projStore().forEach(function(p){ if(!proj && low(p.name)===low(pname)) proj=p; });
   parts=[]; ebState={}; seq=1; curListId=null; curProjId=proj?proj.id:null;
-  U.proj=proj?proj.name:String(pname||'').trim(); U.listName=String(lname||'').trim(); U.entryMode='list'; U.qgSheets=1;
+  U.proj=proj?proj.name:String(pname||'').trim(); U.listName=String(lname||'').trim(); U.entryMode='list'; U.qgSheets=1; U.home=null;
   if(code!==undefined) U.code=String(code).trim();
   redraw();
 }
-function askNew(pname, code){
+var csNewIn={};
+function askNew(pname, code, here, fresh){   // members: here = the group it goes in, fresh = start on "A new project"
   var g=function(id){ return document.getElementById(id); }, un=hasContent() && !curListId;
   g('new-projs').innerHTML=projStore().map(function(p){ return '<option value="'+esc(p.name)+'"></option>'; }).join('');
   g('new-proj').value=pname||''; g('new-name').value=''; g('new-code').value=code||'';
   g('newWarn').hidden=!un; g('newWarn').textContent=un ? 'The cut list on screen is not saved. It will be kept under More, but only until the next one. Cancel and press Save if you want to keep it.' : '';
-  g('newDlg').showModal(); g(pname?'new-name':'new-proj').focus();
+  if(csMember()){
+    var sel=g('new-pick'), w=pname ? csWhere(findProj(projStore(),curProjId)) : null, one=function(v,t){ return '<option value="'+v+'">'+esc(t)+'</option>'; };
+    var grp=here || (pname ? findProj(projStore(),curProjId) : null); if(here) w=csWhere(here);
+    csNewIn={ group:grp, m:null, clients:[] };
+    var top=(grp && !w ? one('g', csNewIn.group.name) : '')+one('', 'No project yet');
+    sel.innerHTML=(w ? one('w', MyFiles.projectLabel(w)) : '')+top; csNewIn.w=w; sel.value=w?'w':grp?'g':'';
+    MyFiles.saves({ cutsheets:projStore() }).then(function(st){ if(st.down) throw 0; var m=MyFiles.model(st), was=sel.value; csNewIn.m=m; csNewIn.clients=st.clients; sel.innerHTML=(w?one('w',MyFiles.projectLabel(w)):'')+top+MyFiles.projectOptions(m,null)+one('new','A new project…'); sel.value=fresh?'new':was; })
+      .catch(function(){ sel.insertAdjacentHTML('beforeend','<option disabled>Your projects could not be loaded</option>'); });
+  }
+  g('newDlg').showModal(); g(csMember()?(pname?'new-name':'new-pick'):pname?'new-name':'new-proj').focus();
 }
 (function(){
   var g=function(id){ return document.getElementById(id); }, more=g('fMore');
   g('newNo').onclick=function(){ g('newDlg').close(); };
   g('newForm').addEventListener('submit', function(e){
-    e.preventDefault(); g('newDlg').close();
-    if(!makeRoom()) return;
-    blankList(g('new-proj').value, g('new-name').value, g('new-code').value); sayAside(); window.scrollTo(0,0);
+    e.preventDefault();
+    var go=function(p, grp){ g('newDlg').close(); if(!makeRoom()) return;
+      if(p) csStart(p, g('new-name').value, g('new-code').value); else blankList(grp?grp.name:csMember()?'':g('new-proj').value, g('new-name').value, g('new-code').value);
+      if(grp && !p){ curProjId=grp.id; redraw(); } sayAside(); window.scrollTo(0,0); };
+    if(!csMember()) return go();
+    var v=g('new-pick').value;
+    if(v==='new') return MyFiles.newProject(csNewIn.clients).then(function(p){ if(p) go(p); }).catch(function(x){ alert(MyFiles.err(x)); });
+    go(v==='w' ? (csNewIn.group ? null : csNewIn.w) : v==='' || v==='g' ? null : MyFiles.asProject(csNewIn.m.projects[+v]), v==='w' || v==='g' ? csNewIn.group : null);
   });
   g('fNew').onclick=function(){ newList(); };
   g('fOpen').onclick=function(){ if(window.ToolBar) ToolBar.openFiles(); else openLibrary(); };
@@ -1284,6 +1310,9 @@ function askNew(pname, code){
   g('fDown').onclick=function(){ if(!hasContent()){ projStatus('Add some parts first.', true); return; } var l=(U.listName||'').trim()||'Cut list', p=(U.proj||'').trim()||'Loose cut lists'; MyFiles.download(p+' - '+l, 'cutsheet', { project:p, list:l, data:snapshot() }); };
   g('fUp').onclick=function(){ csUpload(); };
   g('fAll').onclick=function(){ openLibrary(); };
+  g('fProjs').onclick=function(){ myProjects(); };
+  g('fProj').onclick=function(){ var w=csWhere(findProj(projStore(),curProjId)); if(w) ToolBar.openFiles(w); else chooseProject(); };
+  if(csMember()){ ['fProj','fProjs','projPick','conProjs','newPick'].forEach(function(id){ g(id).hidden=false; }); g('newType').hidden=true; g('s-proj').hidden=true; g('projLbl').textContent='Project'; g('projLbl').removeAttribute('for'); }
   g('fPrev').onclick=function(){ bringBack(); };
   more.addEventListener('click', function(e){ if(e.target.closest('div')) more.open=false; });
   document.addEventListener('click', function(e){ if(!more.contains(e.target)) more.open=false; });
@@ -1297,25 +1326,88 @@ function persistCurrentList(){
   list.data=snapshot(); list.savedAt=Date.now(); proj.updatedAt=Date.now();
   projSave(arr);
 }
-// ── A cut list started from a project page (Projects tab on Home, 2026-12-24) ──
-// Kept until the first save, which files the Cut Sheet project in that project on Home. Only My files' own record is written.
-var HOME_KEY='nwd-cs-home';
+// ── REAL PROJECTS (members; 2026-12-30, owner: "clicking my projects should give a list of actual projects") ──
+// What this page saves is a GROUP of cut lists (projStore). Where a group sits among the member's projects is My files' own
+// record (/api/places), read into csP; the group itself only remembers the project it was made for (home), and unfiled=1
+// until the account has taken it. U.home = the project chosen for a list that is not saved yet.
+var csP=null;
 function low(s){ return String(s||'').trim().toLowerCase(); }
-function csHome(){ try{ return JSON.parse(localStorage.getItem(HOME_KEY)||'null'); }catch(e){ return null; } }
-function csSetHome(p){   // fills in the project name; the next save makes it
-  var name=(p.client?p.client+', ':'')+p.project;
-  try{ localStorage.setItem(HOME_KEY, JSON.stringify({name:name, p:p})); }catch(e){}
-  curProjId=null; curListId=null; U.proj=name;
+function csMember(){ return !!(window.MyFiles && MyFiles.member() && window.ToolBar); }
+function csFull(p){ return (p.client?p.client+', ':'')+p.project; }
+function csWhere(g){ return !g ? U.home||null : g.unfiled ? g.home : csP ? csP[g.id]||null : g.home||null; }
+function csGroupIn(arr,p){ return arr.filter(function(g){ return MyFiles.sameProject(csWhere(g),p); })[0]||null; }
+function csPlaces(){
+  if(!csMember()) return Promise.resolve();
+  return Promise.all([Concierge.api('/places'), MyFiles.clients()]).then(function(r){
+    var nm={}, m={}; r[1].forEach(function(c){ nm[c.id]=c.name; });
+    (r[0].places||[]).forEach(function(p){ if(p.tool==='cutsheet' && p.job) m[p.ref]={ client_id:p.client_id||null, client:nm[p.client_id]||'', project:p.job }; });
+    csP=m; csFlush(); drawBar();
+  }).catch(function(){});
 }
-function csPlace(id,p){ MyFiles.place('cutsheet', id, p).then(function(){ try{ localStorage.removeItem(HOME_KEY); }catch(e){} }).catch(function(){}); }
+// file groups made for a project; one that fails is tried again at the next save or visit
+function csFlush(){
+  projStore().filter(function(g){ return g.unfiled && g.home; }).forEach(function(g){
+    MyFiles.place('cutsheet', g.id, g.home).then(function(){
+      var arr=projStore(), x=findProj(arr,g.id); if(csP) csP[g.id]=g.home;
+      if(x){ delete x.unfiled; projSave(arr); } drawBar();
+    }).catch(function(){});
+  });
+}
+function csMark(g,p){ g.home=p; g.unfiled=1; }
+function csStart(p, name, code){   // an empty list in a project
+  var g=csGroupIn(projStore(),p);
+  blankList('', name, code); curProjId=g?g.id:null; U.proj=g?g.name:csFull(p); U.home=g?null:p; redraw();
+}
 function takeProjectStart(){
   var p=window.MyFiles && MyFiles.takeProject('cutsheet'); if(!p) return;
   if(!makeRoom()) return;
-  blankList('','');
-  csSetHome(p); U.listName=''; fillSettings(); renderParts(); renderAll(); save(); renderListChips();
+  csStart(p,'');
   projStatus('New cut list for '+U.proj+'. Name it, add the parts and press Save cut list.'); sayAside();
 }
+function myProjects(){ ToolBar.openFiles('projects'); }
+// Move one list to a project, or (whole) file its whole group there. The account goes first: if that fails nothing has changed.
+async function csPut(pid, lid, p, whole){
+  var arr=projStore(), g=findProj(arr,pid), l=findList(g,lid), now=Date.now(); if(!g||!l||MyFiles.sameProject(csWhere(g),p)) return false;
+  var dest=csGroupIn(arr,p), loose=low(g.name)==='loose cut lists';
+  if(whole || (g.lists.length===1 && !dest && !loose)){
+    await MyFiles.place('cutsheet', g.id, p);
+    arr=projStore(); g=findProj(arr,pid); var was=g.home; if(was && low(g.name)===low(csFull(was))) g.name=csFull(p);
+    g.home=p; delete g.unfiled; if(csP) csP[g.id]=p; g.updatedAt=now; dest=g;
+  } else {
+    var id=dest?dest.id:'j'+now; if(!dest) await MyFiles.place('cutsheet', id, p);
+    arr=projStore(); g=findProj(arr,pid); l=findList(g,lid); dest=findProj(arr,id);
+    if(!dest){ dest={ id:id, name:csFull(p), updatedAt:now, lists:[], home:p }; arr.unshift(dest); if(csP) csP[id]=p; }
+    csMove(arr, g, l, dest); arr=arr.filter(function(x){ return x.lists.length; });
+  }
+  if(lid===curListId){ curProjId=dest.id; U.proj=dest.name; fillSettings(); save(); renderAll(); }
+  projSave(arr); renderListChips(); renderProjectCount(); drawBar(); linkProjectToClient(dest, arr); return true;
+}
+// `at` = the group a list was moved to: another device still holding the old copy must not bring it back there
+function csMove(arr, from, l, to){ from.lists=from.lists.filter(function(x){ return x.id!==l.id; }); l.at={ g:to.id, t:Date.now() }; to.lists.unshift(l); from.updatedAt=to.updatedAt=Date.now(); }
+function csAsk(pid, lid){   // which project? resolves true when something moved
+  var g=findProj(projStore(),pid), n=g.lists.length-1, w=csWhere(g), l=findList(g,lid), all=n>0 && !w && low(g.name)!=='loose cut lists';
+  return MyFiles.pickProject({ title:'Which project is "'+l.name+'" for?', primary:'Put in project', on:w, saves:{ cutsheets:projStore() },
+    check: all ? 'Bring the other '+(n===1?'cut list':n+' cut lists')+' in "'+g.name+'" too' : '', checked:true })
+    .then(function(v){ return v ? csPut(pid, lid, v.project, all && v.checked).then(function(ok){ if(ok) ToolBar.toast('"'+l.name+'" is in '+MyFiles.projectLabel(v.project)+'.'); return ok; }) : false; });
+}
+function chooseProject(){
+  if(curProjId && curListId){ persistCurrentList(); return csAsk(curProjId, curListId).catch(function(e){ alert(e.data ? MyFiles.err(e) : e.message); }); }
+  return MyFiles.pickProject({ title:'Which project is this cut list for?', primary:'Choose', on:csWhere(findProj(projStore(),curProjId)), none:'No project yet', saves:{ cutsheets:projStore() } }).then(function(v){
+    if(!v) return; var g=v.project && csGroupIn(projStore(),v.project);
+    curProjId=g?g.id:null; U.home=v.project && !g ? v.project : null; U.proj=v.project ? (g?g.name:csFull(v.project)) : '';
+    fillSettings(); renderAll(); save(); renderListChips();
+  }).catch(function(e){ alert(e.data ? MyFiles.err(e) : e.message); });
+}
+// a member's first save of a list with no project: name and project asked together
 function saveCurrentList(){
+  if(!csMember() || curProjId || U.home || (U.proj||'').trim()) return commitSave();
+  return MyFiles.pickProject({ title:'Save cut list', name:(U.listName||'').trim(), nameLabel:'Which piece?', primary:'Save', none:'No project yet', saves:{ cutsheets:projStore() } }).then(function(v){
+    if(!v) return; var g=v.project && csGroupIn(projStore(),v.project);
+    U.listName=v.name; if(v.project){ curProjId=g?g.id:null; U.home=g?null:v.project; U.proj=g?g.name:csFull(v.project); }
+    fillSettings(); commitSave(); renderAll();
+  }).catch(function(){ commitSave(); });   // no connection: save on this device now, choose the project later
+}
+function commitSave(){
   var pname=(U.proj||'').trim();
   var lname=(U.listName||'').trim();
   // At least a cut-list name is required; the project can be a quick-save catch-all.
@@ -1323,11 +1415,13 @@ function saveCurrentList(){
   if(!pname){ pname='Loose cut lists'; U.proj=pname; document.getElementById('s-proj').value=pname; }
   var arr=projStore(), now=Date.now();
   var proj = (curProjId&&findProj(arr,curProjId)) || null;
-  if(!proj){ for(var i=0;i<arr.length;i++){ if(arr[i].name.toLowerCase()===pname.toLowerCase()){ proj=arr[i]; break; } } }
+  var home=U.home||null; U.home=null;
+  if(!proj && home && (proj=csGroupIn(arr,home))) U.proj=pname=proj.name;
+  if(!proj){ for(var i=0;i<arr.length;i++){ if(arr[i].name.toLowerCase()===pname.toLowerCase() && !(home && csWhere(arr[i]))){ proj=arr[i]; break; } } }
   if(!proj){ proj={id:'j'+now, name:pname, updatedAt:now, lists:[]}; arr.unshift(proj); }
   else proj.name=pname;
   curProjId=proj.id;
-  var home=csHome(); if(home && low(home.name)===low(pname)){ if(!proj.home && !proj.clientId) proj.home=home.p; csPlace(proj.id, home.p); }
+  if(home && !csWhere(proj)) csMark(proj, home);
   var list = (curListId&&findList(proj,curListId)) || null;
   if(!list){ for(var j=0;j<proj.lists.length;j++){ if(proj.lists[j].name.toLowerCase()===lname.toLowerCase()){ list=proj.lists[j]; break; } }
     // another list already has this name: never write over it without asking
@@ -1338,7 +1432,7 @@ function saveCurrentList(){
   curListId=list.id; proj.updatedAt=now;
   if(!projSave(arr)){ projStatus('⚠ Couldn\'t save — storage full. Delete an old project.', true); return; }
   save(); renderListChips(); renderProjectCount();
-  projStatus('Saved "'+lname+'" in '+pname);
+  projStatus('Saved "'+lname+'" in '+pname); csFlush();
   linkProjectToClient(proj, arr);
 }
 function loadList(projId, listId){
@@ -1350,7 +1444,7 @@ function showList(projId, listId){
   if(!proj||!list) return;
   var d=list.data||{};
   U=Object.assign(defaultU(), d.U||{});
-  U.proj=proj.name; U.listName=list.name; U.entryMode='list';
+  U.proj=proj.name; U.listName=list.name; U.entryMode='list'; U.home=null;
   parts=Array.isArray(d.parts)?JSON.parse(JSON.stringify(d.parts)):[];
   ebState=d.ebState?JSON.parse(JSON.stringify(d.ebState)):{};
   seq=d.seq||1; curProjId=proj.id; curListId=list.id;
@@ -1359,7 +1453,7 @@ function showList(projId, listId){
 }
 // Start a fresh cut list — keeps you in the same project.
 function newList(){ askNew(U.proj, U.code); }
-function newProject(){ askNew('', ''); }
+function newProject(){ askNew('', '', null, true); }
 function renameProject(id){
   var arr=projStore(), proj=findProj(arr,id); if(!proj) return;
   var name=(prompt('Rename project:',proj.name)||'').trim(); if(!name) return;
@@ -1393,7 +1487,7 @@ function deleteList(projId, listId){
 // Start a new list inside a specific project (from the library).
 function addListToProject(projId){
   var proj=findProj(projStore(),projId); if(!proj) return;
-  closeLibrary(); askNew(proj.name, U.code);
+  closeLibrary(); askNew(proj.name, U.code, proj);
 }
 function newProjectFromLibrary(){ closeLibrary(); newProject(); }
 // Back up ALL projects to a file (device-independent, so nothing is ever truly lost).
@@ -1433,7 +1527,7 @@ function renderProjectCount(){ var el=document.getElementById('projCount'); if(e
 // Quick-switch chips for the lists in the current project.
 function renderListChips(){
   var host=document.getElementById('listChips'); if(!host) return;
-  if(!curProjId){ host.innerHTML='<span class="lc-empty">Not saved yet — press Save cut list to start a project.</span>'; renderRecent(); return; }
+  if(!curProjId){ host.innerHTML='<span class="lc-empty">Not saved yet. Press Save cut list to keep it.</span>'; renderRecent(); return; }
   var arr=projStore(), proj=findProj(arr,curProjId);
   if(!proj){ host.innerHTML='<span class="lc-empty">Not saved yet.</span>'; renderRecent(); return; }
   var html='<span class="lc-lbl">'+esc(proj.name)+' — cut lists</span>';
@@ -1455,19 +1549,22 @@ function renderRecent(){
     var l=p.lists&&p.lists[0]; if(!l) return;
     html+='<button class="recent-chip" onclick="loadList(\''+p.id+'\',\''+l.id+'\')">'+esc(p.name)+' <span class="rc-sub">· '+esc(l.name)+'</span></button>';
   });
-  html+='<button class="rc-all" onclick="openLibrary()">All projects →</button>';
+  html+='<button class="rc-all" onclick="openLibrary()">All cut lists →</button>';
   bar.innerHTML=html; bar.style.display='flex';
 }
 // Full-screen projects library.
 // The shared Files panel (js/tool-bar.js, 2026-11-24): every cut list in every project, without leaving the sheet.
-// Same storage as My projects (this device + account sync); My projects stays for printing several lists at once.
+// Same storage as All cut lists (this device + account sync), which stays for printing or merging several lists at once.
 function csItems(){ var out=[]; projStore().forEach(function(p){ (p.lists||[]).forEach(function(l){ out.push({ id:p.id+'|'+l.id, pid:p.id, lid:l.id, name:l.name, where:p.name, updated:new Date(l.savedAt||p.updatedAt||0).toISOString() }); }); }); return out; }
 function csFreeName(proj, base){ var have={}; proj.lists.forEach(function(l){ have[l.name.toLowerCase()]=1; }); var n=base+' (copy)', i=2; while(have[n.toLowerCase()]) n=base+' (copy '+(i++)+')'; return n; }
 function csProjectNamed(arr, name){ var d=null; arr.forEach(function(x){ if(!d && x.name.toLowerCase()===name.toLowerCase()) d=x; }); if(!d){ var now=Date.now(); d={ id:'j'+now, name:name, updatedAt:now, lists:[] }; arr.unshift(d); } return d; }
 if(window.ToolBar) ToolBar.files({
-  title:'Cut lists', noun:'cut list',
+  title:'Cut lists', noun:'cut list', kind:'cutsheet', tab:'Cut lists', one:'cut list',
+  saves:function(){ return { cutsheets:projStore() }; },
+  openRow:function(r, l){ var id=l ? l.id : r.group.lists.slice().sort(function(a,b){ return (b.savedAt||0)-(a.savedAt||0); })[0].id; loadList(r.ref, id); window.scrollTo(0,0); },
+  placed:function(r, p){ if(csP) csP[r.ref]=p; drawBar(); },
   current:function(){ return curListId ? printLabel() : ''; },
-  more:[['All projects', function(){ openLibrary(); }], ['New cut list', function(){ newList(); }]],
+  more:[['All cut lists', function(){ openLibrary(); }], ['New cut list', function(){ newList(); }]],
   list:function(){ return csItems(); },
   open:function(it){ loadList(it.pid, it.lid); window.scrollTo(0,0); },
   save:function(){ saveCurrentList(); },
@@ -1484,11 +1581,12 @@ if(window.ToolBar) ToolBar.files({
     projSave(arr); renderListChips(); renderProjectCount();
   },
   move:function(it){
+    if(csMember()) return csAsk(it.pid, it.lid);
     var to=(prompt('Move "'+it.name+'" to which project? Type the project\'s name (a new name makes a new project).', it.where)||'').trim();
     if(!to || to.toLowerCase()===it.where.toLowerCase()) return false;
     var arr=projStore(), p=findProj(arr,it.pid), l=findList(p,it.lid); if(!l) return false;
-    var dest=csProjectNamed(arr,to), now=Date.now();
-    p.lists=p.lists.filter(function(x){ return x.id!==l.id; }); dest.lists.unshift(l); dest.updatedAt=now;
+    var dest=csProjectNamed(arr,to);
+    csMove(arr, p, l, dest);
     if(!p.lists.length) arr=arr.filter(function(x){ return x.id!==p.id; });
     if(it.lid===curListId){ curProjId=dest.id; U.proj=dest.name; document.getElementById('s-proj').value=dest.name; save(); renderAll(); }
     projSave(arr); renderListChips(); renderProjectCount(); linkProjectToClient(dest, arr);
@@ -2331,6 +2429,7 @@ function clearAll(){
   var loggedIn = !!(window.Concierge && Concierge.tokenAlive());
   var bar = document.getElementById(loggedIn ? 'member-bar' : 'guest-bar');
   if(bar) bar.style.display='flex';
+  try{ var oh=JSON.parse(localStorage.getItem('nwd-cs-home')||'null'); localStorage.removeItem('nwd-cs-home'); if(oh && oh.p && !curListId && low(oh.name)===low(U.proj)) U.home=oh.p; }catch(e){}   // a list started from a project before 2026-12-31
   fetchSession();   // async: adopt the member's own logo & number if signed in
   takeSmartHandoff();
   takeProjectStart();
@@ -2343,10 +2442,10 @@ function takeSmartHandoff(){
   if(!h||!Array.isArray(h.parts)||!h.parts.length||Date.now()-(h.at||0)>30*60*1000) return;
   if(hasContent() && !confirm('Start a new cut list with the '+h.parts.length+' parts from the Smart Generator?\n\nThe list on screen is kept.')) return;
   if(!makeRoom()) return;
-  blankList(U.proj, ''); parts=[]; ebState={}; seq=1;
+  var hm=U.home; blankList(U.proj, ''); if(hm){ U.home=hm; } parts=[]; ebState={}; seq=1;
   h.parts.forEach(function(p){ var id=uid(); parts.push({id:id,name:String(p.name||''),L:+p.L||0,W:+p.W||0,qty:Math.max(1,+p.qty||1),code:String(p.code||'').slice(0,40)}); var e=p.eb||{}, v=function(x){ return x===2?2:(x?1:0); }; ebState[id]={t:v(e.t),r:v(e.r),b:v(e.b),l:v(e.l),gflip:!!e.gflip}; });
   U.listName=String(h.name||'Smart Generator'); U.entryMode='list';
-  if(h.project && h.project.project) csSetHome(h.project);
+  if(h.project && h.project.project){ var hg=csMember() && csGroupIn(projStore(),h.project); curProjId=hg?hg.id:null; U.proj=hg?hg.name:csFull(h.project); U.home=hg?null:h.project; }
   if(+h.thick>0) U.thick=+h.thick;
   fillSettings(); renderParts(); renderAll(); save(); renderListChips();
   projStatus('Added '+h.parts.length+' parts from the Smart Generator (experimental). Edge banding is marked as standard: check every size and tap off the edges this job does not need.'); sayAside();

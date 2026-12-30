@@ -11,7 +11,7 @@
 <script>
 if (location.hostname === 'neewoodygh.com') { window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-ZP77WR6BNH'); }
 </script>
-<link rel="stylesheet" href="css/app.css?v=20261230" />
+<link rel="stylesheet" href="css/app.css?v=20261231" />
 <style>
 /* Smart Generator page (experimental, 2026-11-19). Plain HTML on css/app.css; the engine is js/smart/engine.js,
    the 3D view js/cutlist-3d.js. Rules: --t-* sizes only, one label style, no animations. */
@@ -728,9 +728,9 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
 </footer>
 
 <script src="js/concierge.js?v=20261113b"></script>
-<script src="js/my-files.js?v=20261230c"></script>
+<script src="js/my-files.js?v=20261231"></script>
 <script src="js/room.js?v=20261230b"></script>
-<script src="js/tool-bar.js?v=20261229"></script>
+<script src="js/tool-bar.js?v=20261231"></script>
 <script>
 (function(){ var m = window.Concierge && Concierge.tokenAlive && Concierge.tokenAlive();
   document.querySelectorAll('[data-cc-home]').forEach(function(a){ a.href = m ? '/concierge/profile.html' : '/concierge/'; });
@@ -2030,7 +2030,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function afterEdit(it) { return function (f) { eachOpen(it.id, function (d) { d.file = meta(f, d.file); }); }; }
   function oldList() { return Promise.reject(new Error('This one was saved in the old Cutlist. Open it and use Save to My files first; then you can rename, copy or move it.')); }
   if (window.ToolBar) ToolBar.files({
-    title: 'Smart Generator designs', noun: 'design', member: true,
+    title: 'Smart Generator designs', noun: 'design', member: true, kind: 'smart', tab: 'Designs', one: 'design',
+    openRow: function (r) { if (r.file) openFile(r.file.id); else openCutlist(+r.ref); },
     more: [['New design', function () { newDialog(kind()); }]],
     current: function () { return doc().file ? doc().file.name : ''; },
     list: function () {

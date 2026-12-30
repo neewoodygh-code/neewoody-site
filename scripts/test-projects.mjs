@@ -1,7 +1,6 @@
 // Projects tab (Home): the server routes, then the real pages in a browser, against a LOCAL Worker with two throwaway members.
 // 1. cd concierge-api; npx wrangler d1 migrations apply concierge --local --persist-to <short folder>; add members
 //    233200000001 and 233200000002 (approved founders, PIN 13579)   2. npx wrangler dev --local --port 8787 --persist-to <same>
-//    Run it from a clean start: straight after a full run, one leftover save makes the "not in a project" count 6, not 5.
 // 3. AXE=<axe.min.js> node scripts/test-projects.mjs [picture folder]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -64,7 +63,7 @@ await home('#projects');
 ok(await p.locator('#projects').isVisible() && !(await p.locator('#home').isVisible()) && await p.locator('#goNav .active').innerText().then(t => /Projects/.test(t)), 'the tab opens, and Projects is marked in the side list');
 ok(/TV room/.test(await text()) && /No stage yet/.test(await text()), 'a job folder nobody set up shows as a project'); await shot('list-start');
 // a client: put the loose saves in a project
-await p.click('.ftile:has-text("Mensah")'); await p.waitForSelector('#pjBody [data-tick]'); { const n = await p.locator('#pjBody [data-tick]').count(); ok(n === 5, 'the client shows every save not in a project, ' + n); } await shot('client');
+await p.click('.ftile:has-text("Mensah")'); await p.waitForSelector('#pjBody h2:has-text("Mensah")'); { const n = await p.locator('#pjBody [data-tick]').count(); ok(n === 5, 'the client shows every save not in a project, ' + n); } await shot('client');
 await p.fill('#pjPhone', '0244000000'); await p.click('[data-form=client] button'); await msg('Client saved'); ok((await p.locator('.pj-links a').first().getAttribute('href')) === 'https://wa.me/233244000000', 'phone saved, WhatsApp link right'); await axe('client');
 for (const n of ['TES-001', 'Invoice N1', 'Receipt N2', 'Invoice N3']) await p.check(`[aria-label^="Choose ${n}"]`);
 await p.click('.pj-bar:visible [data-do=move]'); await p.selectOption('#pjPick', 'new'); await p.click('.mf-go'); await p.fill('#mf-job', 'Main kitchen'); await p.click('.mf-go'); await p.waitForFunction(() => /4 saves put in Main kitchen/.test(document.querySelector('.mf-toast')?.textContent)); await p.click('.pj-row:has-text("Main kitchen")'); await p.waitForSelector('.pj-steps');
