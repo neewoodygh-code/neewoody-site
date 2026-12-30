@@ -304,7 +304,7 @@
         }
         for (var o = first; o < out.length; o++) { out[o].cut = o === first ? cut : null; out[o].whole = ['b', nm, first].join('|'); }
       };
-      var skin = function (r) { return mid + 2 * q * r; }, long = function (v) { return R((v + 30) / 10) * 10; };
+      var skin = function (r) { return mid + 2 * q * r; }, long = function (v) { return R((v + 100) / 10) * 10; };   // about 50 spare at each end (owner 2026-12-30)
       bend('Outer Skin', 'panel', 0, H, D, D - t, 0, t, [long(skin(D)), R(H)], 'finished ' + R(skin(D)) + ' round the outside, cut long and trimmed on the job; kerf the inside of each corner 10 mm apart, leaving 2 mm; test-bend an offcut first', true);
       bend('Inner Skin', 'panel', 0, H, D - t, core, t, 2 * t, [long(skin(D - t)), R(H)], 'finished ' + R(skin(D - t)) + ', cut long and trimmed on the job; kerf the inside of each corner 8 mm apart, leaving 2 mm; fill the top of the kerfs before banding the doubled top edge', true);
       [0, dkh - t].forEach(function (py) { bend('Core Plate', 'frame', py, t, core, 0, 2 * t, D, [R(L - 4 * t), R(core)], 'round both front corners R' + R(core) + (py ? '; top flush with the deck' : '; on the floor'), true); });

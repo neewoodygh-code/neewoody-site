@@ -351,6 +351,8 @@ The owner spotted that the queen bed's platform tops (one 18 mm board, one middl
 
 **Shapes of its own (2026-12-30).** For the owner's own version of the bunk (152 pieces; his sizes, files in `_inbox/quotes/bunk-and-bed/`, not published) a panel can carry `top: [[x, height], …]` (a sloped or stepped top edge) and `cuts: [[x, y, w, h], …]` (openings of different sizes), the stairs block `cuts` (openings in its right side, measured from the front), and `band: [edges of length w, edges of the other length]` on panels and decks. The shop still cuts the whole rectangle; the block's note says what to saw. They travel in the design file only: there are no boxes for them in the editor yet, so no What's new entry. Tests in `scripts/test-bed.mjs`.
 
+**Kerfed skins cut longer (2026-12-30, owner: "just in case").** A curved end's outer and inner skins are cut about 100 over their finished length (50 spare at each end), was 30: 2140 and 2080 on the queen bed.
+
 His choices on that bunk, worth reusing: hardwood posts and beams carry the upper bed, single 18 mm stands never do; two doubled bed sides, the front one running over the footbox; top sides 700 high ending level with the bookshelf, with upright slots 70 wide × 250 high and 70 between them (flat slots are a ladder for a child); stairs against a wall, screwed straight through both sides because the wall and the rail panels hide the screws.
 
 ## 10. Wardrobes and walk-ins (built 2026-12-23)
