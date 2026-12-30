@@ -13,7 +13,7 @@ export default {
     ogTitle: 'Fitted joinery for apartments and developers in Accra | Neewoody Custom Woodwork',
     ogDescription: 'Rates per metre for wardrobes, kitchens, TV walls, dressers and doors. We fit the first apartment, then the rest in batches.',
   },
-  waText: "Hi Neewoody, I'm a developer and would like your schedule of rates for an apartment project.",
+  waText: "Hi Neewoody, I'm a developer and would like a price for an apartment project.",
   hero: {
     lines: ['Fitted joinery for', 'apartments and new builds.'],
     text: 'Wardrobes, kitchens, TV walls, dressers and doors for apartment blocks and new houses, priced per metre before the walls are up and made in our own workshop in Accra.',
@@ -22,15 +22,16 @@ export default {
     caption: 'Kitchen, Bortianor',
     workLink: '#rates',
     workLabel: 'See the rates',
+    extra: [['/neewoody-schedule-of-rates.pdf', 'Download the schedule (PDF, 2 MB)', 'Neewoody-Schedule-of-Rates.pdf']],
     facts: [['We fit', 'Wardrobes, kitchens, TV walls, dressers, doors'], ['Pricing', 'Per metre or per item'], ['Workshop', 'Amugi Avenue, Accra']],
   },
   sections: [
     { kind: 'intro', title: 'Priced before the walls are up.', paras: [
       'On a building that is still going up there is nothing to measure yet, so we work from rates: a price per metre of wardrobe, kitchen or TV wall, and a price for each door or tall unit. You can budget the whole building from the list of what each apartment needs.',
       'We start with one apartment. Once its walls are plastered we measure it, draw every unit, and give you one confirmed price for that apartment before anything is cut. When you have seen it finished and approved it, we go on to the rest in batches.',
-      'Send us the list for one apartment and we will send back our full schedule of rates, with times, materials and terms.',
-    ], link: ['/contact', 'Ask for the schedule of rates'] },
-    { kind: 'prices', id: 'rates', title: 'Our rates.', text: 'Standard finish in laminate. A Premium level, with more finishing time and closer supervision, is in the full schedule.', items: ['wardrobe', 'tv', 'dresser', 'kitchenBase', 'kitchenWall', 'kitchenTall', 'doorHardwood', 'doorFlush'] },
+      'The full schedule of rates, with times, materials and terms, is one PDF you can download and share with your team. Send us the list for one apartment and we will price it from those rates.',
+    ], link: ['/neewoody-schedule-of-rates.pdf', 'Download the schedule of rates'] },
+    { kind: 'prices', id: 'rates', title: 'Our rates.', text: 'Standard finish in laminate. A Premium level, with more finishing time and closer supervision, is in the full schedule.', items: ['wardrobe', 'tv', 'dresser', 'kitchenBase', 'kitchenWall', 'kitchenTall', 'doorHardwood', 'doorFlush'], link: ['/neewoody-schedule-of-rates.pdf', 'Download the full schedule (PDF)'] },
     { kind: 'projects', id: 'bortianor', tone: 'dark', label: 'Bortianor, Accra, 2026', title: 'A whole new house, fitted room by room',
       text: ['Kitchen, pantry, two TV walls, a bar, a glass-front wardrobe and a bathroom vanity for one new house, fitted between September and October 2026. One look runs through every room, which is what a building of apartments needs too.'],
       photos: [
@@ -78,8 +79,8 @@ export default {
   ],
   footer: {
     title: 'Fitting out a building?',
-    text: 'Send us the list of what one apartment needs. We’ll send back our schedule of rates, with times, materials and terms.',
+    text: 'Send us the list of what one apartment needs. We’ll price it from our schedule of rates and tell you how long it takes.',
     quoteLink: true,
-    waText: "Hi Neewoody, I'm a developer and would like your schedule of rates for an apartment project.",
+    waText: "Hi Neewoody, I'm a developer and would like a price for an apartment project.",
   },
 };

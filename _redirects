@@ -18,6 +18,10 @@
 /.gitignore /404 302
 /Optimise%20Images.ps1 /404 302
 /Optimise%20Images%20-%20Drop%20Here.bat /404 302
+# The first catalogue was taken down (2026-12-30); old links open the current one.
+/neewoody-catalogue-volume-one.pdf /neewoody-catalogue.pdf 301
+/catalogue-volume-one /catalogue 301
+/catalogue-volume-one.html /catalogue 301
 # The wardrobe cutlist became the Smart Generator's wardrobe mode (2026-12-23); a #cutlist=<id> on the old link carries over.
 /cutlist /smart-generator?m=wardrobe 301
 /cutlist.html /smart-generator?m=wardrobe 301

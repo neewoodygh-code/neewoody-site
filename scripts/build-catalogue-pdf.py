@@ -1,26 +1,26 @@
-"""Build the public catalogue PDFs (2026-11-17).
+"""Build the public PDFs: the catalogue and the developers' schedule of rates (2026-11-17, rates 2026-12-30).
 
-usage: python scripts/build-catalogue-pdf.py [two|one|all]     (default: all)
-  two: catalogue.html            -> neewoody-catalogue.pdf             (Volume Two, 2026)
-  one: catalogue-volume-one.html -> neewoody-catalogue-volume-one.pdf  (Volume One, the Nov 2026 first edition)
-Both PDFs are published at the site root and linked from Portfolio and the footer.
+usage: python scripts/build-catalogue-pdf.py [catalogue|rates|all]     (default: all)
+  catalogue: catalogue.html                    -> neewoody-catalogue.pdf
+  rates:     docs/rates/schedule-of-rates.html -> neewoody-schedule-of-rates.pdf  (stops if a rate differs from src/prices.js)
+Both PDFs are published at the site root and linked from Portfolio and the footer; the rates also from Developers.
 
-1. Headless Chrome prints catalogue.html to A4 (the tab links and the contents
+1. Headless Chrome prints the page to A4 (the tab links and the contents
    entries become clickable links inside the PDF).
 2. PyMuPDF adds bookmarks (the PDF reader's sidebar): one per section, with each
    project page under it, so a client can jump straight to Wardrobes.
 3. Photos are printed from copies resized to 1000 px on the long side, so the file
    downloads on a phone (the site's own photos are not touched).
 Needs Chrome and PyMuPDF (pip install pymupdf, outside the repo).
-Run it again after any change to catalogue.html, then commit the PDF.
+Run it again after any change to either page or to src/prices.js, then commit the PDF.
 """
 import os, re, subprocess, tempfile, pathlib
 import pymupdf
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 VOLUMES = {
-    'two': ('catalogue.html', 'neewoody-catalogue.pdf', 'Neewoody Custom Woodwork, Catalogue Volume Two'),
-    'one': ('catalogue-volume-one.html', 'neewoody-catalogue-volume-one.pdf', 'Neewoody Custom Woodwork, Catalogue Volume One'),
+    'catalogue': ('catalogue.html', 'neewoody-catalogue.pdf', 'Neewoody Custom Woodwork, Catalogue'),
+    'rates': ('docs/rates/schedule-of-rates.html', 'neewoody-schedule-of-rates.pdf', 'Neewoody Custom Woodwork, Schedule of Rates'),
 }
 CHROME = [r'C:\Program Files\Google\Chrome\Application\chrome.exe',
           r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe']
@@ -31,7 +31,7 @@ SECTIONS = [('contents', 'Contents'), ('homes', 'Whole homes'), ('wardrobes', 'W
 
 def page_plan(html):
     """For each <section class="page"> in order: (section key, title of the page).
-    The key is the section id (Volume Two) or 'divider' for a section title page (Volume One)."""
+    The key is the section id."""
     plan = []
     for m in re.finditer(r'<section([^>]*class="page[^"]*"[^>]*)>(.*?)</section>', html, re.S):
         attrs, body = m.group(1), m.group(2)
@@ -39,7 +39,7 @@ def page_plan(html):
         h = re.search(r'<h[123][^>]*>(.*?)</h[123]>', body, re.S)
         title = re.sub(r'<[^>]+>', ' ', h.group(1)) if h else ''
         title = re.sub(r'\s+', ' ', title.replace('&amp;', '&')).strip()
-        key = sid.group(1) if sid else ('divider' if 'divider' in attrs else None)
+        key = sid.group(1) if sid else None
         plan.append((key, title))
     return plan
 
@@ -60,10 +60,17 @@ def stage(tmp, html, longest=1000, quality=64):
         pic.thumbnail((longest, longest), Image.LANCZOS)
         pic.save(dst, 'JPEG', quality=quality, optimize=True, progressive=True)
 
+def check_rates(html):
+    """Every price on the website must be a Standard rate in the schedule."""
+    web = {int(n) for n in re.findall(r'from: (\d+)', (ROOT / 'src/prices.js').read_text(encoding='utf-8'))}
+    pdf = {int(n.replace(',', '')) for n in re.findall(r'<td class="u">[^<]*</td><td class="n">GH₵ ([\d,]+)</td>', html)}
+    assert web and web <= pdf, f'rates differ from src/prices.js: {sorted(web - pdf)}'
+
 def build(vol):
     src, out, doc_title = VOLUMES[vol]
     HTML, OUT = ROOT / src, ROOT / out
-    html = HTML.read_text(encoding='utf-8')
+    html = re.sub(r'<base [^>]*>', '', HTML.read_text(encoding='utf-8'))
+    if vol == 'rates': check_rates(html)
     chrome = next(c for c in CHROME if os.path.exists(c))
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='nw-catalogue-'))
     stage(tmp, html)
@@ -81,8 +88,8 @@ def build(vol):
     for i, (sid, title) in enumerate(plan, start=1):
         if sid in names:
             toc.append([1, names[sid], i]); in_section = sid != 'contents'
-        elif sid == 'divider':
-            toc.append([1, title, i]); in_section = True
+        elif vol == 'rates':
+            if 1 < i < len(plan): toc.append([1, title.rstrip('.'), i])
         elif i == 2 and not in_section:
             toc.append([1, 'About us', i])
         elif in_section and title and i < len(plan):
@@ -90,7 +97,7 @@ def build(vol):
     toc.append([1, 'Contact us', len(plan)])
     doc.set_toc(toc)
     doc.set_metadata({'title': doc_title,
-                      'author': 'Neewoody Custom Woodwork', 'subject': 'Selected works, Accra, Ghana'})
+                      'author': 'Neewoody Custom Woodwork', 'subject': 'Rates for developers, Accra, Ghana' if vol == 'rates' else 'Selected works, Accra, Ghana'})
     doc.set_pagemode('UseOutlines')  # open with the bookmarks sidebar showing, where the reader allows
 
     doc.save(OUT, garbage=4, deflate=True)

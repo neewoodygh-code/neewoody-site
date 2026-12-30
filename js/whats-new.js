@@ -1,10 +1,18 @@
 /* What's new for Carpentry Concierge members (moved out of concierge/directory.html 2026-11-23 so it can pop up on
    Home, concierge/profile.html, the page members land on after logging in).
-   Append an entry (next id, today's date) whenever a member-facing feature ships, and bump ?v= where this is loaded.
+   WHAT GOES IN (owner 2026-12-30: "we don't have to shoot everything to What's new"): only
+   - a new feature a member can go and use, or
+   - a fix that concerns them: it could have made their sizes, cut list, print, price or saved work wrong, or stopped them working.
+   WHAT STAYS OUT: small layout, colour or wording changes, tidying, small fixes nobody would have met, one-job or owner-only
+   changes, public website pages, and anything behind the scenes. Those go in docs/ only. When in doubt, leave it out.
+   One entry per push at most, two or three short sentences: what it does for you and where to find it. Several changes to
+   one tool share one entry.
+   To add: next id, today's date, and bump ?v= where this is loaded.
    Members see entries newer than BOTH their join date and the last entry they dismissed on this device
    (same localStorage key as before, so nobody sees old entries again). Escaped text only; no HTML in entries. */
 (function () {
   var CHANGELOG = [
+    { id: 125, date: '2026-12-30', title: 'Cut Sheet: New, Open and Save at the top', body: 'A bar at the top of the Cut Sheet shows which cut list is open and whether it is saved, with New cut list, Open, Save and More. If you open or start another list before saving, the one you leave is kept: use Undo or More to bring it back. Saving under a name that is already taken now asks before replacing the old list.' },
     { id: 1, date: '2026-07-15', title: 'Trades got more specific', body: 'Open My profile and re-pick your trades — Furniture is now Cabinet construction, Interior work and Solid wood furniture. Pick your area from the new zone list too.' },
     { id: 2, date: '2026-07-15', title: 'Add your photo', body: 'Upload a photo or business logo from My profile — no links needed. A face on your card makes people far more likely to contact you.' },
     { id: 3, date: '2026-07-15', title: 'Show your skill level', body: 'Set your level (Apprentice / Carpenter / Master Carpenter) and years of experience in My profile — it shows as a badge on your card.' },

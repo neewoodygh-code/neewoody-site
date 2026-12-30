@@ -22,8 +22,8 @@ export default {
     workLink: '#case-studies',
     workLabel: 'See the case studies',
     extra: [
-      ['/neewoody-catalogue.pdf', 'Catalogue, Volume Two (PDF, 6 MB)', 'Neewoody-Catalogue-Volume-Two.pdf'],
-      ['/neewoody-catalogue-volume-one.pdf', 'Volume One (PDF, 2 MB)', 'Neewoody-Catalogue-Volume-One.pdf'],
+      ['/neewoody-catalogue.pdf', 'Catalogue (PDF, 6 MB)', 'Neewoody-Catalogue.pdf'],
+      ['/neewoody-schedule-of-rates.pdf', 'Schedule of rates for developers (PDF, 2 MB)', 'Neewoody-Schedule-of-Rates.pdf'],
     ],
   },
   sections: [

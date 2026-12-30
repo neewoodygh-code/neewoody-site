@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- The PUBLIC schedule of rates for developers. Built into neewoody-schedule-of-rates.pdf at the site root by
+     python scripts/build-catalogue-pdf.py rates  (which checks the Standard rates against src/prices.js).
+     No client names or internal workings in here. -->
+<base href="../../">
+<title>Neewoody Custom Woodwork — Schedule of Rates</title>
+<link rel="stylesheet" href="css/app.css">
+<style>
+/* Same look as catalogue.html (Volume Two): fixed A4 pages, bone / espresso / walnut / brass. */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{font-size:16px}
+body{background:var(--stone);color:var(--espresso);font-family:var(--sans);-webkit-font-smoothing:antialiased;padding:24px 0;counter-reset:pg}
+img{display:block;max-width:100%;width:100%;height:100%;object-fit:cover;background:var(--bone-2);min-height:0}
+.page{position:relative;width:210mm;height:297mm;margin:0 auto 24px;background:var(--bone);overflow:hidden;
+  box-shadow:0 8px 40px rgba(0,0,0,.28);break-after:page;counter-increment:pg}
+.folio{position:absolute;right:12mm;bottom:7mm}
+.folio::after{content:counter(pg)}
+.foot{position:absolute;left:12mm;bottom:7mm}
+.label,.folio,.foot,.mt,th{font-family:var(--sans);font-weight:500;font-size:7pt;letter-spacing:.14em;text-transform:uppercase;color:var(--stone)}
+.slash{display:inline-block;width:1px;height:.95em;background:currentColor;transform:skewX(-24deg);margin:0 .7em;vertical-align:-.12em;opacity:.6}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.04;letter-spacing:-.015em;color:var(--espresso)}
+p{font-size:9.5pt;line-height:1.62;color:var(--stone)}
+.logo{width:34mm;height:auto;background:none;object-fit:contain}
+.dark{background:var(--espresso)}
+.dark h1,.dark h2,.dark h3{color:var(--on-dark)}
+.dark .label,.dark .folio,.dark .foot{color:var(--on-dark-2)}
+.dark p{color:var(--on-dark-2)}
+.in{padding:14mm 14mm 16mm;height:100%;display:flex;flex-direction:column}
+.in h2{font-size:30pt;margin:3mm 0 4mm}
+.lede{font-size:10pt;max-width:160mm}
+
+/* cover */
+.cover{display:grid;grid-template-rows:60% 1fr}
+.cover-body{padding:11mm 18mm;display:flex;flex-direction:column;justify-content:center}
+.cover-body .label{margin-top:6mm}
+.cover-body h1{font-size:40pt;margin:3mm 0 4mm}
+.cover-body p{font-size:10.5pt;max-width:150mm}
+.cover-meta{margin-top:5mm}
+
+/* intro */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-top:6mm}
+.box{background:var(--bone-2);padding:5mm 6mm}
+.box h3{font-size:17pt;margin-bottom:2mm}
+.box p{font-size:9pt}
+.quote{margin-top:7mm;padding-top:5mm;border-top:1px solid var(--hair)}
+.quote blockquote{font-family:var(--serif);font-size:15pt;line-height:1.3;color:var(--espresso)}
+.quote .label{margin-top:2.5mm}
+.toc{margin-top:auto;padding-top:5mm;border-top:1px solid var(--hair)}
+.toc ol{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:1.6mm 8mm;margin-top:3mm}
+.toc li{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--serif);font-size:13pt;color:var(--espresso);border-bottom:1px solid var(--hair);padding-bottom:1.2mm}
+.toc li span{font-family:var(--sans);font-size:8pt;color:var(--stone)}
+.intro-ph{height:138mm;margin:0 -14mm 7mm;margin-top:-14mm}
+
+/* strip of photos */
+.strip{display:grid;gap:3mm;height:40mm;margin-bottom:5mm}
+.strip.s4{grid-template-columns:1.3fr 1fr 1fr 1fr}
+.strip figure{position:relative;min-height:0}
+figcaption.ov{position:absolute;left:0;bottom:0;width:100%;padding:5mm 3mm 2mm;background:linear-gradient(180deg,rgba(23,19,15,0),rgba(23,19,15,.72));font-size:6.4pt;letter-spacing:.12em;text-transform:uppercase;font-weight:500;color:var(--on-dark)}
+
+/* rates table */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:6.5pt;padding:0 2mm 2mm;border-bottom:1px solid var(--espresso);vertical-align:bottom}
+td{padding:2mm 2mm;border-bottom:1px solid var(--hair);vertical-align:top;font-size:8.8pt;color:var(--espresso)}
+td .nm{font-family:var(--serif);font-size:13.5pt;line-height:1.1}
+td small{display:block;font-size:7.6pt;line-height:1.4;color:var(--stone);margin-top:.8mm}
+.n{text-align:right;white-space:nowrap}
+td.u{font-size:7.8pt;color:var(--stone)}
+tr.grp td{padding-top:3mm;border-bottom:none}
+tr.grp td span{font-family:var(--sans);font-weight:500;font-size:6.8pt;letter-spacing:.14em;text-transform:uppercase;color:var(--walnut)}
+.ex{margin-top:4mm;font-size:8.5pt}
+
+/* timeline */
+.gantt{margin-top:6mm;border-top:1px solid var(--espresso)}
+.g-row{display:grid;grid-template-columns:52mm repeat(7,1fr);align-items:center;border-bottom:1px solid var(--hair);min-height:10.5mm}
+.g-row .t{font-size:8.6pt;color:var(--espresso);padding-right:3mm;line-height:1.3}
+.g-row .t small{display:block;font-size:7.2pt;color:var(--stone)}
+.g-head{min-height:8mm}
+.g-head div{font-size:6.6pt;letter-spacing:.12em;text-transform:uppercase;color:var(--stone);font-weight:500;text-align:center}
+.bar{height:4.2mm;background:var(--walnut);border-radius:1px}
+.bar.b{background:repeating-linear-gradient(135deg,var(--brass) 0 2px,transparent 2px 5px);border:1px solid var(--brass)}
+.bar.k{background:var(--espresso)}
+.legend{display:flex;gap:7mm;margin-top:3mm;font-size:7.6pt;color:var(--stone);align-items:center}
+.legend i{display:inline-block;width:9mm;height:3mm;margin-right:2mm;vertical-align:-.4mm}
+.split{display:grid;grid-template-columns:1fr 62mm;gap:7mm;margin-top:auto;padding-top:6mm}
+.split .ph{height:92mm}
+.notes p{font-size:9.5pt;margin-bottom:2.2mm}
+.notes b{color:var(--espresso);font-weight:600}
+
+/* materials */
+.mats{display:grid;grid-template-columns:1fr 1fr;gap:3.5mm 8mm;margin-top:4mm}
+.mat{border-top:1px solid var(--espresso);padding-top:2.5mm}
+.mat h3{font-size:15pt}
+.mat p{font-size:8.5pt;line-height:1.5;margin-top:1mm}
+.woods{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm 6mm;margin-top:2mm}
+.woods div{font-size:8pt;line-height:1.4;color:var(--stone)}
+.woods b{display:block;font-family:var(--serif);font-weight:400;font-size:12.5pt;color:var(--espresso)}
+.mat-ph{display:grid;grid-template-columns:1fr 1fr;gap:3mm;height:92mm;margin-top:auto}
+.mat-ph figure{height:92mm;min-height:0;overflow:hidden}
+
+/* mosaic and cards */
+.tiles{display:grid;gap:3.5mm;min-height:0;flex:1;grid-template-columns:1fr 1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr))}
+.tiles figure{position:relative;min-height:0}
+.tiles .big{grid-column:span 2;grid-row:span 2}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:6mm 4mm;min-height:0;flex:1}
+.card{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.card .nm{font-family:var(--serif);font-size:13.5pt;line-height:1.1;color:var(--espresso);margin-top:2.2mm}
+.card p{font-size:7.8pt;line-height:1.45;margin-top:.8mm}
+.onreq{margin-top:5mm;padding:4mm 5mm;background:var(--bone-2);display:flex;justify-content:space-between;gap:6mm;align-items:center}
+.onreq p{font-size:8.6pt;color:var(--espresso)}
+
+/* terms */
+.terms{display:grid;grid-template-columns:1fr 1fr;gap:4mm 9mm;margin-top:5mm}
+.term{border-top:1px solid var(--hair);padding-top:2.4mm}
+.term h3{font-size:13.5pt}
+.term p{font-size:8.3pt;line-height:1.5;margin-top:.8mm}
+.excl{margin-top:6mm;padding-top:4mm;border-top:1px solid var(--espresso)}
+.excl ul{list-style:none;columns:2;column-gap:9mm;margin-top:2.5mm}
+.excl li{font-size:8.3pt;line-height:1.5;color:var(--stone);padding-left:4mm;position:relative;margin-bottom:1.2mm;break-inside:avoid}
+.excl li::before{content:"";position:absolute;left:0;top:.7em;width:2mm;height:1px;background:var(--brass)}
+
+/* back */
+.back{display:flex;flex-direction:column;padding:0 20mm 18mm}
+.back .bstrip{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:3mm;height:100mm;margin:0 -20mm 14mm}
+.back h2{font-size:38pt;margin:5mm 0 6mm}
+.back p{font-size:11pt;max-width:140mm;margin-bottom:10mm}
+.contact{display:grid;grid-template-columns:repeat(2,1fr);gap:6mm 12mm;max-width:150mm;padding-top:7mm;border-top:1px solid var(--hair-dark)}
+.contact .l{margin-bottom:1.5mm}
+.contact .v{font-size:11pt;color:var(--on-dark)}
+.back .logo{margin-top:auto}
+
+@page{size:A4;margin:0}
+@media print{body{background:#fff;padding:0}.page{margin:0;box-shadow:none}}
+</style>
+</head>
+<body>
+
+<!-- 1 COVER -->
+<section class="page cover dark">
+  <img src="images/projects/bortianor/bortianor-kitchen-wide.jpg" alt="Fitted kitchen by Neewoody, Bortianor">
+  <div class="cover-body">
+    <img class="logo" src="images/brand/logo-light.png" alt="Neewoody Custom Woodwork" width="1000" height="333">
+    <div class="label">Schedule of rates<i class="slash"></i>Apartment fit-out</div>
+    <h1>Fitted joinery for apartments and new builds</h1>
+    <p>What we charge developers for wardrobes, TV walls, dressers, kitchens and doors.</p>
+    <div class="cover-meta label">Rates of November 2026</div>
+  </div>
+</section>
+
+<!-- 2 HOW THIS WORKS -->
+<section class="page">
+  <div class="in">
+    <div class="intro-ph"><img src="images/projects/bortianor/bortianor-living-wide.jpg" alt="Living room, Bortianor"></div>
+    <div class="label">How this schedule works</div>
+    <h2>Rates now, one firm price once we measure.</h2>
+    <p class="lede">Most buildings are still going up when we are asked for a price, so these are rates per metre or per item rather than a fixed total. Every rate covers making, delivery in Accra and installation by our own crew. We start with one apartment: once its walls are up we measure it and confirm its price before anything is cut.</p>
+    <div class="two">
+      <div class="box"><h3>Standard</h3><p>Laminate board throughout, with standard hinges, runners and bar handles. Clean and hard-wearing, right for rental and resale units.</p></div>
+      <div class="box"><h3>Premium</h3><p>The same materials with more workshop and finishing time and closer supervision on site. For show units and the top floors.</p></div>
+    </div>
+    <div class="notes" style="margin-top:7mm">
+      <div class="label" style="margin-bottom:3mm">How long it takes</div>
+      <p><b>A whole apartment:</b> about 5 to 7 weeks from signed drawings and deposit. Later apartments go faster once the drawings are done.</p>
+      <p><b>Hardwood tables:</b> about 4 to 6 weeks, or 3 to 6 months if the timber has to be dried first.</p>
+      <p><b>Site readiness:</b> walls plastered and painted and floors finished before we install. Delays on site move our dates by the same amount.</p>
+    </div>
+  </div>
+  <div class="foot">Neewoody Custom Woodwork<i class="slash"></i>Accra, since 2015</div><div class="folio"></div>
+</section>
+
+<!-- 3 RATES -->
+<section class="page">
+  <div class="in">
+    <div class="strip s4">
+      <figure><img src="images/projects/bortianor/bortianor-master-wardrobe.jpg" alt=""><figcaption class="ov">Wardrobe</figcaption></figure>
+      <figure><img src="images/projects/bortianor/bortianor-living-tv-wall.jpg" alt=""><figcaption class="ov">TV wall</figcaption></figure>
+      <figure><img src="images/projects/tall-chest/tall-chest-1.jpg" alt=""><figcaption class="ov">Chest of drawers</figcaption></figure>
+      <figure><img src="images/projects/bortianor/bortianor-kitchen-tall.jpg" alt=""><figcaption class="ov">Kitchen tall units</figcaption></figure>
+    </div>
+    <div class="label">Rates<i class="slash"></i>made, delivered in Accra and installed</div>
+    <h2 style="font-size:26pt">The rates.</h2>
+    <table>
+      <thead><tr><th>Item</th><th>Unit</th><th class="n">Standard</th><th class="n">Premium</th><th class="n">Time, about</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="5"><span>Bedrooms and living</span></td></tr>
+        <tr><td><div class="nm">Built-in wardrobe</div><small>Up to 2400 high, 600 deep. Hinged doors, hanging, shelves and drawers inside, plinth.</small></td><td class="u">per metre of width</td><td class="n">GH₵ 9,000</td><td class="n">GH₵ 10,850</td><td class="n">2–3 weeks</td></tr>
+        <tr><td><div class="nm">TV wall unit</div><small>Floating low cabinet with drawers and lift-up flaps, feature panel with a hidden cable channel, floating shelves.</small></td><td class="u">per metre of width</td><td class="n">GH₵ 6,750</td><td class="n">GH₵ 8,500</td><td class="n">1½–2 weeks</td></tr>
+        <tr><td><div class="nm">Dresser</div><small>Chest of drawers about 800 high and 450 deep. Mirror not included.</small></td><td class="u">per metre of width</td><td class="n">GH₵ 8,450</td><td class="n">GH₵ 10,500</td><td class="n">1½–2 weeks</td></tr>
+        <tr class="grp"><td colspan="5"><span>Kitchen</span></td></tr>
+        <tr><td><div class="nm">Base units</div><small>720 high on adjustable legs, doors and drawers, toe kick. Worktop not included.</small></td><td class="u">per metre</td><td class="n">GH₵ 5,800</td><td class="n">GH₵ 7,150</td><td class="n" rowspan="4" style="vertical-align:middle">3–4 weeks<br><small>whole kitchen</small></td></tr>
+        <tr><td><div class="nm">Wall units</div><small>720 high, doors and shelves.</small></td><td class="u">per metre</td><td class="n">GH₵ 4,000</td><td class="n">GH₵ 4,900</td></tr>
+        <tr><td><div class="nm">Tall fridge housing</div><small>600 wide, for a freestanding fridge, with a cupboard above.</small></td><td class="u">each</td><td class="n">GH₵ 5,250</td><td class="n">GH₵ 6,400</td></tr>
+        <tr><td><div class="nm">Tall larder</div><small>600 wide, full height, five shelves.</small></td><td class="u">each</td><td class="n">GH₵ 6,200</td><td class="n">GH₵ 7,600</td></tr>
+        <tr class="grp"><td colspan="5"><span>Doors</span></td></tr>
+        <tr><td><div class="nm">Hardwood door</div><small>Solid hardwood door, frame and architrave, supplied and installed.</small></td><td class="u">each</td><td class="n">GH₵ 6,000</td><td class="n">GH₵ 6,000</td><td class="n">2–3 weeks</td></tr>
+        <tr><td><div class="nm">Flush door</div><small>Flush door, frame and architrave, supplied and installed.</small></td><td class="u">each</td><td class="n">GH₵ 5,500</td><td class="n">GH₵ 5,500</td><td class="n">1–2 weeks</td></tr>
+      </tbody>
+    </table>
+    <p class="ex">Example: a wardrobe 2.4 m wide at Standard is 2.4 × GH₵ 9,000 = GH₵ 21,600. Times run from signed drawings and deposit.</p>
+  </div>
+  <div class="foot">Schedule of rates<i class="slash"></i>Neewoody Custom Woodwork</div><div class="folio"></div>
+</section>
+
+<!-- 5 MATERIALS -->
+<section class="page">
+  <div class="in">
+    <div class="label">What we build with</div>
+    <h2>Materials.</h2>
+    <div class="mats">
+      <div class="mat"><h3>Board</h3><p>18 mm moisture-resistant laminated board or plywood, 2440 × 1220 sheets, in the colour you choose. We never use chipboard.</p></div>
+      <div class="mat"><h3>Edges</h3><p>Every visible edge banded by machine in a matching edge band, so no raw board shows and moisture stays out.</p></div>
+      <div class="mat"><h3>Backs and frames</h3><p>Thin back panels set into grooves to keep each cabinet square. Kitchen base units stand on 10 cm adjustable legs behind a toe kick.</p></div>
+      <div class="mat"><h3>Hardware</h3><p>Concealed hinges, drawer runners sized to each drawer, hanging rails, and bar handles or aluminium J-profile handles.</p></div>
+      <div class="mat" style="grid-column:1/-1"><h3>Worktops</h3><p>2 cm quartz with a doubled front edge that reads 4 cm, fully supported on the units. Priced when you choose the slab.</p></div>
+    </div>
+    <div class="mat" style="margin-top:5mm"><h3>Solid hardwood</h3><p>Ghanaian timber that is stable in this climate, chosen per piece and finished with stain and a clear protective coat.</p>
+      <div class="woods">
+        <div><b>Afromosia</b>Honey tone, natural oils, very stable. Large tables, outdoor pieces.</div>
+        <div><b>Hyedua (Ovangkol)</b>Dense and deep-toned, takes a dark stain evenly. Dining sets.</div>
+        <div><b>Iroko</b>Hard-wearing and golden brown. Beds, doors, frames.</div>
+        <div><b>Teak</b>Oily and weather-proof. Beds and outdoor furniture.</div>
+        <div><b>Khaya</b>African mahogany, reddish-brown. Carved doors, vanities.</div>
+        <div><b>Pine</b>Light and affordable. Benches, casual dining.</div>
+      </div>
+    </div>
+    <div class="mat-ph" style="margin-top:6mm">
+      <figure style="position:relative"><img src="images/projects/french-embassy/afromosia-table-outdoor-2.jpg" alt=""><figcaption class="ov">Afromosia</figcaption></figure>
+      <figure style="position:relative"><img src="images/projects/bortianor/bortianor-kitchen-worktop.jpg" alt=""><figcaption class="ov">Quartz on laminate units</figcaption></figure>
+    </div>
+  </div>
+  <div class="foot">Schedule of rates<i class="slash"></i>Neewoody Custom Woodwork</div><div class="folio"></div>
+</section>
+
+<!-- 6 HARDWOOD MOSAIC -->
+<section class="page">
+  <div class="in">
+    <div class="label">Solid hardwood<i class="slash"></i>dining</div>
+    <h2>Dining tables we have made.</h2>
+    
+    <div class="tiles">
+      <figure class="big"><img src="images/projects/roman-ridge-live-edge/live-edge-table-hero.jpg" alt=""><figcaption class="ov">Live-edge Hyedua table<i class="slash"></i>Roman Ridge</figcaption></figure>
+      <figure><img src="images/projects/judith-east-legon/judith-set-installed-2.jpg" alt=""><figcaption class="ov">Hyedua dining room<i class="slash"></i>East Legon</figcaption></figure>
+      <figure><img src="images/projects/judith-east-legon/judith-table-workshop.jpg" alt=""><figcaption class="ov">Hyedua table, in the workshop<i class="slash"></i>East Legon</figcaption></figure>
+      <figure><img src="images/projects/french-embassy/afromosia-table-outdoor-1.jpg" alt=""><figcaption class="ov">Afromosia live edge<i class="slash"></i>Ridge</figcaption></figure>
+      <figure><img src="images/projects/tapered-dining-table/tapered-dining-table-2.jpg" alt=""><figcaption class="ov">Walnut table<i class="slash"></i>Law firm, Labone</figcaption></figure>
+      <figure><img src="images/projects/golf-hills-estate/golf-hills-installed-6.jpg" alt=""><figcaption class="ov">Dining with banquette<i class="slash"></i>Golf Hills</figcaption></figure>
+    </div>
+  </div>
+  <div class="foot">Schedule of rates<i class="slash"></i>Neewoody Custom Woodwork</div><div class="folio"></div>
+</section>
+
+<!-- 7 OTHER FURNITURE -->
+<section class="page">
+  <div class="in">
+    <div class="label">Furniture to order</div>
+    <h2>Beds, chairs, chests and more.</h2>
+    
+    <div class="cards">
+      <div class="card"><img src="images/projects/dansoman-bed/dansoman-bed-overview.jpg" alt=""><div><div class="nm">Beds</div><p>Panelled and platform beds, king and queen.</p></div></div>
+      <div class="card"><img src="images/projects/lounge-chairs/lounge-chair-1.jpg" alt=""><div><div class="nm">Chairs and stools</div><p>Lounge and dining chairs, bar stools.</p></div></div>
+      <div class="card"><img src="images/projects/sage-centre/sage-gallery-8.jpg" alt=""><div><div class="nm">Bookcases</div><p>Shelves and cupboards, or a room divider.</p></div></div>
+      <div class="card"><img src="images/projects/nadia-dome/nadia-wave-chest-1.jpg" alt=""><div><div class="nm">Chests of drawers</div><p>Solid wood, carved fronts on request.</p></div></div>
+      <div class="card"><img src="images/projects/entryway-tables/entryway-3.jpg" alt=""><div><div class="nm">Consoles and side tables</div><p>Entryways, living rooms, bedsides.</p></div></div>
+      <div class="card"><img src="images/projects/spintex-newyork-vanities/spintex-newyork-vanity-double-sink-hero.jpg" alt=""><div><div class="nm">Bathroom vanities</div><p>Solid Khaya with carved doors.</p></div></div>
+    </div>
+    <div class="onreq"><p>Furniture is priced per piece once you choose the design, size and timber. Send us a list and we'll price it.</p><div class="label" style="white-space:nowrap">Priced on request</div></div>
+  </div>
+  <div class="foot">Schedule of rates<i class="slash"></i>Neewoody Custom Woodwork</div><div class="folio"></div>
+</section>
+
+<!-- 8 TERMS -->
+<section class="page">
+  <div class="in">
+    <div class="label">Terms</div>
+    <h2>How we work together.</h2>
+    <div class="terms">
+      <div class="term"><h3>One apartment first</h3><p>We fit the first apartment so you can see and approve the work before we go on to the rest.</p></div>
+      <div class="term"><h3>Measured before we cut</h3><p>The price for each apartment or batch is confirmed from site measurements and signed drawings.</p></div>
+      <div class="term"><h3>Payment in stages</h3><p>70% deposit on each apartment or batch to buy materials and start; 30% on completion of that batch.</p></div>
+      <div class="term"><h3>Deposits</h3><p>Not refundable once materials are bought or production has begun.</p></div>
+      <div class="term"><h3>Rates held for 60 days</h3><p>We hold your rates for 60 days from the day we send you a written quote. After that, or if board prices rise more than 10% before a batch is ordered, we update the affected rates before you commit.</p></div>
+      <div class="term"><h3>Changes</h3><p>Changes after drawings are signed are priced as a change order before we make them.</p></div>
+      <div class="term"><h3>Handover</h3><p>Work is released and installed once the balance for that batch is paid.</p></div>
+      <div class="term"><h3>Lifetime limited warranty</h3><p>Any fault not caused by use or misuse we put right at cost, with no profit.</p></div>
+      <div class="term"><h3>Hardwood is alive</h3><p>Natural movement, checks and colour changes in solid wood are not defects, so hardwood carries no indemnity.</p></div>
+      <div class="term"><h3>Drying time</h3><p>Hardwood that is not yet seasoned needs 3 to 6 months of kiln or air drying before we build.</p></div>
+    </div>
+    <div class="excl">
+      <div class="label">Not included in the rates</div>
+      <ul>
+        <li>Kitchen worktops (quartz quoted once the slab is chosen)</li>
+        <li>Door locks and handles, and dresser mirrors (on request)</li>
+        <li>Sinks, taps and appliances</li>
+        <li>Plumbing, electrical work and wall painting</li>
+        <li>Secure storage on site</li>
+        <li>Delays caused by site access or other trades</li>
+        <li>Delivery outside Accra (priced separately)</li>
+        <li>Loose furniture (priced per piece)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">Schedule of rates<i class="slash"></i>Neewoody Custom Woodwork</div><div class="folio"></div>
+</section>
+
+<!-- 9 BACK -->
+<section class="page dark back">
+  <div class="bstrip">
+    <img src="images/projects/judith-east-legon/judith-set-installed-2.jpg" alt="">
+    <img src="images/projects/bortianor/bortianor-master-tv-wall.jpg" alt="">
+    <img src="images/projects/agbogba/agbogba-dresser-lit.jpg" alt="">
+  </div>
+  <div class="label">Next step</div>
+  <h2>Let's measure the first apartment.</h2>
+  <p>As soon as the walls of the first apartment are up, call us and we'll visit, measure and send you drawings and a confirmed price for it.</p>
+  <div class="contact">
+    <div><div class="label l">Phone and WhatsApp</div><div class="v">+233 24 463 3464</div></div>
+    <div><div class="label l">Email</div><div class="v">neewoodygh@gmail.com</div></div>
+    <div><div class="label l">Workshop</div><div class="v">Amugi Avenue, Accra</div></div>
+    <div><div class="label l">Our work</div><div class="v">neewoodygh.com</div></div>
+  </div>
+  <img class="logo" src="images/brand/logo-light.png" alt="Neewoody Custom Woodwork" width="1000" height="333">
+  <div class="label" style="margin-top:3mm">Registered business BN208612017<i class="slash"></i>Trading since 2015</div>
+</section>
+
+</body>
+</html>

@@ -46,7 +46,7 @@ h4{font-size: 1.05rem;}
 .breadcrumb-sep{opacity: .4;}
 @media (max-width: 768px){:root{--space-2xl: 4rem; --space-xl: 2.5rem;}}
 </style>
-<link rel="stylesheet" href="css/app.css?v=20261229" />
+<link rel="stylesheet" href="css/app.css?v=20261230" />
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 
 <style>
@@ -216,11 +216,14 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 .qg2-len,.qg2-wid{width:100%;min-width:0;text-align:center;font-family:var(--font-body);font-size:.8rem;padding:.32rem .12rem;border:1.5px solid var(--clr-border);border-radius:5px;background:#fff;color:var(--clr-dark)}
 .qg2-len:focus,.qg2-wid:focus{outline:none;border-color:var(--clr-accent)}
 .pt input.nm{min-width:60px}
-.pt input.dim{text-align:right}
+.pt input.dim{text-align:right;padding-left:.2rem;padding-right:.35rem;-moz-appearance:textfield;appearance:textfield}
+.pt input.dim::-webkit-inner-spin-button,.pt input.dim::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}   /* the arrows hid the last digit of 1800 */
 .pt input.qty{text-align:center;width:42px}
 .pt input.code{min-width:52px}
 .rowdel{border:none;background:transparent;color:var(--rd);font-size:1.05rem;cursor:pointer;line-height:1;padding:.2rem .3rem;border-radius:4px}
 .rowdel:hover{background:rgba(176,64,48,.1)}
+.pt input.dim{min-width:46px}
+@media(max-width:560px){.pt td,.pt th{padding-left:2px;padding-right:2px}.pt input.nm{min-width:46px}.pt input.code{min-width:38px}.pt input.qty{width:34px;padding-left:.2rem;padding-right:.2rem}.rowdel{padding:.2rem .1rem}}
 .col-w{width:58px}.col-q{width:44px}.col-x{width:26px}
 .btn-add{margin-top:.6rem;font-family:var(--font-body);font-size:.82rem;font-weight:600;color:var(--navy);background:var(--clr-accent-lt);border:1.5px dashed var(--clr-accent);border-radius:7px;padding:.5rem .9rem;cursor:pointer;width:100%}
 .btn-add:hover{background:rgba(200,146,42,.2)}
@@ -232,6 +235,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 .merge-dlg{margin:auto;width:min(560px,calc(100vw - 32px));max-height:85vh;border:1px solid var(--clr-border);border-radius:10px;padding:1.1rem 1.2rem;background:#fff;color:var(--clr-dark);font-family:var(--font-body)}
 .merge-dlg::backdrop{background:rgba(23,19,15,.45)}
 .merge-dlg h2{font-size:1.05rem;margin:0 0 .5rem}
+#newDlg .fld{margin:.7rem 0}.merge-dlg .new-warn{padding:.6rem .75rem;background:var(--clr-bg-alt);border-left:3px solid var(--gold,#c49455);color:var(--clr-dark)}
 .merge-dlg p{font-size:.85rem;margin:.2rem 0 .7rem;color:var(--clr-muted)}
 .merge-list{list-style:none;margin:0;padding:0;max-height:52vh;overflow:auto;border-top:1px solid var(--clr-border)}
 .merge-list li{padding:.55rem 0;border-bottom:1px solid var(--clr-border);font-size:.84rem}
@@ -452,6 +456,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
   h1, h2, h3, h4, h5 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.01em; }
   /* hero: flat navy, serif title, no badge or mini logo (the header carries the brand) */
   .cs-hero, .carpenter-hero { background: #1f2f58; padding: 2.6rem 0 2.4rem; }
+  .bcode-boards { color: #f3ecdd; } .proj-status { --gn: #3d6b3d; }
   .cs-hero::before, .carpenter-hero::before, .carpenter-hero-accent { display: none; }
   .cs-hero h1, .carpenter-hero h1 { font-family: 'Cormorant Garamond', 'Times New Roman', serif; font-weight: 400; letter-spacing: -.015em; line-height: 1.05; }
   .cs-hero img, .carpenter-hero img, .cs-badge, .carpenter-badge { display: none !important; }
@@ -485,6 +490,34 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
   </div>
   <nav aria-label="Site"><a href="/tools" data-cc-tools>Free tools</a><a href="https://wa.me/233244633464">WhatsApp</a></nav>
 </header>
+
+<div class="fb-wrap" role="region" aria-label="This cut list"><div class="filebar">
+  <div class="fb-now"><b id="fName"></b> <span class="fb-state" id="fState" role="status"></span><span class="fcur" id="fCur"></span></div>
+  <div class="fb-acts">
+    <button type="button" class="ui-btn sm fb-new" id="fNew">New cut list</button>
+    <button type="button" class="ui-btn sm ghost" id="fOpen">Open</button>
+    <button type="button" class="ui-btn sm ghost" id="fSave">Save</button>
+    <details class="fb-more" id="fMore"><summary class="ui-btn sm ghost">More</summary><div>
+      <button type="button" id="fCopy">Save as a copy</button>
+      <button type="button" id="fMeta">Name and project</button>
+      <button type="button" id="fDown">Download file</button>
+      <button type="button" id="fUp">Upload file</button>
+      <button type="button" id="fAll">My projects</button>
+      <button type="button" id="fPrev" hidden></button>
+    </div></details>
+  </div>
+</div></div>
+<dialog id="newDlg" class="merge-dlg" aria-labelledby="newT">
+  <form id="newForm" novalidate>
+    <h2 id="newT">New cut list</h2>
+    <p id="newWarn" class="new-warn" hidden></p>
+    <div class="fld"><label for="new-proj">Project, home or client</label><input id="new-proj" list="new-projs" autocomplete="off" placeholder="e.g. Adjei, Cantonments"><datalist id="new-projs"></datalist></div>
+    <div class="fld"><label for="new-name">Which piece?</label><input id="new-name" autocomplete="off" placeholder="e.g. Master wardrobe"></div>
+    <div class="fld"><label for="new-code">Board / colour code</label><input id="new-code" autocomplete="off" placeholder="e.g. 18mm Oak Melamine"></div>
+    <p>You can leave any of these blank. Board size, kerf and prices stay as they are now.</p>
+    <div class="merge-act"><button type="button" class="mini-btn" id="newNo">Cancel</button><button type="submit" class="mini-btn primary">Start</button></div>
+  </form>
+</dialog>
 
 
 <!-- Running print header is rendered as a repeating <thead> inside #sheetOut
@@ -846,6 +879,7 @@ function save(){
   var ok=lsSet(LS_KEY, JSON.stringify({U:U,parts:parts,ebState:ebState,seq:seq,curProjId:curProjId,curListId:curListId}));
   if(!ok && !autosaveWarned){ autosaveWarned=true; try{ projStatus('⚠ This device\'s storage is full — changes may not be kept. Delete an old project to free space.', true); }catch(e){} }
   else if(ok){ autosaveWarned=false; }
+  drawBarSoon();
 }
 function load(){
   try{
@@ -1045,8 +1079,9 @@ async function cloudSync(){
   var cloud=null;
   try{ var r=await Concierge.api('/cutsheets'); cloud=(r&&r.data&&Array.isArray(r.data.list))?r.data.list:[]; }
   catch(e){ return; }   // couldn't reach account — keep working locally
-  var merged=mergeProjectArrays(projStore(), cloud);
+  var merged=mergeProjectArrays(projStore(), cloud), wasSaved=listState()==='Saved';
   projSave(merged);     // update local (also schedules a push so the account gets any local-only projects)
+  if(wasSaved && listState()!=='Saved') showList(curProjId, curListId);   // saved again on another device since: show that one
   renderListChips(); renderProjectCount();
   var libOpen=document.getElementById('projPage'); if(libOpen && libOpen.style.display!=='none') renderLibrary();
   if(merged.length) projStatus('☁ Synced with your account — '+merged.length+' project'+(merged.length!==1?'s':''));
@@ -1162,10 +1197,98 @@ function snapshot(){
   return { U:u, parts:JSON.parse(JSON.stringify(keep)), ebState:JSON.parse(JSON.stringify(eb)), seq:seq };
 }
 function projStatus(msg, isErr){
+  if(msg && isErr && window.ToolBar) ToolBar.toast(msg);   // the console may be far down the page
   var el=document.getElementById('projStatus'); if(!el) return; el.textContent=msg||'';
   el.style.color = isErr ? 'var(--rd)' : 'var(--gn)';
   if(msg){ clearTimeout(el._t); el._t=setTimeout(function(){ el.textContent=''; }, isErr?6000:2600); }
 }
+// ── THE BAR AT THE TOP (2026-12-30, same as the Smart Generator): which list is open, and is it saved ──
+// What counts as the list: its names, board, prices and rows. Not the screen's mm/cm, or a header that follows the account.
+function listSig(u, ps, eb){
+  u=Object.assign(defaultU(), u||{}); eb=eb||{};
+  var k=['code','thick','bl','bw','kerf','waste','grain','projShow','boardPrice','backPrice','rollPrice','applyPrice','rollLen'];
+  if(u.brandTouched) k=k.concat(['brandSource','brandName','brandPhone']);
+  return JSON.stringify([ k.map(function(x){ return String(u[x]); }), (ps||[]).filter(function(p){ return !isEmptyPart(p); }).map(function(p){
+    var e=eb[p.id]||{}; return [String(p.name||'').trim(), +p.L||0, +p.W||0, +p.qty||1, String(p.code||'').trim(), e.t||0, e.r||0, e.b||0, e.l||0, !!e.gflip]; }) ]);
+}
+function listState(){
+  var proj=curListId?findProj(projStore(),curProjId):null, l=findList(proj,curListId);
+  if(!l) return hasContent() ? 'Not saved yet' : '';
+  var d=l.data||{};
+  return low(U.listName)===low(l.name) && low(U.proj)===low(proj.name) && listSig(U,parts,ebState)===listSig(d.U,d.parts,d.ebState) ? 'Saved' : 'Changes not saved';
+}
+var barT=null;
+function drawBarSoon(){ clearTimeout(barT); barT=setTimeout(drawBar, 60); }
+function drawBar(){
+  var g=function(id){ return document.getElementById(id); }, st=listState(), prev=prevList(), set=function(e,t){ if(e.textContent!==t) e.textContent=t; };
+  set(g('fName'), (U.listName||'').trim() || (st ? 'Unnamed cut list' : 'New cut list'));
+  set(g('fState'), st); g('fState').className='fb-state'+(st && st!=='Saved' ? ' off' : '');
+  set(g('fCur'), (U.proj||'').trim());
+  g('fPrev').hidden=!prev; if(prev) g('fPrev').textContent='Bring back "'+(prev.U.listName||'Unnamed cut list')+'"';
+}
+// A list that is not saved is never thrown away: it is put aside here before another one takes its place.
+var PREV_KEY='nwd-cutsheet-prev';
+function prevList(){ try{ var p=JSON.parse(localStorage.getItem(PREV_KEY)||'null'); return p && Array.isArray(p.parts) && p.U ? p : null; }catch(e){ return null; } }
+function putAside(){ return lsSet(PREV_KEY, JSON.stringify(Object.assign(snapshot(), { curProjId:curProjId, curListId:curListId }))); }
+// Returns false when the user chooses to stay. Sets `aside` when there is something to bring back.
+var aside=false;
+function makeRoom(leave){   // leave = do not write what is on screen into the saved list (Clear, Load example)
+  if(!leave) persistCurrentList(); aside=false;
+  var st=listState(); if(!hasContent() || st==='Saved') return true;
+  if(putAside()){ aside=true; return true; }
+  return confirm('This device\'s storage is full, so the cut list on screen cannot be kept. Go on and lose it?');
+}
+function sayAside(){ var p=aside && prevList(); aside=false; if(p && window.ToolBar) ToolBar.toast('"'+(p.U.listName||'Your last cut list')+'" was not saved. It is kept under More.', bringBack); }
+function redraw(){ seedParts(); fillSettings(); renderParts(); renderAll(); save(); renderListChips(); renderProjectCount(); }
+function bringBack(){
+  var p=prevList(); if(!p) return Promise.resolve();
+  persistCurrentList();
+  if(hasContent() && listState()!=='Saved'){ if(!putAside()){ projStatus('⚠ Storage is full. Save or delete a cut list first.', true); return Promise.resolve(); } }
+  else { try{ localStorage.removeItem(PREV_KEY); }catch(e){} }
+  U=Object.assign(defaultU(), p.U, { unit:sharedUnit(), entryMode:'list' }); parts=p.parts; ebState=p.ebState||{}; seq=p.seq||1; curProjId=p.curProjId||null; curListId=p.curListId||null;
+  redraw(); return Promise.resolve();
+}
+// An empty list in a project (by name; a name we do not know yet becomes a project at the first save).
+function blankList(pname, lname, code){
+  var proj=null; projStore().forEach(function(p){ if(!proj && low(p.name)===low(pname)) proj=p; });
+  parts=[]; ebState={}; seq=1; curListId=null; curProjId=proj?proj.id:null;
+  U.proj=proj?proj.name:String(pname||'').trim(); U.listName=String(lname||'').trim(); U.entryMode='list'; U.qgSheets=1;
+  if(code!==undefined) U.code=String(code).trim();
+  redraw();
+}
+function askNew(pname, code){
+  var g=function(id){ return document.getElementById(id); }, un=hasContent() && !curListId;
+  g('new-projs').innerHTML=projStore().map(function(p){ return '<option value="'+esc(p.name)+'"></option>'; }).join('');
+  g('new-proj').value=pname||''; g('new-name').value=''; g('new-code').value=code||'';
+  g('newWarn').hidden=!un; g('newWarn').textContent=un ? 'The cut list on screen is not saved. It will be kept under More, but only until the next one. Cancel and press Save if you want to keep it.' : '';
+  g('newDlg').showModal(); g(pname?'new-name':'new-proj').focus();
+}
+(function(){
+  var g=function(id){ return document.getElementById(id); }, more=g('fMore');
+  g('newNo').onclick=function(){ g('newDlg').close(); };
+  g('newForm').addEventListener('submit', function(e){
+    e.preventDefault(); g('newDlg').close();
+    if(!makeRoom()) return;
+    blankList(g('new-proj').value, g('new-name').value, g('new-code').value); sayAside(); window.scrollTo(0,0);
+  });
+  g('fNew').onclick=function(){ newList(); };
+  g('fOpen').onclick=function(){ if(window.ToolBar) ToolBar.openFiles(); else openLibrary(); };
+  g('fSave').onclick=function(){ saveCurrentList(); };
+  g('fCopy').onclick=function(){
+    if(!hasContent()){ projStatus('Add some parts first.', true); return; }
+    var proj=findProj(projStore(),curProjId), base=(U.listName||'').trim()||'Cut list';
+    var n=(prompt('Name the copy:', proj?csFreeName(proj,base):base+' (copy)')||'').trim(); if(!n) return;
+    curListId=null; U.listName=n; document.getElementById('s-listname').value=n; saveCurrentList();
+  };
+  g('fMeta').onclick=function(){ var i=g('s-listname'); i.scrollIntoView({ block:'center' }); i.focus(); i.select(); };
+  g('fDown').onclick=function(){ if(!hasContent()){ projStatus('Add some parts first.', true); return; } var l=(U.listName||'').trim()||'Cut list', p=(U.proj||'').trim()||'Loose cut lists'; MyFiles.download(p+' - '+l, 'cutsheet', { project:p, list:l, data:snapshot() }); };
+  g('fUp').onclick=function(){ csUpload(); };
+  g('fAll').onclick=function(){ openLibrary(); };
+  g('fPrev').onclick=function(){ bringBack(); };
+  more.addEventListener('click', function(e){ if(e.target.closest('div')) more.open=false; });
+  document.addEventListener('click', function(e){ if(!more.contains(e.target)) more.open=false; });
+  more.addEventListener('keydown', function(e){ if(e.key==='Escape' && more.open){ more.open=false; more.querySelector('summary').focus(); } });
+})();
 // Quietly write the working list back into its saved list (keeps edits when switching).
 function persistCurrentList(){
   if(!(curProjId&&curListId)) return;
@@ -1187,9 +1310,10 @@ function csSetHome(p){   // fills in the project name; the next save makes it
 function csPlace(id,p){ MyFiles.place('cutsheet', id, p).then(function(){ try{ localStorage.removeItem(HOME_KEY); }catch(e){} }).catch(function(){}); }
 function takeProjectStart(){
   var p=window.MyFiles && MyFiles.takeProject('cutsheet'); if(!p) return;
-  if(hasContent()) newList();
+  if(!makeRoom()) return;
+  blankList('','');
   csSetHome(p); U.listName=''; fillSettings(); renderParts(); renderAll(); save(); renderListChips();
-  projStatus('New cut list for '+U.proj+'. Name it, add the parts and press Save cut list.');
+  projStatus('New cut list for '+U.proj+'. Name it, add the parts and press Save cut list.'); sayAside();
 }
 function saveCurrentList(){
   var pname=(U.proj||'').trim();
@@ -1205,7 +1329,10 @@ function saveCurrentList(){
   curProjId=proj.id;
   var home=csHome(); if(home && low(home.name)===low(pname)){ if(!proj.home && !proj.clientId) proj.home=home.p; csPlace(proj.id, home.p); }
   var list = (curListId&&findList(proj,curListId)) || null;
-  if(!list){ for(var j=0;j<proj.lists.length;j++){ if(proj.lists[j].name.toLowerCase()===lname.toLowerCase()){ list=proj.lists[j]; break; } } }
+  if(!list){ for(var j=0;j<proj.lists.length;j++){ if(proj.lists[j].name.toLowerCase()===lname.toLowerCase()){ list=proj.lists[j]; break; } }
+    // another list already has this name: never write over it without asking
+    if(list && hasContent() && !confirm('"'+list.name+'" is already saved in '+pname+'. Replace it with the cut list on screen?\n\nCancel keeps both.')){ lname=csFreeName(proj,lname); U.listName=lname; document.getElementById('s-listname').value=lname; list=null; }
+  }
   if(!list){ list={id:'l'+now, name:lname, savedAt:now, data:snapshot()}; proj.lists.unshift(list); }
   else { list.name=lname; list.savedAt=now; list.data=snapshot(); }
   curListId=list.id; proj.updatedAt=now;
@@ -1215,7 +1342,10 @@ function saveCurrentList(){
   linkProjectToClient(proj, arr);
 }
 function loadList(projId, listId){
-  persistCurrentList();
+  if(!findList(findProj(projStore(),projId),listId) || !makeRoom()) return;
+  showList(projId, listId); sayAside();
+}
+function showList(projId, listId){
   var arr=projStore(), proj=findProj(arr,projId); var list=findList(proj,listId);
   if(!proj||!list) return;
   var d=list.data||{};
@@ -1224,26 +1354,12 @@ function loadList(projId, listId){
   parts=Array.isArray(d.parts)?JSON.parse(JSON.stringify(d.parts)):[];
   ebState=d.ebState?JSON.parse(JSON.stringify(d.ebState)):{};
   seq=d.seq||1; curProjId=proj.id; curListId=list.id;
-  seedParts(); fillSettings(); renderParts(); renderAll(); save(); renderListChips(); renderProjectCount();
+  redraw();
   projStatus('Opened "'+list.name+'"');
 }
 // Start a fresh cut list — keeps you in the same project.
-function newList(){
-  if(curProjId&&curListId) persistCurrentList();
-  else if(hasContent()){ if(confirm('Save the current cut list to this project first?')) saveCurrentList(); }
-  parts=[]; ebState={}; seq=1; curListId=null;
-  U.listName=''; U.entryMode='list';
-  seedParts(); fillSettings(); renderParts(); renderAll(); save(); renderListChips();
-  document.getElementById('s-listname').focus();
-}
-function newProject(){
-  if(curProjId&&curListId) persistCurrentList();
-  else if(hasContent()){ if(confirm('Save the current cut list first?')) saveCurrentList(); }
-  parts=[]; ebState={}; seq=1; curProjId=null; curListId=null;
-  U.proj=''; U.listName=''; U.code=''; U.entryMode='list';
-  seedParts(); fillSettings(); renderParts(); renderAll(); save(); renderListChips(); renderProjectCount();
-  document.getElementById('s-proj').focus();
-}
+function newList(){ askNew(U.proj, U.code); }
+function newProject(){ askNew('', ''); }
 function renameProject(id){
   var arr=projStore(), proj=findProj(arr,id); if(!proj) return;
   var name=(prompt('Rename project:',proj.name)||'').trim(); if(!name) return;
@@ -1276,12 +1392,8 @@ function deleteList(projId, listId){
 }
 // Start a new list inside a specific project (from the library).
 function addListToProject(projId){
-  if(curProjId&&curListId) persistCurrentList();
-  var arr=projStore(), proj=findProj(arr,projId); if(!proj) return;
-  parts=[]; ebState={}; seq=1; curProjId=proj.id; curListId=null;
-  U.proj=proj.name; U.listName=''; U.entryMode='list';
-  seedParts(); fillSettings(); renderParts(); renderAll(); save(); renderListChips(); renderProjectCount();
-  closeLibrary(); document.getElementById('s-listname').focus();
+  var proj=findProj(projStore(),projId); if(!proj) return;
+  closeLibrary(); askNew(proj.name, U.code);
 }
 function newProjectFromLibrary(){ closeLibrary(); newProject(); }
 // Back up ALL projects to a file (device-independent, so nothing is ever truly lost).
@@ -1359,7 +1471,7 @@ if(window.ToolBar) ToolBar.files({
   list:function(){ return csItems(); },
   open:function(it){ loadList(it.pid, it.lid); window.scrollTo(0,0); },
   save:function(){ saveCurrentList(); },
-  upload:function(){ ToolBar.pickFile(function(f){ MyFiles.readUpload(f).then(csImport).catch(function(e){ alert(e.message || 'Could not open that file.'); }); }); },
+  upload:function(){ csUpload(); },
   rename:function(it, name){
     var arr=projStore(), p=findProj(arr,it.pid), l=findList(p,it.lid); if(!l) return false;
     l.name=name; l.savedAt=Date.now(); p.updatedAt=Date.now();
@@ -1395,6 +1507,7 @@ if(window.ToolBar) ToolBar.files({
     };
   }
 });
+function csUpload(){ ToolBar.pickFile(function(f){ MyFiles.readUpload(f).then(csImport).catch(function(e){ alert(e.message || 'Could not open that file.'); }); }); }
 function csImport(o){
   if(o.tool!=='cutsheet' || !o.data || !o.data.data) throw new Error('That file is from another tool, not the Cut Sheet.');
   // add it to the list that is open (owner 2026-11-24: merge drawer parts into the matte and gloss sheets), or open it on its own
@@ -1868,7 +1981,7 @@ function partBox(p, fallback){
   var wid = eb.gflip? p.L : p.W;
   var grain='<line x1="35" y1="15" x2="35" y2="65" stroke="#b3a892" stroke-width="1"/>'+
             '<line x1="65" y1="15" x2="65" y2="65" stroke="#b3a892" stroke-width="1"/>';
-  var svg='<svg class="eb-svg" viewBox="0 0 116 100" xmlns="http://www.w3.org/2000/svg" role="img">'+
+  var svg='<svg class="eb-svg" viewBox="0 0 116 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc((p.name&&p.name.trim())||fallback||'Part')+', '+wid+' by '+len+' mm, '+cutN(p,eb)+' off">'+
       '<rect x="18" y="10" width="64" height="60" fill="#f5f0e8" stroke="#9a9a9a" stroke-width="1.5"/>'+
       grain+ticks+
       '<text x="50" y="44" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="#8a6a1e">'+cutN(p,eb)+'</text>'+
@@ -2165,7 +2278,7 @@ document.addEventListener('click', function(e){
 
 // ── EXAMPLE / CLEAR ──
 function loadExample(){
-  if(parts.length && !confirm('Replace the current parts with an example?')) return;
+  if(!makeRoom(true)) return;
   U.code='18mm Oak Melamine'; U.proj='Example home'; U.listName='Wardrobe'; curProjId=null; curListId=null;
   parts=[]; ebState={}; seq=1;
   fillSettings();
@@ -2177,14 +2290,15 @@ function loadExample(){
   parts.forEach(function(p){ if(p.name==='Door'){ ebState[p.id]={t:1,r:1,b:1,l:1,gflip:false}; }
     else if(p.name==='Fixed shelf'){ ebState[p.id]={t:0,r:1,b:0,l:0,gflip:false}; } });
   document.getElementById('s-code').value=U.code;
-  renderParts(); renderAll(); save();
+  renderParts(); renderAll(); save(); renderListChips(); sayAside();
 }
 function clearAll(){
   if(!confirm('Clear the current sheet? Your saved projects are kept — only what\'s on screen now is cleared.')) return;
+  if(!makeRoom(true)) return;
   parts=[]; ebState={}; seq=1; curProjId=null; curListId=null;
   U=defaultU();
   applyBrandDefaults();  // back to member (if signed in) / Neewoody branding
-  seedParts(); fillSettings(); renderParts(); renderAll(); save(); renderListChips(); renderProjectCount();
+  redraw(); sayAside();
 }
 
 // ── INIT ──
@@ -2227,15 +2341,15 @@ function clearAll(){
 function takeSmartHandoff(){
   var h=null; try{ h=JSON.parse(localStorage.getItem('nwd-smart-handoff')||'null'); localStorage.removeItem('nwd-smart-handoff'); }catch(e){}
   if(!h||!Array.isArray(h.parts)||!h.parts.length||Date.now()-(h.at||0)>30*60*1000) return;
-  if(hasContent() && !confirm('Start a new cut list with the '+h.parts.length+' parts from the Smart Generator?\n\nYour current list stays in its project.')) return;
-  if(hasContent()) newList();
-  parts=[]; ebState={}; seq=1; curListId=null;
+  if(hasContent() && !confirm('Start a new cut list with the '+h.parts.length+' parts from the Smart Generator?\n\nThe list on screen is kept.')) return;
+  if(!makeRoom()) return;
+  blankList(U.proj, ''); parts=[]; ebState={}; seq=1;
   h.parts.forEach(function(p){ var id=uid(); parts.push({id:id,name:String(p.name||''),L:+p.L||0,W:+p.W||0,qty:Math.max(1,+p.qty||1),code:String(p.code||'').slice(0,40)}); var e=p.eb||{}, v=function(x){ return x===2?2:(x?1:0); }; ebState[id]={t:v(e.t),r:v(e.r),b:v(e.b),l:v(e.l),gflip:!!e.gflip}; });
   U.listName=String(h.name||'Smart Generator'); U.entryMode='list';
   if(h.project && h.project.project) csSetHome(h.project);
   if(+h.thick>0) U.thick=+h.thick;
   fillSettings(); renderParts(); renderAll(); save(); renderListChips();
-  projStatus('Added '+h.parts.length+' parts from the Smart Generator (experimental). Edge banding is marked as standard: check every size and tap off the edges this job does not need.');
+  projStatus('Added '+h.parts.length+' parts from the Smart Generator (experimental). Edge banding is marked as standard: check every size and tap off the edges this job does not need.'); sayAside();
 }
 function memberLogout(){ if(window.Concierge) Concierge.clearToken(); location.reload(); }
 </script>

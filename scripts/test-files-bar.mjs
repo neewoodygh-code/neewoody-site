@@ -34,7 +34,7 @@ const start = async (p, k, o = {}) => { await p.click('#fNew'); await p.waitForS
 const go = async p => { await p.click('.mf-dlg .mf-go'); await wait(p); };
 const more = async (p, id) => { await p.click('#fMore summary'); await p.click(id); };
 const shot = (p, n) => out ? p.screenshot({ path: `${out}/${n}.png` }) : null;
-const axe = async (p, n) => { if (!process.env.AXE) return; await p.evaluate(readFileSync(process.env.AXE, 'utf8')); const v = await p.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'] })).violations.map(x => x.id + ': ' + x.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', '))); ok(!v.length, 'accessibility, ' + n, v); };
+const axe = async (p, n) => { if (!process.env.AXE) return; await p.waitForTimeout(400); /* buttons fade between colours */ await p.evaluate(readFileSync(process.env.AXE, 'utf8')); const v = await p.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'best-practice'] })).violations.map(x => x.id + ': ' + x.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', '))); ok(!v.length, 'accessibility, ' + n, v); };
 const kitchen = async (p, w) => { await p.fill('#su-back', String(w)); await wait(p); };
 
 const p = await page(true);

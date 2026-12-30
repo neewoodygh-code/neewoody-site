@@ -54,6 +54,9 @@
 .ui-btn:hover { background: var(--brass); color: var(--espresso); }
 .ui-btn:disabled { opacity: .6; cursor: default; background: var(--navy); color: var(--bone); }
 .ui-btn.wide { width: 100%; }
+.ui-btn.sm { font-size: var(--t-small); padding: .65rem 1rem; }
+.ui-btn.ghost { background: #fff; color: var(--espresso); border: 1px solid var(--hair); }
+.ui-btn.ghost:hover { background: var(--bone); }
 .ui-btn.on-dark { background: var(--bone); color: var(--espresso); }
 .ui-btn.on-dark:hover { background: var(--brass); }
 
@@ -77,7 +80,20 @@
 .app-foot a:hover { color: var(--brass); }
 .app-foot .copy { margin-left: auto; }
 @media (max-width: 520px) { .app-foot .copy { margin-left: 0; width: 100%; } }
-@media print { .app-head, .app-foot { display: none !important; } }
+@media print { .app-head, .app-foot, .fb-wrap { display: none !important; } }
+
+/* ---- the design bar (New, Open, Save, More): Smart Generator and Cut Sheet ---- */
+.filebar { display: flex; flex-wrap: wrap; gap: .7rem 1.2rem; align-items: center; justify-content: space-between; max-width: 1580px; margin: 0 auto; }
+.fb-wrap { background: #fff; border-bottom: 1px solid var(--hair); padding: .7rem clamp(1rem, 4vw, 2.5rem); position: relative; z-index: 26; }
+.fb-now { flex: 1 1 15rem; min-width: 0; overflow-wrap: anywhere; } .fb-now b { font-weight: 600; margin-right: .5rem; }
+.fb-state { font-size: var(--t-small); color: var(--stone); } .fb-state.off { color: var(--walnut); font-weight: 600; }
+.fcur { display: block; font-size: var(--t-small); color: var(--stone); margin-top: .15rem; } .fcur:empty { display: none; }
+.fb-acts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.fb-more { position: relative; } .fb-more summary { list-style: none; cursor: pointer; } .fb-more summary::-webkit-details-marker { display: none; } .fb-more summary::after { content: " \25BE"; }
+.fb-more > div { position: absolute; right: 0; top: calc(100% + 4px); z-index: 25; min-width: 240px; padding: .35rem; background: #fff; border: 1px solid var(--hair); border-radius: 8px; box-shadow: 0 10px 30px rgba(23,19,15,.18); }
+.fb-more > div button { display: block; width: 100%; text-align: left; font: 500 var(--t-small) var(--sans); color: var(--espresso); background: none; border: 0; border-radius: 5px; padding: .6rem .7rem; cursor: pointer; }
+.fb-more > div button[hidden] { display: none; } .fb-more > div button:hover, .fb-more > div button:focus-visible { background: var(--bone); }
+@media (max-width: 560px) { .fb-acts { width: 100%; } .fb-acts > .ui-btn, .fb-more { flex: 1 1 0; } .fb-acts > .ui-btn, .fb-more summary { padding-left: .5rem; padding-right: .5rem; text-align: center; white-space: nowrap; } .fb-acts > .fb-new { flex: 1 1 100%; } }
 
 /* ---- Neewoody | Carpentry Concierge lockup (2026-11-16): same height, thin line between ----
    The same lockup is in the Astro header (src/styles/global.css .nav-lockup). Keep them in step. */
