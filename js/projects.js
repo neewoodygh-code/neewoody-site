@@ -329,7 +329,7 @@
   }
   async function toClient(ps) {
     var nm = !ps[0].cid && ps.length === 1 ? writtenClient(ps[0]) : '', has = O.state().clients.filter(function (c) { return low(c.name) === low(nm); })[0];
-    var d = await F.folderDialog({ title: 'Which client is ' + named(ps) + ' for?', askName: false, askJob: false, clientId: ps[0].cid || (has && has.id),
+    var d = await F.projectDialog({ title: 'Which client is ' + named(ps) + ' for?', askJob: false, clientId: ps[0].cid || (has && has.id) || null,
       ready: function (x) { if (!nm || has) return; x.querySelector('#mf-client').value = 'new'; x.querySelector('#mf-newwrap').hidden = false; x.querySelector('#mf-new').value = nm; }, clients: O.state().clients, primary: 'Save' }); if (!d) return;
     if (d.newClient) O.state().clients.push(d.newClient);
     var cid = d.client_id || 0, taken = {}, clash = 0;
@@ -442,10 +442,10 @@
   }
   async function clientId(g) { return g.cid || (g.name ? (await F.ensureClient(g.name)).id : 0); }
   function dialog(title, primary, cid, name) {
-    return F.folderDialog({ title: title, askName: false, clientId: cid, job: name || '', clients: O.state().clients, files: [], primary: primary, jobLabel: 'Project name', needJob: true });
+    return F.projectDialog({ title: title, clientId: cid, job: name || '', clients: O.state().clients, primary: primary });
   }
   async function create(g) {
-    var cid = g ? await clientId(g) : 0;
+    var cid = g ? await clientId(g) : null;
     if (g && g.name && !g.cid) await O.reload();
     var d = await dialog('New project', 'Create project', cid); if (!d) return null;
     var r = await C.api('/projects', { method: 'POST', body: { client_id: d.client_id, name: d.job } });

@@ -9,7 +9,7 @@ for (const f of ['js/smart/engine.js','js/smart/furniture.js']) vm.runInContext(
 const F=ctx.window.SmartFurniture, V=process.argv.includes('-v'), one=process.argv.slice(2).find(a=>a!=='-v');
 const BY_HAND=[[/^Drawer Base/,'standard: the base under a drawer box is never banded',/./],
   [/^Doubling Strip/,'doubled top edge, banded after gluing',/band the doubled top edge after gluing/],
-  [/^Stair Side/,'steps sawn in the workshop',/band the upright edges by hand/],
+  [/^Stair Side/,'front edge banded by the shop, steps sawn in the workshop',/band the other upright edges by hand/],
   [/^Panel.*\(Headboard\)/,'banded after the layers are glued and the corners rounded',/then band the sides and top/],
   [/^(Outer|Inner) Skin/,'bent, trimmed and banded in the workshop',/./],
   [/^Panel \((Left|Right) backer\)/,'under the mattress',/^/],[/^Back Panel/,'thin back',/^/]];

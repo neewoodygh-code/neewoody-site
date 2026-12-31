@@ -462,11 +462,11 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
 <aside id="railTips" aria-label="Your membership"></aside>
 </div>
 <script src="../js/concierge.js?v=20261113b"></script>
-<script src="../js/my-files.js?v=20261231c"></script>
+<script src="../js/my-files.js?v=20261231d"></script>
 <script src="../js/quote-calc.js?v=20261224"></script>
 <script src="../js/room-photos.js?v=20261230"></script>
-<script src="../js/projects.js?v=20261231c"></script>
-<script src="../js/whats-new.js?v=20261231i"></script>
+<script src="../js/projects.js?v=20261231d"></script>
+<script src="../js/whats-new.js?v=20261231j"></script>
 <script>
 (function () {
   'use strict';
@@ -1160,10 +1160,10 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
     var b = e.target.closest('button[data-p]'); if (!b) return;
     var r = fState.rows[+b.dataset.p]; if (!r || !r.ref) return;
     var cid = r.place ? r.place.client_id : ((fState.clients.filter(function (c) { return c.name === r.own; })[0] || {}).id || null);
-    var d = await MyFiles.folderDialog({ title: 'Move "' + r.name + '"', askName: false, clientId: cid, job: r.job, clients: fState.clients,
-      files: fState.rows, primary: 'Move', secondary: r.place ? 'Put back where ' + OPENIN[r.tool] + ' has it' : '' });
-    if (!d) return;
     try {
+      var d = await MyFiles.folderDialog({ title: 'Move "' + r.name + '"', askName: false, clientId: cid, job: r.job, clients: fState.clients,
+        primary: 'Move', secondary: r.place ? 'Put back where ' + OPENIN[r.tool] + ' has it' : '' });
+      if (!d) return;
       await C.api('/places', { method: 'PUT', body: { tool: r.tool, ref: r.ref, client_id: d.client_id, job: d.job, reset: d.action === 'secondary' } });
       await loadFiles();
     } catch (err) { alert(MyFiles.err(err)); }
@@ -1178,7 +1178,7 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
         await loadFiles(); MyFiles.toast('Deleted "' + f.name + '".', function () { gone.undo().then(loadFiles); }); return;
       }
       if (b.dataset.f === 'copy') { var cp = await MyFiles.copy(f); await loadFiles(); MyFiles.toast('Copied as "' + cp.name + '".'); return; }
-      var r = await MyFiles.folderDialog({ title: 'Move or rename', name: f.name, clientId: f.client_id, job: f.job, clients: fState.clients, files: fState.files, primary: 'Save' });
+      var r = await MyFiles.folderDialog({ title: 'Move or rename', name: f.name, clientId: f.client_id, job: f.job, clients: fState.clients, primary: 'Save' });
       if (!r) return;
       await MyFiles.update(f.id, { name: r.name, client_id: r.client_id, job: r.job });
       await loadFiles();
@@ -1189,7 +1189,7 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
     var file = this.files[0]; this.value = '';
     try {
       var o = await MyFiles.readUpload(file), mine = o.tool === 'smart' || o.tool === 'room';
-      var r = await MyFiles.folderDialog({ title: 'Save the uploaded file', name: o.name, askName: mine, clients: fState.clients, files: fState.files, primary: 'Save to My files' });
+      var r = await MyFiles.folderDialog({ title: 'Save the uploaded file', name: o.name, askName: mine, clients: fState.clients, ask: true, primary: 'Save to My files' });
       if (!r) return;
       if (mine) await MyFiles.create({ tool: o.tool, name: r.name, client_id: r.client_id, job: r.job, data: o.data });
       else {

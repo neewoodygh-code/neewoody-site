@@ -282,7 +282,7 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
       <button type="button" class="ui-btn sm ghost" id="fSave">Save</button>
       <details class="fb-more" id="fMore"><summary class="ui-btn sm ghost">More</summary><div>
         <button type="button" id="fCopy">Save as a copy</button>
-        <button type="button" id="fMeta">Name and folder</button>
+        <button type="button" id="fMeta">Name and project</button>
         <button type="button" id="fDown">Download file</button>
         <button type="button" id="fUp">Upload file</button>
         <button type="button" id="fPrev" hidden></button>
@@ -728,7 +728,7 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
 </footer>
 
 <script src="js/concierge.js?v=20261113b"></script>
-<script src="js/my-files.js?v=20261231c"></script>
+<script src="js/my-files.js?v=20261231d"></script>
 <script src="js/room.js?v=20261230b"></script>
 <script src="js/tool-bar.js?v=20261231c"></script>
 <script>
@@ -741,7 +741,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 <script src="js/smart/size-units.js?v=20261223"></script>
 <script src="js/smart/engine.js?v=20261231b"></script>
 <script src="js/smart/walkin.js?v=20261231"></script>
-<script src="js/smart/furniture.js?v=20261231b"></script>
+<script src="js/smart/furniture.js?v=20261231c"></script>
 <script src="js/smart/price.js?v=20261228"></script>
 <script src="js/pricing-handoff.js?v=20261224"></script>
 <script src="js/cutlist-3d.js?v=20261229"></script>
@@ -1259,12 +1259,24 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     out.forEach(function (g) { g.name = g.kinds.slice(0, 2).join(' / ') + (g.kinds.length > 2 ? ' +' + (g.kinds.length - 2) : ''); delete g.kinds; });
     return out;
   }
+  // Furniture parts glued in pairs and banded as one 36 edge: the Cut Sheet writes them as a doubled part (3 ticks), one row per
+  // finished part. Sent as two singles, the shop would band each board on its own (2026-12-31).
+  function gluedPairs(parts) {
+    var two = function (b) { var x = b || { t: 0, r: 0, b: 0, l: 0 }, o = {}; ['t', 'r', 'b', 'l'].forEach(function (k) { o[k] = x[k] ? 2 : 0; }); return o; }, any = function (b) { return b && (b.t || b.r || b.b || b.l); };
+    var layer = function (p, n) { return p.name.indexOf('Panel, layer ' + n + ' (') === 0; }, has = function (p, n) { return parts.some(function (q) { return q.block === p.block && layer(q, n); }); };
+    return parts.filter(function (p) { return !(layer(p, 2) && any(p.band) && !has(p, 3)); }).map(function (p) {
+      if (!any(p.band)) return p;
+      if (p.name.indexOf('Panel (') === 0 && has(p, 2) && !has(p, 3)) return Object.assign({}, p, { band: two(p.band) });
+      if (/^Divider \(/.test(p.name) && /glue in pairs/.test(p.note || '') && p.qty % 2 === 0) return Object.assign({}, p, { band: two(p.band), qty: p.qty / 2 });
+      return p;
+    });
+  }
   $('toSheet').onclick = function () {
     if (!last || !acked()) return;
     var sp = last.spec, bt = (last.kit && sp.kshop && sp.kshop.backThick) || (sp.shop && sp.shop.backThick) || 3;
     var backCode = bt + ' mm back panel', cb = ($('k-cboard').value || '').trim(), fb = ($('k-fboard').value || '').trim();
     var codeOf = last.kit && SmartEngine.finishOf ? function (r) { return r.fin === 'back' ? backCode : r.fin === 'gloss' ? fb : cb; } : last.w ? wCodeOf() : null;
-    var rows = groupForShop(last.r.parts.map(function (p) { return { name: p.name, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: EB(p, sp.shop), fin: SmartEngine.finishOf ? SmartEngine.finishOf(p) : '' }; }), backCode, codeOf);
+    var rows = groupForShop((last.fur ? gluedPairs(last.r.parts) : last.r.parts).map(function (p) { return { name: p.name, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: EB(p, sp.shop), fin: SmartEngine.finishOf ? SmartEngine.finishOf(p) : '' }; }), backCode, codeOf);
     var nm = last.fur ? (sp.name || 'Furniture') + ' (Smart Generator, check sizes)' : last.kit ? 'Kitchen, worktop ' + sp.worktop + ' (Smart Generator, check sizes)' : sp.title + ' (Smart Generator, check sizes)';
     rows.forEach(function (g) { delete g.units; });
     var ok = put(HANDOFF, JSON.stringify({ from: 'smart-generator', at: Date.now(), name: nm, parts: rows, thick: sp.shop.thick, project: inProject() }));
@@ -1919,10 +1931,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     function kept(f) { d.file = meta(f, d.file); d.mark = d.base = s; keepDocs(); showCur(); say('Saved "' + f.name + '".'); return true; }
     function busy(on) { saving = on; $('fSave').disabled = $('cSave').disabled = on; }
     function asNew() {
-      return Promise.all([MyFiles.clients(), MyFiles.list()]).then(function (r) {
-        fileClients = r[0]; var f = d.file, p = d.proj || {};
+      return MyFiles.clients().then(function (c) {
+        fileClients = c; var f = d.file, p = d.proj || {};
         return MyFiles.folderDialog({ title: copy ? 'Save a copy' : 'Save to My files', name: f ? (copy ? f.name.slice(0, 73) + ' (copy)' : f.name) : defaultName(), clientId: f ? f.client_id : p.client_id, job: f ? f.job : p.project,
-          clients: fileClients, files: r[1].filter(function (x) { return x.tool === 'smart'; }), primary: 'Save' });
+          clients: fileClients, primary: 'Save', ask: true });
       }).then(function (r) {
         if (!r) return false; if (r.newClient) fileClients.push(r.newClient);
         return MyFiles.create({ tool: 'smart', name: r.name, client_id: r.client_id, job: r.job, data: data }).then(function (f) { d.file = null; return kept(f); });
@@ -1964,7 +1976,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       var NAMES = { wardrobe: 'Wardrobe or walk-in', kitchen: 'Kitchen', laundry: 'Laundry', furniture: 'Furniture' };
       function picked() { return dlg.querySelector('[name=nd-kind]:checked').value; }
       MyFiles.folderDialog({ title: p ? 'New design for ' + where(p.client, p.project) : 'New design', nameOptional: true, name: '', nameHint: 'You can leave this empty and name it when you save.',
-        folder: hasFolders, clientId: p && p.client_id, job: p && p.project, clients: fileClients, files: [], primary: 'Start',
+        folder: hasFolders, clientId: p && p.client_id, job: p && p.project, clients: fileClients, primary: 'Start', none: 'Not in a project yet', soft: true,
         before: '<fieldset class="nd-kinds"><legend>What are you making?</legend>' + Object.keys(NAMES).filter(function (k) { return k === 'wardrobe' || (k === 'furniture' ? FOK : KOK); }).map(function (k) { return '<label><input type="radio" name="nd-kind" value="' + k + '"' + (k === first ? ' checked' : '') + '>' + NAMES[k] + '</label>'; }).join('') + '</fieldset>',
         after: '<div id="nd-start"><label for="nd-from">Start from</label><select id="nd-from">' + $('fStarter').innerHTML + '</select></div>' +
           '<div id="nd-cons"><label for="nd-std">Construction settings</label><select id="nd-std"><option value="">Keep the ones I use now</option><option value="1">Back to standard</option></select></div>' +
@@ -1984,7 +1996,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
         if (r.newClient) fileClients.push(r.newClient);
         var c = fileClients.filter(function (x) { return x.id === r.client_id; })[0];
         newDesign(k, { name: r.name, starter: dlg.querySelector('#nd-from').value, std: !!dlg.querySelector('#nd-std').value,
-          proj: hasFolders ? (c || r.job ? { client_id: r.client_id, client: c ? c.name : '', project: r.job } : null) : p || null });
+          proj: hasFolders && !r.noList ? (c || r.job ? { client_id: r.client_id, client: c ? c.name : '', project: r.job } : null) : p || null });
         window.scrollTo(0, $('tabs').getBoundingClientRect().top + window.scrollY - 10);
         $('t-' + curTab[mode]).focus({ preventScroll: true });
       });
@@ -1996,9 +2008,9 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   $('fPrev').onclick = function () { bringBack(kind()); };
   $('fMeta').onclick = function () {
     var d = doc(); if (!d.file || !needMember('Naming a file')) return;
-    Promise.all([MyFiles.clients(), MyFiles.list()]).then(function (r) {
-      fileClients = r[0];
-      return MyFiles.folderDialog({ title: 'Name and folder', name: d.file.name, clientId: d.file.client_id, job: d.file.job, clients: fileClients, files: r[1].filter(function (x) { return x.tool === 'smart'; }), primary: 'Save' });
+    MyFiles.clients().then(function (c) {
+      fileClients = c;
+      return MyFiles.folderDialog({ title: 'Name and project', name: d.file.name, clientId: d.file.client_id, job: d.file.job, clients: fileClients, primary: 'Save' });
     }).then(function (r) {
       if (!r) return; if (r.newClient) fileClients.push(r.newClient);
       return MyFiles.update(d.file.id, { name: r.name, client_id: r.client_id, job: r.job }).then(function (f) { d.file = meta(f, d.file); keepDocs(); showCur(); });
@@ -2049,7 +2061,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     rename: function (it, name) { if (it.cl) return oldList(); return MyFiles.update(it.id, { name: name }).then(afterEdit(it)); },
     move: function (it) {
       if (it.cl) return oldList();
-      return MyFiles.folderDialog({ title: 'Move "' + it.name + '"', askName: false, clientId: it.f.client_id, job: it.f.job, clients: fileClients, files: [], primary: 'Move' })
+      return MyFiles.folderDialog({ title: 'Move "' + it.name + '"', askName: false, clientId: it.f.client_id, job: it.f.job, clients: fileClients, primary: 'Move' })
         .then(function (r) { if (!r) return false; return MyFiles.update(it.id, { client_id: r.client_id, job: r.job }).then(afterEdit(it)); });
     },
     duplicate: function (it) { if (it.cl) return oldList(); return MyFiles.get(it.id).then(function (f) { return MyFiles.create({ tool: 'smart', name: f.name + ' (copy)', client_id: f.client_id, job: f.job, data: f.data }); }); },

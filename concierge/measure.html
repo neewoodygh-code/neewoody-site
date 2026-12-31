@@ -124,7 +124,7 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
 </footer>
 
 <script src="/js/concierge.js?v=20261113b"></script>
-<script src="/js/my-files.js?v=20261231c"></script>
+<script src="/js/my-files.js?v=20261231d"></script>
 <script src="/js/tool-bar.js?v=20261231c"></script>
 <script src="/js/smart/size-units.js?v=20261223"></script>
 <script src="/js/room.js?v=20261230b"></script>
@@ -279,7 +279,7 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
   $('rMove').onclick = async function () {
     try {
       if (R.start) { await sync(); if (R.start) throw { status: 0 }; }
-      await names(); var r = await F.folderDialog({ title: 'Which project is this room for?', name: R.name, clientId: R.client_id, job: R.project, clients: clients, files: await F.list().catch(function () { return []; }), primary: 'Save' }); if (!r) return;
+      await names(); var r = await F.folderDialog({ title: 'Which project is this room for?', name: R.name, clientId: R.client_id, job: R.project, clients: clients, ask: true, primary: 'Save' }); if (!r) return;
       if (r.newClient) clients.push(r.newClient); R.name = r.name; R.client_id = r.client_id; R.client = cname(r.client_id); R.project = r.job; $('rName').value = r.name; where(); changed(true);
     } catch (e) { alert(e.status ? F.err(e) : 'Choosing a project needs signal. The room is safe on this phone; do it when you are back online.'); }
   };
@@ -497,7 +497,7 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
     upload: function () { ToolBar.pickFile(function (file) { F.readUpload(file).then(function (o) { if (o.tool !== 'room') throw new Error('That file is not a measured room.'); var d = RP.clean(o.data); fresh(); R.name = String(o.name || R.name).slice(0, 80); R.data = d; changed(true); open(R); }).catch(function (e) { alert(e.message); }); }); },
     rename: function (it, name) { return F.update(it.id, { name: name }).then(after(it)); },
     duplicate: function (it) { return F.get(it.id).then(function (f) { return F.create({ tool: 'room', name: (f.name + ' (copy)').slice(0, 80), client_id: f.client_id, job: f.job, data: f.data }); }); },
-    move: function (it) { return F.folderDialog({ title: 'Move "' + it.name + '"', askName: false, clientId: it.f.client_id, job: it.f.job, clients: clients, files: [], primary: 'Move' }).then(function (r) { if (!r) return false; if (r.newClient) clients.push(r.newClient); return F.update(it.id, { client_id: r.client_id, job: r.job }).then(after(it)); }); },
+    move: function (it) { return F.folderDialog({ title: 'Move "' + it.name + '"', askName: false, clientId: it.f.client_id, job: it.f.job, clients: clients, primary: 'Move' }).then(function (r) { if (!r) return false; if (r.newClient) clients.push(r.newClient); return F.update(it.id, { client_id: r.client_id, job: r.job }).then(after(it)); }); },
     download: function (it) { return F.get(it.id).then(function (f) { F.download(f.name, 'room', f.data); }); },
     remove: function (it) { return F.get(it.id).then(function (f) { return F.remove(it.id).then(function () { forget(it.id); return function () { return F.create({ tool: 'room', name: f.name, client_id: f.client_id, job: f.job, data: f.data }).then(function () { if (!R) home(); }); }; }); }); }
   });

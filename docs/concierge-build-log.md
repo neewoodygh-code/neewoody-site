@@ -171,3 +171,12 @@ Owner: "we need the ability to upload files directly into projects". Step 2 (ord
 - `MyFiles.invoiceRange` repeats the sums of `finalRange()` in `invoice-generator.html`; the test compares them on 400 made-up invoices.
 - Fixed on the way: Upload on My files stopped with an error for every file (`FILE_AT` was not defined there). It now takes every kind too.
 - Test: `node scripts/test-upload.mjs` (local Worker, members 233200000003 to 6, four parts side by side, about half a minute).
+
+## One project list when saving (2026-12-31)
+Owner: "Selected mash as a project, but he doesnt appear as a client". The save box had a client list and a typed project box, so a client's name could be typed as a project with no client.
+- `MyFiles.folderDialog` (Smart Generator save, copy, new, name, move; Measure a room; My files move, rename, upload) is now a thin layer over `MyFiles.pickProject`: one list of the real projects under their clients. Same answer as before (`client_id`, `job`, `newClient`).
+- A first save starts on "Choose a project…" and refuses until a project or "Not in a project" is picked. A save that sits under a client only shows "Mensah, not in a project" and stays there unless changed.
+- "A new project…" opens `MyFiles.projectDialog` (client and name), also used by New project, Rename and the client question on the Projects tab. "No client yet" has to be picked.
+- New design opens without the list when the account does not answer within 4 seconds (`soft`), as before.
+- Old projects with no client keep working; the project page's Add a client fixes them.
+- Tests: `test-files-bar`, `test-projects`, `test-tool-projects`, `test-measure-page`, `test-upload`. `test-measure-walk` looked at the page before the box had closed; it now waits (no fault on the page).

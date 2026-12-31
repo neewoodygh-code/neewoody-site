@@ -45,7 +45,7 @@ await Promise.all([
     await p.evaluate(() => document.body.classList.remove('pk'));
     const st = await p.evaluate(() => localStorage.getItem('nwd-smart-furniture')); await p.reload(); await p.waitForTimeout(500); ok(await pieces(p) === n && await p.evaluate(() => localStorage.getItem('nwd-smart-furniture')) === st, k + ': the same after a reload');
     await Promise.all([p.waitForURL(/cut-sheet/), p.click('#toSheet')]); await p.waitForTimeout(900);
-    const cs = await p.evaluate(() => ({ q: parts.reduce((a, x) => a + (x.qty || 0), 0), s: document.getElementById('bsum') && document.getElementById('bsum').innerText })); ok(cs.q === n, `${k}: Cut Sheet gets ${cs.q} pieces. ${String(cs.s).replace(/\s+/g, ' ').slice(0, 260)}`);
+    const cs = await p.evaluate(() => ({ q: parts.reduce((a, x) => a + (x.qty ? cutN(x, ebState[x.id]) : 0), 0), s: document.getElementById('bsum') && document.getElementById('bsum').innerText })); ok(await p.evaluate(() => parts.some(x => isDbl(ebState[x.id]))), k + ': parts glued in pairs go to the shop as doubled, not banded one by one'); ok(cs.q === n, `${k}: Cut Sheet gets ${cs.q} pieces. ${String(cs.s).replace(/\s+/g, ' ').slice(0, 260)}`);
     if (out) await p.pdf({ path: `${out}/${file} - cut sheet.pdf`, preferCSSPageSize: true, printBackground: true });
   }),
   (async () => { // editing the new blocks, on a phone

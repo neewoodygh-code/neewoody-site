@@ -136,7 +136,7 @@
   M.sameProject = function (a, b) { return !!(a && b && (a.client_id || 0) === (b.client_id || 0) && low(a.project) === low(b.project)); };
   M.projectLabel = function (p) { return (p.client ? p.client + ' › ' : '') + p.project; };
   M.newProject = function (clients, cid) {   // resolves { client_id, client, project, id } or null
-    return M.folderDialog({ title: 'New project', askName: false, clientId: cid, clients: clients || [], files: [], primary: 'Create project', jobLabel: 'Project name', needJob: true }).then(function (d) {
+    return M.projectDialog({ title: 'New project', clientId: cid, clients: clients || [], primary: 'Create project' }).then(function (d) {
       if (!d) return null; var c = d.newClient || (clients || []).filter(function (x) { return x.id === d.client_id; })[0];
       return api('/projects', { method: 'POST', body: { client_id: d.client_id, name: d.job } }).then(function (r) { return { client_id: d.client_id || null, client: c ? c.name : '', project: r.project.name, id: r.project.id }; });
     });
@@ -153,29 +153,43 @@
   };
   // Choose one of your projects, or make one. o: { title, primary, on, saves (what M.saves takes), name (ask for a name too),
   // nameLabel, none (text of a "no project" choice), check (text of a tick box), checked,
+  // before / after (html round the boxes), ready(dialog), nameOptional, nameHint, secondary (a second button),
+  // ask (nothing is chosen for them: they must pick a project or the `none` choice), folder false (no project list),
+  // soft (a slow or missing connection opens it without the list; the answer then says noList),
   // quiet (asking uninvited, after a save: do nothing when there are no projects or they can't be loaded) }
-  // resolves null (cancelled) or { project: {client_id, client, project} | null, name, checked }
+  // resolves null (cancelled) or { action, project: {client_id, client, project} | null, name, checked, noList }
   M.pickProject = function (o) {
     addCss();
-    return M.saves(o.saves).then(function (st) {
-      if (st.down) { if (o.quiet) return null; throw new Error('Your projects could not be loaded. Check your connection and try again.'); }
-      var m = M.model(st); if (o.quiet && !m.projects.length) return null;
+    var load = o.folder === false ? Promise.resolve({ down: true }) : M.saves(o.saves), noList = o.folder === false;
+    if (o.soft) load = Promise.race([load, new Promise(function (r) { setTimeout(function () { r({ down: true }); }, 4000); })]);
+    return load.then(function (st) {
+      if (st.down && o.soft) noList = true;
+      if (st.down && !noList) { if (o.quiet) return null; throw new Error('Your projects could not be loaded. Check your connection and try again.'); }
+      var m = M.model(st), on = o.on; if (o.quiet && !m.projects.length) return null;
+      var here = '';   // where it is now, when that is not one of the projects in the list (under a client only, say)
+      if (on && (on.client_id || on.project) && !m.projects.some(function (p) { return M.sameProject(M.asProject(p), on); })) {
+        var hc = on.client || (m.byId[on.client_id] || {}).name || ''; here = '<option value="on" selected>' + esc(on.project ? M.projectLabel({ client: hc, project: on.project }) : hc + ', not in a project') + '</option>';
+      }
       return new Promise(function (done) {
         var d = document.createElement('dialog'); d.className = 'mf-dlg';
-        d.innerHTML = '<form method="dialog" novalidate><h2>' + esc(o.title) + '</h2>' +
-          (o.name != null ? '<label for="mf-pn">' + esc(o.nameLabel || 'Name') + '</label><input id="mf-pn" maxlength="80" value="' + esc(o.name) + '">' : '') +
-          '<label for="mf-pp">Project</label><select id="mf-pp">' + (o.none ? '<option value="">' + esc(o.none) + '</option>' : '') + M.projectOptions(m, o.on) + '<option value="new">A new project…</option></select>' +
+        d.innerHTML = '<form method="dialog" novalidate><h2>' + esc(o.title) + '</h2>' + (o.before || '') +
+          (o.name != null ? '<label for="mf-name">' + esc(o.nameLabel || 'Name') + '</label><input id="mf-name" maxlength="80" value="' + esc(o.name) + '">' + (o.nameHint ? '<div class="mf-hint">' + esc(o.nameHint) + '</div>' : '') : '') +
+          (noList ? '' : '<label for="mf-pp">Project</label><select id="mf-pp">' + (o.ask && !on ? '<option value="?" selected disabled>Choose a project…</option>' : '') + here + (o.none ? '<option value="">' + esc(o.none) + '</option>' : '') + M.projectOptions(m, on) + '<option value="new">A new project…</option></select>') + (o.after || '') +
           (o.check ? '<label class="mf-ck"><input type="checkbox" id="mf-pc"' + (o.checked ? ' checked' : '') + '> ' + esc(o.check) + '</label>' : '') +
-          '<div class="mf-acts"><button type="submit" class="mf-go">' + esc(o.primary) + '</button><button type="button">Cancel</button></div><div class="mf-msg" role="status"></div></form>';
-        document.body.appendChild(d); var sel = d.querySelector('select'), nm = d.querySelector('#mf-pn'), ck = d.querySelector('#mf-pc'), end = function (v) { d.close(); d.remove(); done(v); };
-        d.addEventListener('cancel', function (e) { e.preventDefault(); end(null); }); d.querySelector('button[type=button]').onclick = function () { end(null); };
+          '<div class="mf-acts"><button type="submit" class="mf-go">' + esc(o.primary) + '</button>' + (o.secondary ? '<button type="button" data-a="secondary">' + esc(o.secondary) + '</button>' : '') + '<button type="button" data-a="cancel">Cancel</button></div><div class="mf-msg" role="status"></div></form>';
+        document.body.appendChild(d); var sel = d.querySelector('#mf-pp'), nm = d.querySelector('#mf-name'), msg = d.querySelector('.mf-msg'), ck = d.querySelector('#mf-pc'), end = function (v) { d.close(); d.remove(); done(v); };
+        d.addEventListener('cancel', function (e) { e.preventDefault(); end(null); }); d.querySelector('[data-a=cancel]').onclick = function () { end(null); };
+        if (o.secondary) d.querySelector('[data-a=secondary]').onclick = function () { end({ action: 'secondary', name: '', project: null }); };
         d.querySelector('form').onsubmit = function (e) {
-          e.preventDefault(); var v = sel.value, out = { name: nm ? nm.value.trim() : '', checked: !!(ck && ck.checked), project: null };
-          if (nm && !out.name) { d.querySelector('.mf-msg').textContent = 'Give it a name.'; nm.focus(); return; }
+          e.preventDefault(); var v = sel ? sel.value : '', out = { action: 'primary', name: nm ? nm.value.trim() : '', checked: !!(ck && ck.checked), project: null, noList: noList };
+          if (nm && !out.name && !o.nameOptional) { msg.textContent = 'Give it a name.'; nm.focus(); return; }
+          if (v === '?') { msg.textContent = 'Choose a project first' + (o.none ? ', or "' + o.none + '".' : '.'); sel.focus(); return; }
+          if (v === 'on') { out.project = on; return end(out); }
           if (v === '') return end(out); if (v !== 'new') { out.project = M.asProject(m.projects[+v]); return end(out); }
-          M.newProject(st.clients).then(function (p) { if (p) { out.project = p; end(out); } }).catch(function (e) { d.querySelector('.mf-msg').textContent = M.err(e); });
+          M.newProject(st.clients, (on && on.client_id) || undefined).then(function (p) { if (p) { out.project = p; end(out); } }).catch(function (e) { msg.textContent = M.err(e); });
         };
-        d.showModal(); (nm || sel).focus();
+        if (o.ready) o.ready(d);
+        d.showModal(); (d.querySelector('input[type=radio]:checked') || nm || sel).focus();
       });
     });
   };
@@ -392,52 +406,50 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   M.esc = esc;
 
-  // also: before / after (html above the name / under the folders), ready(dialog), folder false (no client or project), nameOptional, nameHint
-  // opts: {title, name, clientId, job, clients, files (for job suggestions), primary, secondary, askName}
-  // resolves {action:'primary'|'secondary', name, client_id, job} or null (cancelled); a new client is created first
+  // Name something and say where it goes: one list of your projects, "Client › Project" (2026-12-31, was a client box and a
+  // typed project box, which let a client's name end up as a project). Takes {title, name, askName, clientId, job, clients,
+  // primary, secondary} and what M.pickProject takes; resolves { action, name, client_id, job, newClient, noList } or null.
   M.folderDialog = function (o) {
+    var names = {}; (o.clients || []).forEach(function (c) { names[c.id] = c.name; });
+    return M.pickProject(Object.assign({ none: 'Not in a project' }, o, { name: o.askName === false ? null : o.name || '',
+      on: o.clientId || o.job ? { client_id: o.clientId || null, client: names[o.clientId] || '', project: o.job || '' } : null })).then(function (r) {
+      if (!r) return null; var p = r.project || {}, id = p.client_id || null;
+      return { action: r.action, name: r.name, client_id: id, job: p.project || '', newClient: id && !names[id] && p.client ? { id: id, name: p.client } : undefined, noList: r.noList };
+    });
+  };
+  // A project's own box: which client, and (unless askJob is false) its name. clientId 0 = known to have no client; null = not
+  // chosen yet, and then "No client yet" has to be picked on purpose. A new client is created first.
+  // resolves { client_id, job, newClient } or null (cancelled)
+  M.projectDialog = function (o) {
     addCss();
     return new Promise(function (resolve) {
       var d = document.createElement('dialog'); d.className = 'mf-dlg';
       var cl = (o.clients || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
-      var jobs = {}; (o.files || []).forEach(function (f) { if (f.job) jobs[f.job] = 1; });
-      d.innerHTML = '<form method="dialog"><h2>' + esc(o.title) + '</h2>' + (o.before || '') +
-        (o.askName === false ? '' : '<label for="mf-name">Name</label><input id="mf-name" maxlength="80"' + (o.nameOptional ? '' : ' required') + ' value="' + esc(o.name || '') + '">' + (o.nameHint ? '<div class="mf-hint">' + esc(o.nameHint) + '</div>' : '')) +
-        '<div' + (o.folder === false ? ' hidden' : '') + '><label for="mf-client">Client (the folder)</label><select id="mf-client"><option value="">No client</option>' +
+      d.innerHTML = '<form method="dialog" novalidate><h2>' + esc(o.title) + '</h2>' +
+        '<label for="mf-client">Client</label><select id="mf-client">' + (o.clientId == null ? '<option value="?" selected disabled>Choose a client…</option>' : '') +
         cl.map(function (c) { return '<option value="' + c.id + '"' + (+o.clientId === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') +
-        '<option value="new">New client…</option></select>' +
+        '<option value="new">New client…</option><option value=""' + (o.clientId === 0 ? ' selected' : '') + '>No client yet</option></select>' +
         '<div id="mf-newwrap" hidden><label for="mf-new">New client name</label><input id="mf-new" maxlength="80"></div>' +
-        (o.askJob === false ? '<input type="hidden" id="mf-job" value="">' : '<label for="mf-job">' + esc(o.jobLabel || 'Project (a folder inside the client)') + '</label><input id="mf-job" maxlength="80" list="mf-jobs" placeholder="e.g. Kitchen, Laundry" value="' + esc(o.job || '') + '">' +
-        '<datalist id="mf-jobs">' + Object.keys(jobs).map(function (j) { return '<option value="' + esc(j) + '">'; }).join('') + '</datalist>') + '</div>' + (o.after || '') +
-        '<div class="mf-acts"><button type="button" class="mf-go" data-a="primary">' + esc(o.primary || 'Save') + '</button>' +
-        (o.secondary ? '<button type="button" data-a="secondary">' + esc(o.secondary) + '</button>' : '') +
-        '<button type="button" data-a="cancel">Cancel</button></div><div class="mf-msg" role="status"></div></form>';
+        (o.askJob === false ? '' : '<label for="mf-job">Project name</label><input id="mf-job" maxlength="80" placeholder="e.g. Kitchen, Laundry" value="' + esc(o.job || '') + '">') +
+        '<div class="mf-acts"><button type="submit" class="mf-go">' + esc(o.primary || 'Save') + '</button><button type="button" data-a="cancel">Cancel</button></div><div class="mf-msg" role="status"></div></form>';
       document.body.appendChild(d);
       var sel = d.querySelector('#mf-client'), nw = d.querySelector('#mf-newwrap'), msg = d.querySelector('.mf-msg');
       sel.addEventListener('change', function () { nw.hidden = sel.value !== 'new'; if (!nw.hidden) d.querySelector('#mf-new').focus(); });
       function done(v) { d.close(); d.remove(); resolve(v); }
       d.addEventListener('cancel', function (e) { e.preventDefault(); done(null); });
-      d.querySelectorAll('[data-a]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          var a = b.dataset.a; if (a === 'cancel') return done(null);
-          var nameEl = d.querySelector('#mf-name'), name = nameEl ? nameEl.value.trim() : '';
-          if (nameEl && !name && !o.nameOptional) { msg.textContent = 'Give it a name.'; nameEl.focus(); return; }
-          var job = d.querySelector('#mf-job').value.trim();
-          if (o.needJob && !job) { msg.textContent = 'Give the project a name.'; d.querySelector('#mf-job').focus(); return; }
-          if (sel.value === 'new') {
-            var cn = d.querySelector('#mf-new').value.trim();
-            if (!cn) { msg.textContent = 'Type the new client\'s name.'; return; }
-            b.disabled = true; msg.textContent = 'Adding the client…';
-            M.ensureClient(cn).then(function (c) { done({ action: a, name: name, client_id: c.id, job: job, newClient: c }); })
-              .catch(function (e) { b.disabled = false; msg.textContent = M.err(e); });
-            return;
-          }
-          done({ action: a, name: name, client_id: sel.value ? +sel.value : null, job: job });
-        });
-      });
+      d.querySelector('[data-a=cancel]').onclick = function () { done(null); };
+      d.querySelector('form').onsubmit = function (e) {
+        e.preventDefault(); var jb = d.querySelector('#mf-job'), job = jb ? jb.value.trim() : '', b = d.querySelector('.mf-go');
+        if (sel.value === '?') { msg.textContent = 'Choose the client, or "No client yet".'; sel.focus(); return; }
+        if (sel.value === 'new' && !d.querySelector('#mf-new').value.trim()) { msg.textContent = 'Type the new client\'s name.'; d.querySelector('#mf-new').focus(); return; }
+        if (jb && !job) { msg.textContent = 'Give the project a name.'; jb.focus(); return; }
+        if (sel.value !== 'new') return done({ client_id: sel.value ? +sel.value : null, job: job });
+        b.disabled = true; msg.textContent = 'Adding the client…';
+        M.ensureClient(d.querySelector('#mf-new').value.trim()).then(function (c) { done({ client_id: c.id, job: job, newClient: c }); })
+          .catch(function (e) { b.disabled = false; msg.textContent = M.err(e); });
+      };
       if (o.ready) o.ready(d);
-      d.showModal();
-      var first = d.querySelector('input[type=radio]:checked') || d.querySelector('#mf-name') || sel; first.focus();
+      d.showModal(); (o.clientId == null || o.askJob === false ? sel : d.querySelector('#mf-job')).focus();
     });
   };
 

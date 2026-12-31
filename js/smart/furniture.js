@@ -261,7 +261,7 @@
         var m1 = Math.min(n, m0 + Math.ceil(n / mods)), tops = rise * m1 - t, ml = (m1 - m0) * go;
         [0, L - t].forEach(function (sx) {
           for (var i = m0; i < m1; i++) {
-            add('Stair Side', 'carcass', sx, 0, i * go, t, rise * (i + 1) - t, go, ['z', 'y'], NONE, 'mark and saw out the steps: ' + R(rise * 10) / 10 + ' up, ' + R(go) + ' in; band the upright edges by hand, the flat ones sit under the treads');
+            add('Stair Side', 'carcass', sx, 0, i * go, t, rise * (i + 1) - t, go, ['z', 'y'], eb(ml, tops, 0, 1), 'mark and saw out the steps: ' + R(rise * 10) / 10 + ' up, ' + R(go) + ' in, the banded edge at the front; band the other upright edges by hand, the flat ones sit under the treads');
             out[out.length - 1].cut = i === m0 ? [R(ml), R(tops)] : null; out[out.length - 1].whole = ['s', nm, m, sx].join('|');
             if (sx && b.cuts) out = out.concat(cutOut(out.pop(), b.cuts.map(function (c) { return { x: sx, w: t, z: c[0], y: c[1], d: c[2], h: c[3] }; }), 'x').pieces);   // openings in the right side: [from the front, up, wide, high]
           }
@@ -294,7 +294,7 @@
       if (core < 20 || mid < 100) { warn.push(nm + ': make it at least ' + (2 * t + 20) + ' deep, and wider than its two corners.'); return { parts: [], holes: [], L: L, D: D }; }
       if (dkh > H) warn.push(nm + ': its core is taller than its skins.');
       var circ = function (r, x) { return r > D - x ? D - Math.sqrt(r * r - (D - x) * (D - x)) : D; };   // front of a circle of radius r centred at (D, D)
-      var bend = function (name, tag, y, hh, r1, r0, z0, z1, cut, note2, straight) {   // straight middle z0..z1 + both corners between radii r1 and r0
+      var bend = function (name, tag, y, hh, r1, r0, z0, z1, cut, note2, straight, bd) {   // straight middle z0..z1 + both corners between radii r1 and r0
         var first = out.length;
         if (straight) add(name, tag, D, y, z0, mid, hh, z1 - z0, ['x', 'y'], NONE, note2);
         for (var side = straight ? 0 : straight === null ? 1 : 0; side < (straight === false ? 1 : 2); side++) for (var xa = D - r1; xa < D - .01; xa += t / 2) {
@@ -302,10 +302,10 @@
           if (c - a < .5) continue;
           add(name, tag, side ? L - xb : xa, y, a, xb - xa, hh, c - a, ['x', 'y'], NONE, note2); out[out.length - 1].arc = true;
         }
-        for (var o = first; o < out.length; o++) { out[o].cut = o === first ? cut : null; out[o].whole = ['b', nm, first].join('|'); }
+        for (var o = first; o < out.length; o++) { out[o].cut = o === first ? cut : null; if (bd) out[o].band = bd; out[o].whole = ['b', nm, first].join('|'); }
       };
       var skin = function (r) { return mid + 2 * q * r; }, long = function (v) { return R((v + 100) / 10) * 10; };   // about 50 spare at each end (owner 2026-12-30)
-      bend('Outer Skin', 'panel', 0, H, D, D - t, 0, t, [long(skin(D)), R(H)], 'finished ' + R(skin(D)) + ' round the outside, cut long and trimmed on the job; kerf the inside of each corner 10 mm apart, leaving 2 mm; test-bend an offcut first', true);
+      bend('Outer Skin', 'panel', 0, H, D, D - t, 0, t, [long(skin(D)), R(H)], 'finished ' + R(skin(D)) + ' round the outside, cut long and trimmed on the job; kerf the inside of each corner 10 mm apart, leaving 2 mm; test-bend an offcut first; the banded edge goes to the floor', true, eb(long(skin(D)), H, 1, 0));
       bend('Inner Skin', 'panel', 0, H, D - t, core, t, 2 * t, [long(skin(D - t)), R(H)], 'finished ' + R(skin(D - t)) + ', cut long and trimmed on the job; kerf the inside of each corner 8 mm apart, leaving 2 mm; fill the top of the kerfs before banding the doubled top edge', true);
       [0, dkh - t].forEach(function (py) { bend('Core Plate', 'frame', py, t, core, 0, 2 * t, D, [R(L - 4 * t), R(core)], 'round both front corners R' + R(core) + (py ? '; top flush with the deck' : '; on the floor'), true); });
       for (var st = 0; st < studs; st++) add('Core Stud', 'frame', D + st * (mid - t) / (studs - 1), t, 2 * t, t, dkh - 2 * t, core, ['y', 'z'], NONE, 'between the plates, one where each curve starts');

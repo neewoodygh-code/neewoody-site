@@ -353,6 +353,12 @@ The owner spotted that the queen bed's platform tops (one 18 mm board, one middl
 
 **Kerfed skins cut longer (2026-12-30, owner: "just in case").** A curved end's outer and inner skins are cut about 100 over their finished length (50 spare at each end), was 30: 2140 and 2080 on the queen bed.
 
+**Every edge judged again (2026-12-31).** Owner: "make sure all banding is in the right place... unbanded by design actually unnecessary... onsite banding can only be done on site". Rule: the shop bands every straight factory edge that shows; by hand only edges that do not exist until we saw, rout, bend or round something.
+- Moved from hand to shop: the front upright of each stair side (engine), the floor edge of the footboard's outer skin (engine, bent after banding), and on the owner's bunk the front and floor edges of both rail panels, the floor edge of the front bed side and the end wall strips (cut as one 1107 x 130 piece banded on both long edges, then ripped to 54 and 72).
+- Stay by hand: stair steps, sloped rail top, way-in corner, drawer hole and slots, headboard top and sides (rounded after gluing), top edge of the doubled bed sides (queen) and the bent skins' top, one 36 mm end of a top strip.
+- Bare on purpose, checked as covered: platform frames, back base (behind the front base and under the mattress), loft stands (strips and mattress), footbox insides, backs, risers, drawer bases, upper deck, caps and sill.
+- **Doubled parts:** Send to the Cut Sheet sent two banded singles per glued pair, so the shop would have banded each 18 board. `gluedPairs` in `smart-generator.html` now sends one doubled part (3 ticks); piece and board counts are the same.
+
 His choices on that bunk, worth reusing: hardwood posts and beams carry the upper bed, single 18 mm stands never do; two doubled bed sides, the front one running over the footbox; top sides 700 high ending level with the bookshelf, with upright slots 70 wide × 250 high and 70 between them (flat slots are a ladder for a child); stairs against a wall, screwed straight through both sides because the wall and the rail panels hide the screws.
 
 ## 10. Wardrobes and walk-ins (built 2026-12-23)
