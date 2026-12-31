@@ -29,3 +29,12 @@ Owner: "We need to separate 36mm banding and 18mm banding for materials to buy o
 - Job Pricing gets "Edge band 18 mm, 100 m roll" and "Edge band 36 mm, 100 m roll"; a member's last price for the old "Edge band, 100 m roll" is carried to the 18 mm line.
 - Rolls are rounded up per width, so a job with a few metres of 36 shows one more roll and one more roll of application. Applying is GH₵500 a roll for both (the owner gave no other figure for 36).
 - Edges banded by hand (rounded, sawn, topped after gluing) are not ticked, so their metres are not counted.
+
+## Deleting a cut list (2026-12-31)
+Owner: "theres no way to delete cutlists without going into all cutlists menu".
+- More > Delete this cut list (only when a saved list is open). It goes off the screen as well; Undo (8 seconds) puts it back and opens it, with the last changes.
+- Files > Projects: this tool's saves have the same menu as in its own tab (Open, Rename, Duplicate, Move to another project, Download, Delete), in all five tools. Saves of other tools keep a plain Move button.
+- Smart Generator: More > Delete this design, the same way.
+- `projSave` works out what was deleted (`markGone`) and keeps { list id: when } in `nwd-cutsheet-gone` and in the account's data as `gone`. When devices are joined, a list saved before it was deleted is dropped; one saved later, or put back with Undo, stays. The delete is sent to the account at once. A device still showing an older copy of this page can bring a list back once, until it is refreshed.
+- After the last list is deleted the page no longer offers to restore it from the backup.
+- Tests: `test-cutsheet-bar.mjs`, `test-tool-projects.mjs`, `test-files-bar.mjs`.

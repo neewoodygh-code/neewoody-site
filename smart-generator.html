@@ -286,6 +286,7 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
         <button type="button" id="fDown">Download file</button>
         <button type="button" id="fUp">Upload file</button>
         <button type="button" id="fPrev" hidden></button>
+        <button type="button" id="fDel" style="color:#8a2a1a" hidden>Delete this design</button>
       </div></details>
       <input type="file" id="fUpIn" accept=".json,application/json" aria-label="Upload a design file" hidden>
     </div>
@@ -730,7 +731,7 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
 <script src="js/concierge.js?v=20261113b"></script>
 <script src="js/my-files.js?v=20261231d"></script>
 <script src="js/room.js?v=20261230b"></script>
-<script src="js/tool-bar.js?v=20261231c"></script>
+<script src="js/tool-bar.js?v=20261231d"></script>
 <script>
 (function(){ var m = window.Concierge && Concierge.tokenAlive && Concierge.tokenAlive();
   document.querySelectorAll('[data-cc-home]').forEach(function(a){ a.href = m ? '/concierge/profile.html' : '/concierge/'; });
@@ -1887,7 +1888,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     $('fState').textContent = st; $('fState').className = 'fb-state' + (st && st !== 'Saved' ? ' off' : '');
     var p = f ? where(f.client, f.job) : d.proj && where(d.proj.client, d.proj.project);
     var t = barNote || (f ? 'In My files: ' + (p || 'no client') : p ? 'For ' + p : ''); if ($('fCur').textContent !== t) $('fCur').textContent = t;
-    $('fMeta').disabled = !f; $('fMeta').hidden = !f; $('fCopy').hidden = !f;
+    $('fMeta').disabled = !f; $('fMeta').hidden = $('fDel').hidden = !f; $('fCopy').hidden = !f;
     var pv = !!get('nwd-smart-prev-' + k); $('fPrev').hidden = !pv; if (pv) $('fPrev').textContent = 'Bring back the previous ' + w;
   }
   function needMember(what) {
@@ -2017,6 +2018,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       return MyFiles.update(d.file.id, { name: r.name, client_id: r.client_id, job: r.job }).then(function (f) { d.file = meta(f, d.file); keepDocs(); showCur(); });
     }).catch(function (e) { alert(MyFiles.err(e)); });
   };
+  $('fDel').onclick = function () { var f = doc().file; if (f && needMember('Deleting from My files')) ToolBar.remove({ id: f.id, name: f.name }); };
   // the More menu closes on a choice, a click outside or Escape
   $('fMore').addEventListener('click', function (e) { if (e.target.closest('div')) this.open = false; });
   document.addEventListener('click', function (e) { if (!$('fMore').contains(e.target)) $('fMore').open = false; });
@@ -2071,8 +2073,10 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       if (it.cl) return Concierge.api('/cutlists/' + it.cl).then(function (r) { return Concierge.api('/cutlists/' + it.cl, { method: 'DELETE' }).then(function () { return function () { return Concierge.api('/cutlists', { method: 'POST', body: { name: r.cutlist.name, config: r.cutlist.config } }); }; }); });
       return MyFiles.get(it.id).then(function (f) {
         return MyFiles.remove(it.id).then(function () {
+          var on = doc().file && doc().file.id === it.id;   // the one on screen makes way for an empty one; Undo opens it again
+          if (on) newDesign(kind(), {});
           eachOpen(it.id, function (d) { d.name = d.file.name; d.file = null; d.mark = 'old'; });
-          return function () { return MyFiles.create({ tool: 'smart', name: f.name, client_id: f.client_id, job: f.job, data: f.data }); };
+          return function () { return MyFiles.create({ tool: 'smart', name: f.name, client_id: f.client_id, job: f.job, data: f.data }).then(function (n) { if (on) openFile(n.id); }); };
         });
       });
     }

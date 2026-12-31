@@ -70,9 +70,19 @@ await start(p, '', ''); await add(p, 'Mine', 400, 400); await p.evaluate(() => l
 await p.evaluate(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'nwd-cutsheet-prev') throw new Error('full'); return s.call(this, k, v); }; }); answer = false; says.length = 0; await start(p, 'X', 'Y'); ok(await names(p) === 'Mine' && /storage is full/.test(says[0] || ''), 'storage full: can stay', says); answer = true;
 await p.context().close();
 
+// delete from the bar, with Undo
+{ const d = await page(); await d.click('#fMore summary'); ok(await d.isHidden('#fDel'), 'nothing saved: no Delete'); await d.keyboard.press('Escape');
+  await add(d, 'Keep', 500, 500); answer = 'One'; await d.click('#fSave'); answer = true; await add(d, 'Late', 400, 400); says.length = 0; await more(d, '#fDel');
+  ok(await names(d) === '' && await store(d) === '' && (await bar(d))[0] === 'New cut list' && !says.length, 'deleted: gone from the store and the screen', [await names(d), await store(d), says]);
+  await d.click('.fp-toast button'); await wait(d); await is(d, ['One', 'Saved', 'Loose cut lists'], 'Undo opens it again'); ok(await names(d) === 'Keep,Late', 'with the last changes', await names(d));
+  await more(d, '#fDel'); await d.reload(); await wait(d); ok(await store(d) === '' && await names(d) === '', 'still gone after a refresh', [await store(d), await names(d)]); await d.context().close(); }
 // a member: saved again on another device since
 const m = await page({ member: true }); await add(m, 'A', 500, 500); await m.fill('#s-listname', 'Shared'); await m.click('#fSave'); await m.click('.mf-dlg .mf-go'); await m.waitForTimeout(1900); ok(cloud.list.length === 1, 'member: synced');
 cloud.list[0].lists[0].savedAt += 5000; cloud.list[0].lists[0].data.parts[0].name = 'B'; await m.reload(); await m.waitForTimeout(700); ok(await names(m) === 'B' && (await bar(m))[1] === 'Saved', 'the newer copy from another device is shown', [await names(m), await bar(m)]);
+// deleted here, still on the phone: it must not come back; put back with Undo it stays
+{ const old = JSON.parse(JSON.stringify(cloud.list)); old[0].lists[0].savedAt = Date.now() - 1000; await more(m, '#fDel'); await m.waitForTimeout(400); const id = old[0].lists[0].id; ok(cloud.list.length === 0 && cloud.gone[id], 'member: the account hears of a delete at once', cloud);
+  const ph = await page({ member: true, init: `if (location.protocol === 'http:' && !localStorage['nwd-cutsheet-projects']) localStorage['nwd-cutsheet-projects'] = ${JSON.stringify(JSON.stringify({ v: 2, list: old }))}` }); await ph.waitForTimeout(2300); ok(await store(ph) === '' && cloud.list.length === 0, 'a phone that still has it lets it go', [await store(ph), cloud.list.length]); await ph.context().close();
+  await m.click('.fp-toast button'); await m.waitForTimeout(2300); ok(cloud.list.length === 1 && !cloud.gone[id], 'Undo reaches the account', cloud); await m.reload(); await m.waitForTimeout(700); ok(/Shared/.test(await store(m)), 'and stays after a refresh', await store(m)); }
 await m.context().close();
 // phone
 const f = await page({ w: 375 }); await add(f, 'Side', 1800, 500); await wait(f); ok(await whole(f), 'phone: sizes show every digit'); await f.evaluate(() => scrollTo(0, 0)); ok(await f.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'phone: nothing wider than the screen'); await shot(f, 'phone'); await f.click('#fMore summary'); ok(await f.evaluate(() => { const r = document.querySelector('.fb-more > div').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), 'phone: the menu fits'); await axe(f, 'phone');

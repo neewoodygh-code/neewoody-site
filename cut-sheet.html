@@ -507,6 +507,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
       <button type="button" id="fProjs" hidden>My projects</button>
       <button type="button" id="fAll">All cut lists</button>
       <button type="button" id="fPrev" hidden></button>
+      <button type="button" id="fDel" style="color:#8a2a1a" hidden>Delete this cut list</button>
     </div></details>
   </div>
 </div></div>
@@ -837,7 +838,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 </div>
 
 <script src="js/concierge.js?v=20261113b"></script>
-<script src="js/tool-bar.js?v=20261231c"></script>
+<script src="js/tool-bar.js?v=20261231d"></script>
 <script src="js/my-files.js?v=20261231d"></script>
 <script>
 /* Inside Carpentry Concierge the way "home" is the Concierge, not the Neewoody site (owner 2026-11-17):
@@ -1063,10 +1064,10 @@ var cloudEnabled=false, cloudPushTimer=null;
 function schedulePush(){ if(!cloudEnabled) return; clearTimeout(cloudPushTimer); cloudPushTimer=setTimeout(pushCloudNow, 1500); }
 async function pushCloudNow(){
   if(!(cloudEnabled && window.Concierge && Concierge.tokenAlive())) return;
-  try{ await Concierge.api('/cutsheets', { method:'PUT', body:{ data:{ v:2, list:projStore() } } }); }
+  try{ await Concierge.api('/cutsheets', { method:'PUT', body:{ data:{ v:2, list:projStore(), gone:goneLists() } } }); }
   catch(e){ /* offline or lapsed (renew_required) — local still holds; retries next save */ }
 }
-function mergeProjectArrays(a, b){
+function mergeProjectArrays(a, b, gone){
   var byId={}, order=[];
   function add(p){
     if(!p||!p.id) return;
@@ -1082,15 +1083,15 @@ function mergeProjectArrays(a, b){
   (a||[]).forEach(add); (b||[]).forEach(add);
   // a list moved to another group on one device: the copy left in the old group on the other one goes
   var at={}; order.forEach(function(id){ byId[id].lists.forEach(function(l){ if(l.at && l.at.g===id && !(at[l.id] && at[l.id].t>l.at.t)) at[l.id]=l.at; }); });
-  return order.map(function(id){ var g=byId[id], n=g.lists.length; g.lists=g.lists.filter(function(l){ return !at[l.id] || at[l.id].g===id; }); return n && !g.lists.length ? null : g; }).filter(Boolean);
+  return order.map(function(id){ var g=byId[id], n=g.lists.length; g.lists=g.lists.filter(function(l){ return (!at[l.id] || at[l.id].g===id) && !(gone && gone[l.id]>=(l.savedAt||0)); }); return n && !g.lists.length ? null : g; }).filter(Boolean);
 }
 async function cloudSync(){
   cloudEnabled=true;
-  var cloud=null;
-  try{ var r=await Concierge.api('/cutsheets'); cloud=(r&&r.data&&Array.isArray(r.data.list))?r.data.list:[]; }
+  var cloud=null, gone=goneLists();
+  try{ var r=await Concierge.api('/cutsheets'); cloud=(r&&r.data&&Array.isArray(r.data.list))?r.data.list:[]; var cg=(r&&r.data&&r.data.gone)||{}; Object.keys(cg).forEach(function(k){ if(!(gone[k]>=cg[k])) gone[k]=cg[k]; }); }
   catch(e){ return; }   // couldn't reach account — keep working locally
-  var merged=mergeProjectArrays(projStore(), cloud), wasSaved=listState()==='Saved';
-  projSave(merged);     // update local (also schedules a push so the account gets any local-only projects)
+  var merged=mergeProjectArrays(projStore(), cloud, gone), wasSaved=listState()==='Saved';
+  lsSet(GONE_KEY, JSON.stringify(gone)); projSave(merged);     // update local (also schedules a push so the account gets any local-only projects)
   if(wasSaved && listState()!=='Saved') showList(curProjId, curListId);   // saved again on another device since: show that one
   renderListChips(); renderProjectCount();
   var libOpen=document.getElementById('projPage'); if(libOpen && libOpen.style.display!=='none') renderLibrary();
@@ -1166,10 +1167,24 @@ function projStore(){
   if(migrated && arr.length) projSave(arr);   // never overwrite with an empty result
   return arr;
 }
+// Cut lists that were deleted, { id: when }. Goes to the account with the lists, so a phone or computer that still has one
+// does not bring it back (2026-12-31). A list saved after it was deleted, or put back with Undo, stays.
+var GONE_KEY='nwd-cutsheet-gone';
+function goneLists(){ try{ return JSON.parse(localStorage.getItem(GONE_KEY)||'{}')||{}; }catch(e){ return {}; } }
+function markGone(arr){   // compares what is stored with what is about to be; true when something was deleted
+  var here={}, gone=goneLists(), was=JSON.stringify(gone), any=false;
+  arr.forEach(function(p){ (p.lists||[]).forEach(function(l){ here[l.id]=1; if(gone[l.id]){ delete gone[l.id]; l.savedAt=Date.now(); } }); });
+  projStore().forEach(function(p){ (p.lists||[]).forEach(function(l){ if(!here[l.id]){ gone[l.id]=Math.max(Date.now(), l.savedAt||0); any=true; } }); });
+  if(JSON.stringify(gone)!==was) lsSet(GONE_KEY, JSON.stringify(gone));
+  return any;
+}
 function projSave(arr){
+  var del=markGone(arr);
   // Loss insurance: keep the previous non-empty store as a backup before overwriting.
   try{ var prev=localStorage.getItem(PROJ_KEY); if(prev){ var pj=JSON.parse(prev); if(pj&&Array.isArray(pj.list)&&pj.list.length){ lsSet(PROJ_BAK, prev); } } }catch(e){}
   var ok=lsSet(PROJ_KEY, JSON.stringify({v:2, list:arr}));
+  if(del && !arr.length) try{ localStorage.removeItem(PROJ_BAK); }catch(e){}   // the last one was deleted on purpose: nothing to offer back
+  if(del) pushCloudNow();   // at once, the page may be closed next
   schedulePush();   // sync to the member's account (no-op when logged out)
   return ok;
 }
@@ -1181,6 +1196,7 @@ function maybeRecoverProjects(){
     var bj=JSON.parse(bak); var n=(bj&&Array.isArray(bj.list))?bj.list.length:0;
     if(!n) return;
     if(confirm('Found '+n+' saved project(s) in a backup that aren\'t showing. Restore them now?')){
+      try{ localStorage.removeItem(GONE_KEY); }catch(e){}
       lsSet(PROJ_KEY, bak);   // projStore migrates on next read
     }
   }catch(e){}
@@ -1247,7 +1263,7 @@ function drawBar(){
   set(g('fCur'), w ? '' : name);
   if(mem){ var t=w ? MyFiles.projectLabel(w) : curListId||hasContent()||name ? 'Put in a project' : 'Choose a project';
     set(g('fProj'), t); set(g('projPick'), w ? t+' (change)' : name ? name+': not in a project yet' : 'Choose a project'); g('fProj').title=w ? 'Everything saved in this project' : ''; }
-  g('fPrev').hidden=!prev; if(prev) g('fPrev').textContent='Bring back "'+(prev.U.listName||'Unnamed cut list')+'"';
+  g('fDel').hidden=!curListId; g('fPrev').hidden=!prev; if(prev) g('fPrev').textContent='Bring back "'+(prev.U.listName||'Unnamed cut list')+'"';
 }
 // A list that is not saved is never thrown away: it is put aside here before another one takes its place.
 var PREV_KEY='nwd-cutsheet-prev';
@@ -1325,6 +1341,7 @@ function askNew(pname, code, here, fresh){   // members: here = the group it goe
   g('fProjs').onclick=function(){ myProjects(); };
   g('fProj').onclick=function(){ var w=csWhere(findProj(projStore(),curProjId)); if(w) ToolBar.openFiles(w); else chooseProject(); };
   if(csMember()){ ['fProj','fProjs','projPick','conProjs','newPick'].forEach(function(id){ g(id).hidden=false; }); g('newType').hidden=true; g('s-proj').hidden=true; g('projLbl').textContent='Project'; g('projLbl').removeAttribute('for'); }
+  g('fDel').onclick=function(){ var it=csItems().find(function(x){ return x.lid===curListId; }); if(it) ToolBar.remove(it); };
   g('fPrev').onclick=function(){ bringBack(); };
   more.addEventListener('click', function(e){ if(e.target.closest('div')) more.open=false; });
   document.addEventListener('click', function(e){ if(!more.contains(e.target)) more.open=false; });
@@ -1605,16 +1622,17 @@ if(window.ToolBar) ToolBar.files({
     projSave(arr); renderListChips(); renderProjectCount(); linkProjectToClient(dest, arr);
   },
   download:function(it){ var p=findProj(projStore(),it.pid), l=findList(p,it.lid); if(l) MyFiles.download(p.name+' - '+l.name, 'cutsheet', { project:p.name, list:l.name, data:l.data }); },
-  remove:function(it){
+  remove:function(it){   // the open list goes off the screen too, or it looks as if nothing was deleted; Undo opens it again
+    var on=it.lid===curListId; if(on) persistCurrentList();
     var arr=projStore(), p=findProj(arr,it.pid), l=findList(p,it.lid); if(!l) return null;
     var pcopy=JSON.parse(JSON.stringify(p)), lcopy=JSON.parse(JSON.stringify(l)), idx=p.lists.indexOf(l);
-    p.lists.splice(idx,1); if(it.lid===curListId) curListId=null;
+    p.lists.splice(idx,1);
     if(!p.lists.length){ arr=arr.filter(function(x){ return x.id!==p.id; }); if(curProjId===p.id) curProjId=null; }
-    projSave(arr); save(); renderListChips(); renderProjectCount();
+    projSave(arr); if(on) blankList(p.lists.length?p.name:'',''); else save(); renderListChips(); renderProjectCount();
     return function(){
       var a2=projStore(), p2=findProj(a2,pcopy.id);
       if(!p2) a2.unshift(pcopy); else if(!findList(p2,lcopy.id)) p2.lists.splice(Math.min(idx,p2.lists.length),0,lcopy);
-      projSave(a2); renderListChips(); renderProjectCount();
+      projSave(a2); if(on) loadList(pcopy.id, lcopy.id); renderListChips(); renderProjectCount();
     };
   }
 });
