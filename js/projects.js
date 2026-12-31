@@ -194,7 +194,7 @@
     var of = function (f) { return p.rows.filter(f).sort(function (a, b) { return b.t - a.t; }); };
     var h = crumbs([['All projects', '#projects'], [p.client || 'No client', clientHref(g)], [p.name, '']]);
     h += '<div class="pj-head"><h2>' + E(p.name) + '</h2><span class="pj-links">' + (late(p) ? '<span class="pj-late">Late</span>' : '') +
-      (c && c.phone ? '<a href="' + E(wa(c.phone)) + '" target="_blank" rel="noopener">WhatsApp ' + E(p.client) + '</a>' : '') + (p.cid ? '' : '<button type="button" class="pbtn" data-act="addClient">Add a client</button>') + '</span></div>';
+      (c && c.phone ? '<a href="' + E(wa(c.phone)) + '" target="_blank" rel="noopener">WhatsApp ' + E(p.client) + '</a>' : '') + (p.cid ? '' : '<button type="button" class="pbtn" data-act="addClient">Add a client</button>') + ' <button type="button" class="pbtn" data-act="upload">Upload files</button></span></div>';
     h += '<div class="pj-steps" role="group" aria-label="Stage">' + STAGES.map(function (x) {
       return '<button type="button" data-stage="' + x[0] + '" aria-pressed="' + (st === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
     var up = ahead(p, s);
@@ -230,7 +230,7 @@
       '<label for="pjAddr">Site address</label><input id="pjAddr" maxlength="200" value="' + E(r0.address || '') + '">' +
       '<div class="pj-two"><div><label for="pjStart">Start date</label><input id="pjStart" type="date" value="' + E(r0.start_date || '') + '"></div><div><label for="pjDue">Promised date</label><input id="pjDue" type="date" value="' + E(r0.due_date || '') + '"></div></div>' +
       '<label for="pjNotes">Notes</label><textarea id="pjNotes" maxlength="4000" rows="5">' + E(r0.notes || '') + '</textarea><button type="submit" class="pbtn">Save details</button></form></section>';
-    h += '<p class="pj-act"><button type="button" class="pbtn" data-act="rename">Rename or change client</button> <button type="button" class="pbtn" data-act="upload">Upload a file</button> <button type="button" class="pbtn" data-act="copyAll">Copy this project</button> <button type="button" class="pbtn del" data-act="remove">Remove this project</button></p>';
+    h += '<p class="pj-act"><button type="button" class="pbtn" data-act="rename">Rename or change client</button> <button type="button" class="pbtn" data-act="copyAll">Copy this project</button> <button type="button" class="pbtn del" data-act="remove">Remove this project</button></p>';
     h += savesBar(true);
     return h;
   }
@@ -421,18 +421,13 @@
   function ticked() { return [].slice.call(host.querySelectorAll('[data-tick]:checked')).map(function (x) { return O.state().rows[+x.dataset.tick]; }); }
   function chosen() { return [].slice.call(host.querySelectorAll('[data-pt]:checked')).map(function (x) { return last.projects[+x.dataset.pt]; }); }
   function bar() { host.querySelectorAll('.pj-bar').forEach(function (b) { var n = b.parentNode.querySelectorAll('[data-tick]:checked, [data-pt]:checked').length; b.hidden = !n; b.querySelector('b').textContent = n + ' ticked'; }); }
-  function upload() {
-    var i = document.createElement('input'), at = { client_id: cur.cid || null, job: cur.name }; i.type = 'file'; i.accept = '.json,application/json'; i.multiple = true; i.hidden = true; document.body.appendChild(i);
-    i.onchange = function () { var l = [].slice.call(i.files); i.remove(); if (l.length) run(async function () {
-      var ok = 0, bad = [];
-      for (var k = 0; k < l.length; k++) try {
-        var o = await F.readUpload(l[k]); if (o.tool !== 'smart' && o.tool !== 'room') throw new Error('it is a file for ' + (O.tools[o.tool] || 'another tool') + ', open it from Files in that tool');
-        await F.create({ tool: o.tool, name: String(o.name || 'File').slice(0, 80), client_id: at.client_id, job: at.job, data: o.data }); ok++;
-      } catch (e) { bad.push(l[k].name + ': ' + (e.data ? F.err(e) : e.message)); }
-      if (ok) { await O.reload(); F.toast(plural(ok, 'file') + ' added to ' + at.job + '.'); }
-      if (bad.length) alert('Not added:\n\n' + bad.join('\n'));
-    }); };
-    i.click();
+  function upload() {   // every tool's downloaded file: js/my-files.js puts each in its own tool and in this project
+    var to = F.asProject(cur);
+    F.pickUploads(function (l) { run(async function () {
+      var r = await F.addUploads(l, to); await O.reload();
+      if (r.done.length) F.toast((r.done.length === 1 ? '"' + r.done[0].name + '"' : plural(r.done.length, 'file')) + ' added to ' + to.project + '.', function () { run(async function () { await r.undo(); await O.reload(); }); });
+      if (r.bad.length) alert('Not added:\n\n' + r.bad.join('\n'));
+    }); });
   }
   // the same job again (a second apartment, another block): its designs and measured rooms copied into a new project
   async function copyAll(p) {

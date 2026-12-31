@@ -14,6 +14,8 @@
  * belongs to this tool opens here, the rest in its own tool. Adapter: kind (its name in MyFiles.TOOL), tab (label of its own
  * tab), one ('cut list', for "New cut list here"), saves() (its own newest list, see MyFiles.saves), openRow(row, sub).
  * ToolBar.openFiles('projects') opens that tab, ToolBar.openFiles({client_id, client, project}) one project.
+ * Upload files (2026-12-31) in an open project takes every tool's downloaded file, see MyFiles.addUploads; the three tools that
+ * keep one whole list also give setSaves(list), used to add to the list on screen.
  * A tool that keeps its own file screen for now registers { screen: fn } and Files opens that.
  * Page: <body data-tool="measure|cutsheet|smart|pricing|invoices">. Needs nothing else (works before concierge.js). */
 (function () {
@@ -213,6 +215,7 @@
       dlg.querySelector('#fp-title').textContent = p.name;
       curEl.textContent = [p.client, p.rec ? STAGE[p.rec.stage] : 'No stage yet', p.rec && p.rec.address].filter(Boolean).join(' · ');
       acts.push(['New ' + (adapter.one || 'file') + ' here', function () { startIn(p); }, true]);
+      acts.push(['Upload files', function () { uploadTo(MyFiles.asProject(p)); }]);
       Object.keys(MyFiles.TOOL).forEach(function (t) {
         var l = p.rows.filter(function (r) { return r.tool === t; }).sort(by).map(function (r) { return save(r); }).join('');
         if (l) html += '<li class="fp-grp">' + esc(MyFiles.TOOL[t]) + '</li>' + l;
@@ -253,6 +256,23 @@
         }).then(function () { showToast(v.project ? 'Put in ' + v.project.project + '.' : 'Taken out of ' + from.project + '.'); });
       }).catch(fail);
     }; });
+  }
+  function own() {   // the open tool's list, for MyFiles.addUploads
+    if (!adapter.setSaves) return null; var k = { cutsheet: 'cutsheets', quote: 'quotes', invoice: 'invoices' }[adapter.kind];
+    return { kind: adapter.kind, saves: adapter.saves(), get: function () { return adapter.saves()[k]; }, set: adapter.setSaves };
+  }
+  function uploadTo(p) {
+    MyFiles.pickUploads(function (l) {
+      var b = dlg.querySelectorAll('.fp-acts button'), off = function (v) { b.forEach(function (x) { x.disabled = v; }); }; off(true); curEl.textContent = 'Adding ' + n(l.length, 'file') + '…';
+      var placed = function (r, to) { if (adapter.placed && r.tool === adapter.kind) adapter.placed(r, to); };
+      MyFiles.addUploads(l, p, own()).then(function (r) {
+        r.done.forEach(function (x) { placed(x, p); });
+        return loadProjects().then(function () {
+          if (r.done.length) showToast((r.done.length === 1 ? '"' + r.done[0].name + '"' : n(r.done.length, 'file')) + ' added to ' + p.project + '.', function () { return r.undo().then(loadProjects); });
+          if (r.bad.length) alert('Not added:\n\n' + r.bad.join('\n'));
+        });
+      }).catch(function (e) { off(false); drawProjects(); fail(e); });
+    });
   }
   function startIn(p) {   // the same hand-over as "New ..." on the project page
     if (adapter.startIn) { dlg.close(); adapter.startIn(MyFiles.asProject(p)); return; }

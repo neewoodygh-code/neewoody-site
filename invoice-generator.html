@@ -504,8 +504,8 @@
 </div>
 
 <script src="js/concierge.js?v=20261113b"></script>
-<script src="js/tool-bar.js?v=20261231b"></script>
-<script src="js/my-files.js?v=20261231b"></script>
+<script src="js/tool-bar.js?v=20261231c"></script>
+<script src="js/my-files.js?v=20261231c"></script>
 <script src="js/tool-settings.js?v=20261124"></script>
 <script>
 /* ============================================================
@@ -1125,6 +1125,7 @@ function invName(e){ var c=(e.client||'').split(/\n/)[0]; return docLabel(e.docT
 if(window.ToolBar) ToolBar.files({
   title:'Invoices, quotes and receipts', noun:'document', member:true, kind:'invoice', tab:'Documents', one:'invoice',
   saves:function(){ return { invoices:getList() }; },
+  setSaves:function(l){ if(!lsSet(K_LIST,l)) throw new Error('this browser has no room left to save it.'); schedulePush(); },
   openRow:function(r){ loadInvoice(r.inv.savedId); window.scrollTo(0,0); },
   current:function(){ return INV && INV.savedId ? invName(INV) : ''; },
   more:[['New', function(){ newInvoice(); }]],

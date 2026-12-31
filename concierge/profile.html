@@ -462,11 +462,11 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
 <aside id="railTips" aria-label="Your membership"></aside>
 </div>
 <script src="../js/concierge.js?v=20261113b"></script>
-<script src="../js/my-files.js?v=20261231b"></script>
+<script src="../js/my-files.js?v=20261231c"></script>
 <script src="../js/quote-calc.js?v=20261224"></script>
 <script src="../js/room-photos.js?v=20261230"></script>
-<script src="../js/projects.js?v=20261231b"></script>
-<script src="../js/whats-new.js?v=20261231h"></script>
+<script src="../js/projects.js?v=20261231c"></script>
+<script src="../js/whats-new.js?v=20261231i"></script>
 <script>
 (function () {
   'use strict';
@@ -1188,11 +1188,14 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
   document.getElementById('fUpIn').addEventListener('change', async function () {
     var file = this.files[0]; this.value = '';
     try {
-      var o = await MyFiles.readUpload(file);
-      if (!FILE_AT[o.tool]) throw new Error('Only Smart Generator designs and measured rooms can be uploaded here. Open a cut list, quote or invoice file from Files in its own tool.');
-      var r = await MyFiles.folderDialog({ title: 'Save the uploaded file', name: o.name, clients: fState.clients, files: fState.files, primary: 'Save to My files' });
+      var o = await MyFiles.readUpload(file), mine = o.tool === 'smart' || o.tool === 'room';
+      var r = await MyFiles.folderDialog({ title: 'Save the uploaded file', name: o.name, askName: mine, clients: fState.clients, files: fState.files, primary: 'Save to My files' });
       if (!r) return;
-      await MyFiles.create({ tool: o.tool, name: r.name, client_id: r.client_id, job: r.job, data: o.data });
+      if (mine) await MyFiles.create({ tool: o.tool, name: r.name, client_id: r.client_id, job: r.job, data: o.data });
+      else {
+        var c = r.newClient || fState.clients.filter(function (x) { return x.id === r.client_id; })[0], u = await MyFiles.addUploads([file], { client_id: r.client_id, client: c ? c.name : '', project: r.job });
+        if (u.bad.length) throw new Error(u.bad[0]);
+      }
       await loadFiles();
     } catch (err) { alert(err.data ? MyFiles.err(err) : (err.message || 'Could not upload that file.')); }
   });

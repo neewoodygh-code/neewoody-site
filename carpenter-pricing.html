@@ -91,8 +91,8 @@
 <div id="root"></div>
 <script src="js/concierge.js?v=20261113b"></script>
 <script src="js/tool-settings.js?v=20261124"></script>
-<script src="js/tool-bar.js?v=20261231b"></script>
-<script src="js/my-files.js?v=20261231b"></script>
+<script src="js/tool-bar.js?v=20261231c"></script>
+<script src="js/my-files.js?v=20261231c"></script>
 <script src="js/quote-calc.js?v=20261224"></script>
 <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
@@ -2280,12 +2280,24 @@ function App() {
       .catch(e => { alert(e && e.data ? MyFiles.err(e) : (e && e.message) || 'Could not do that. Check your connection and try again.'); return null; });
   };
   useEffect(() => { if (session) filed.current.load().catch(() => {}); }, [session]);
+  // a quote uploaded into a project from another tab (js/my-files.js): this tab sends its whole list, so it must know
+  useEffect(() => {
+    const heard = e => {
+      if (e.key !== 'nwd-quotes-changed' || !e.newValue) return;
+      const m = JSON.parse(e.newValue);
+      setQuotes(prev => m.gone ? prev.filter(q => q.id !== m.gone) : prev.some(q => q.id === m.add.id) ? prev : [...prev, m.add]);
+      filed.current.load().catch(() => {});
+    };
+    window.addEventListener('storage', heard);
+    return () => window.removeEventListener('storage', heard);
+  }, []);
   useEffect(() => {
     if (!window.ToolBar) return;
     const L = () => live.current;
     ToolBar.files({
       title: 'My quotes', noun: 'quote', member: true, kind: 'quote', tab: 'Quotes', one: 'quote',
       saves: () => ({ quotes: L().quotes }),
+      setSaves: list => Concierge.api('/pricing/quotes', { method: 'PUT', body: { quotes: list } }).then(() => { L().quotes = list; setQuotes(list); }),   // says so when refused, unlike carpFetch
       openRow: r => { if (!mayLeave()) return; L().openQuote(r.q.id); window.scrollTo(0, 0); },
       startIn: p => { if (mayLeave()) L().startInProject(p); },
       current: () => { const q = L().screen === 'editor' && L().quotes.find(x => x.id === L().activeId); return q ? (q.item || 'Untitled item') : ''; },

@@ -162,3 +162,12 @@ Owner sent a picture of a project at Enquiry with a GHS 37,000 invoice, no clien
 - **Money:** with no live quote and an invoice in cedis the first box is Invoiced.
 - **Fixed on the way:** renaming a project, or changing its client, when it was only a My files folder (no record yet) made a new record and left the saves behind. `save()` now makes the record first, then changes it, which moves the saves.
 - Browser tests no longer need the internet for fonts and React (`scripts/test-net.mjs`).
+
+## Upload files into a project, step 1: our own files (2026-12-31)
+Owner: "we need the ability to upload files directly into projects". Step 2 (ordinary PDFs and photos, new private storage) is advised but not approved.
+- **Upload files** in an open project: Files panel of all five tools (`uploadTo` in `js/tool-bar.js`) and the project page (`js/projects.js`). Both use `MyFiles.pickUploads` and `MyFiles.addUploads(files, project, own)`. No Worker change.
+- Each `.nwd.json` becomes a NEW save in its own tool and is filed in the project: designs and rooms in `/api/files`, wardrobe cut lists in `/api/cutlists`, quotes, invoices and cut lists in the member's one list. Taken names get " (2)", a taken invoice number "-2", a quote always the next number and the project's client.
+- **The three whole lists** are the risk. When that tool is the open one its adapter gives `setSaves(list)`; otherwise the account's list is read fresh, added to and sent back, and this device's copy gets the same addition, because an open tab of that tool sends its whole list. Job Pricing keeps its list in memory, so it hears the change through `nwd-quotes-changed`. Filing goes first and is taken back when the save fails.
+- `MyFiles.invoiceRange` repeats the sums of `finalRange()` in `invoice-generator.html`; the test compares them on 400 made-up invoices.
+- Fixed on the way: Upload on My files stopped with an error for every file (`FILE_AT` was not defined there). It now takes every kind too.
+- Test: `node scripts/test-upload.mjs` (local Worker, members 233200000003 to 6, four parts side by side, about half a minute).

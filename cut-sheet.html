@@ -836,8 +836,8 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 </div>
 
 <script src="js/concierge.js?v=20261113b"></script>
-<script src="js/tool-bar.js?v=20261231b"></script>
-<script src="js/my-files.js?v=20261231b"></script>
+<script src="js/tool-bar.js?v=20261231c"></script>
+<script src="js/my-files.js?v=20261231c"></script>
 <script>
 /* Inside Carpentry Concierge the way "home" is the Concierge, not the Neewoody site (owner 2026-11-17):
    members go to their member area, everyone else to the Concierge front page. Only the NW logo leads to neewoodygh.com. */
@@ -1561,6 +1561,7 @@ function csProjectNamed(arr, name){ var d=null; arr.forEach(function(x){ if(!d &
 if(window.ToolBar) ToolBar.files({
   title:'Cut lists', noun:'cut list', kind:'cutsheet', tab:'Cut lists', one:'cut list',
   saves:function(){ return { cutsheets:projStore() }; },
+  setSaves:function(arr){ if(!projSave(arr)) throw new Error('this browser has no room left to save it.'); renderListChips(); renderProjectCount(); },
   openRow:function(r, l){ var id=l ? l.id : r.group.lists.slice().sort(function(a,b){ return (b.savedAt||0)-(a.savedAt||0); })[0].id; loadList(r.ref, id); window.scrollTo(0,0); },
   placed:function(r, p){ if(csP) csP[r.ref]=p; drawBar(); },
   current:function(){ return curListId ? printLabel() : ''; },

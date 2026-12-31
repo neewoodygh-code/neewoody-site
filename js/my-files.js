@@ -27,6 +27,9 @@
       if (/too_many_photos/.test(c)) return 'You have reached the most photos an account can hold (500). Remove some from your rooms first; the space is free again after about two weeks.';
       if (/too_many_files/.test(c)) return 'You have reached the most files an account can hold (300). Delete some first.';
       if (/file_too_large/.test(c)) return 'This file is too big to save (over 256 KB).';
+      if (/quotes_too_large|data_too_large/.test(c)) return 'There is no room for more of these in your account. Delete some old ones in that tool first.';
+      if (/too_many_cutlists/.test(c)) return 'You have reached the most wardrobe cut lists an account can hold. Delete some first.';
+      if (/config_too_large/.test(c)) return 'This file is too big to save.';
       if (/payment_required|renew_required/.test(c)) return 'Saving needs an active membership. You can still open and download your files.';
       return (e && e.message) || 'Something went wrong. Check your connection and try again.';
     }
@@ -256,6 +259,118 @@
       fr.onerror = function () { rej(new Error('Could not read that file.')); };
       fr.readAsText(file);
     });
+  };
+
+  // choose files on this device (several at once): cb gets a list
+  M.pickUploads = function (cb) {
+    var i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.multiple = true; i.hidden = true; document.body.appendChild(i);
+    i.oncancel = function () { i.remove(); };
+    i.onchange = function () { var l = [].slice.call(i.files); i.remove(); if (l.length) cb(l); }; i.click();
+  };
+
+  // ---------- upload straight into a project (2026-12-31, owner: "we need the ability to upload files directly into projects") ----------
+  // Every tool's downloaded file, from any page. Each becomes a NEW save in its own tool, filed in the project; nothing already
+  // saved is replaced (a taken name gets " (2)", a taken invoice number "-2").
+  // What an invoice comes to: the same sums as finalRange() in invoice-generator.html (scripts/test-upload.mjs compares them).
+  M.invoiceRange = function (d) {
+    var items = Array.isArray(d.items) ? d.items : [], secs = Array.isArray(d.sections) ? d.sections : [], ids = {}; secs.forEach(function (s) { ids[s.id] = 1; });
+    var sum = function (f) { return items.filter(f).reduce(function (t, it) { return t + (+it.qty || 0) * (+it.unit || 0); }, 0); };
+    var lo = sum(function (it) { return !it.sec || !ids[it.sec]; }), hi = lo;
+    secs.forEach(function (s) {
+      var of = function (o) { return sum(function (it) { return it.sec === s.id && it.opt === o.id; }); }, os = s.options || [], on = os.filter(function (o) { return o.id === s.chosen; })[0], t;
+      if (s.kind !== 'options') { t = sum(function (it) { return it.sec === s.id; }); lo += t; hi += t; }
+      else if (on) { t = of(on); lo += t; hi += t; }
+      else if (os.length) { t = os.map(of); lo += Math.min.apply(null, t); hi += Math.max.apply(null, t); }
+    });
+    var off = function (n) { var v = +d.discountValue || 0; return n - Math.max(0, Math.min(d.discountType === 'percent' ? n * v / 100 : v, n)); };
+    return { min: off(lo), max: off(hi) };
+  };
+  function free(name, taken, max) {   // the name, or "name (2)", "name (3)"
+    var t = {}, n = name = String(name || '').trim().slice(0, max || 80) || 'File', i = 2; taken.forEach(function (x) { t[low(x)] = 1; });
+    while (t[low(n)]) { var e = ' (' + i++ + ')'; n = name.slice(0, (max || 80) - e.length) + e; } return n;
+  }
+  function newId(c) { return c + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  // Three tools keep one list per member, read and written whole. `own` = the page's own list when that tool is the one open:
+  // { kind, get(), set(list) }. Otherwise the account's list is read fresh, changed and sent back, and this device's copy gets the
+  // same change, so a tab of that tool still open (it sends its whole list) cannot drop it.
+  var LISTS = { cutsheet: ['/cutsheets', 'nwd-cutsheet-projects', 2], invoice: ['/invoices', 'nwd-invoice-list', 1], quote: ['/pricing/quotes'] };
+  async function change(kind, own, fn, tell) {
+    if (own && own.kind === kind) { var mine = (own.get() || []).slice(); mine = fn(mine) || mine; return own.set(mine); }
+    var L = LISTS[kind], got = await api(L[0]), l;
+    if (kind === 'quote') { l = got.quotes || []; await api(L[0], { method: 'PUT', body: { quotes: fn(l) || l } }); }
+    else { var d = got.data && typeof got.data === 'object' ? got.data : { v: L[2] }; l = Array.isArray(d.list) ? d.list : []; d.list = fn(l) || l; await api(L[0], { method: 'PUT', body: { data: d } }); }
+    try {
+      if (kind === 'quote') { localStorage.setItem('nwd-quotes-changed', JSON.stringify(tell)); localStorage.removeItem('nwd-quotes-changed'); return; }   // an open Job Pricing tab hears this
+      var raw = JSON.parse(localStorage.getItem(L[1]) || 'null'), here = kind === 'invoice' ? raw : raw && raw.list; here = Array.isArray(here) ? here : [];
+      here = fn(here) || here; localStorage.setItem(L[1], JSON.stringify(kind === 'invoice' ? here : { v: 2, list: here }));
+    } catch (e) { /* full or blocked: the account has it */ }
+  }
+  function good(o) {   // is it what its label says? (a damaged or edited file must not break a tool's list)
+    var d = o.data, a = Array.isArray; if (!d || typeof d !== 'object' || a(d)) return false;
+    if (o.tool === 'cutsheet') return !!(d.data && a(d.data.parts)); if (o.tool === 'invoice') return a(d.items); if (o.tool === 'room') return a(d.walls);
+    if (o.tool === 'quote') return !!(d.jobType || d.tierId || d.refId); return o.tool === 'smart' || o.tool === 'cutlist';
+  }
+  // files: File objects. p: { client_id, client, project } ('' project = just the client's folder). own: see change().
+  // name(o): another name for a file (optional). Resolves { done: [{ tool, ref, name, file }], bad: ['file: why'], undo }
+  M.addUploads = async function (files, p, own) {
+    var o = own && LISTS[own.kind] ? own.saves : null, st = await M.saves(o), done = [], bad = [], back = [], where = { client_id: p.client_id || null, client: p.client || '', project: p.project || '' }, filed = !!(where.project || where.client_id);
+    if (st.down || st.warn.length) throw new Error('Your saves could not be checked, so nothing was added. Check your connection and try again.');
+    var inside = st.rows.filter(function (r) { return low(r.job) === low(where.project) && low(r.folder) === low(where.client); });
+    var names = function (t) { return inside.filter(function (r) { return r.tool === t; }).map(function (r) { return r.q ? r.q.item : r.name; }); }, put = function (t, ref) { return filed ? M.place(t, ref, where) : null; };
+    var unplace = function (t, ref) { return filed ? api('/places', { method: 'PUT', body: { tool: t, ref: ref, reset: true } }).catch(function () {}) : null; };
+    var numbers = st.rows.filter(function (r) { return r.inv; }).map(function (r) { return r.inv.number; }), refs = st.quotes.map(function (q) { return parseInt(String(q.refId || '').split('-').pop(), 10) || 0; }), me = null;
+    // file it first, then save: if either fails nothing is left behind but an empty folder note, and that is taken away
+    var keep = async function (t, ref, fn, gone, tell, noPlace) {
+      if (!noPlace) await put(t, ref);
+      try { await change(t, own, fn, tell); } catch (e) { if (!noPlace) await unplace(t, ref); throw e; }
+      back.push(async function () { await change(t, own, gone, tell && { gone: ref }); if (!noPlace) await unplace(t, ref); });
+    };
+    var add = {
+      file: async function (x) { var f = await M.create({ tool: x.tool, name: free(x.name, names(x.tool)), client_id: where.client_id, job: where.project, data: x.data }); back.push(function () { return M.remove(f.id); }); return { name: f.name, file: f }; },
+      cutlist: async function (x) {   // saved by name in the account, so the name must be free everywhere
+        var c = (await api('/cutlists', { method: 'POST', body: { name: free(x.name, st.rows.filter(function (r) { return r.tool === 'cutlist'; }).map(function (r) { return r.name; })), config: x.data } })).cutlist, rm = function () { return api('/cutlists/' + c.id, { method: 'DELETE' }); };
+        try { await put('cutlist', c.id); } catch (e) { await rm(); throw e; }
+        back.push(async function () { await rm(); await unplace('cutlist', c.id); }); return { ref: String(c.id), name: c.name, row: 1 };
+      },
+      quote: async function (x) {
+        if (!me) me = (await api('/me')).member || {};
+        var pre = String(me.business_name || me.name || 'My Workshop').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'JOB', n = Math.max.apply(null, [0].concat(refs)) + 1, now = new Date().toISOString();
+        var q = Object.assign(JSON.parse(JSON.stringify(x.data)), { id: newId('q'), refId: pre + '-' + String(n).padStart(3, '0'), clientId: where.client_id, createdAt: now, updatedAt: now }); if (where.client) q.client = where.client;
+        q.item = free(q.item || x.name, names('quote'), 200);
+        await keep('quote', q.id, function (l) { return l.concat([q]); }, function (l) { return l.filter(function (y) { return y.id !== q.id; }); }, { add: q }); refs.push(n); return { ref: q.id, name: q.refId + ' ' + q.item, q: q };
+      },
+      invoice: async function (x) {
+        var d = JSON.parse(JSON.stringify(x.data)), num = String(d.number || '').trim(), base = num, i = 2, t; delete d.fileIn; if (!d.currency) d.currency = 'GH₵';
+        while (num && numbers.some(function (y) { return low(y) === low(num); })) num = base + '-' + i++;
+        d.number = num; d.savedId = newId('i'); t = M.invoiceRange(d);
+        var e = { savedId: d.savedId, number: num, docType: d.docType || 'invoice', client: d.client || '', project: d.project || '', date: d.date || '', total: t.min, totalMax: t.max, savedAt: Date.now(), data: d };
+        await keep('invoice', e.savedId, function (l) { return [e].concat(l); }, function (l) { return l.filter(function (y) { return y.savedId !== e.savedId; }); }); numbers.push(num);
+        return { ref: e.savedId, name: (e.docType === 'quote' ? 'Quote ' : e.docType === 'receipt' ? 'Receipt ' : 'Invoice ') + num };
+      },
+      cutsheet: async function (x) {   // into the project's own group of cut lists, or a new group for it
+        var now = Date.now(), full = where.project ? (where.client ? where.client + ', ' : '') + where.project : where.client || String(x.data.project || '').trim().slice(0, 80) || 'Loose cut lists';
+        var row = where.project ? inside.filter(function (r) { return r.group; })[0] : st.rows.filter(function (r) { return r.group && low(r.group.name) === low(full); })[0], g = row && row.group;
+        var body = JSON.parse(JSON.stringify(x.data.data)), l = { id: newId('l'), name: free(x.data.list || x.name, ((g && g.lists) || []).map(function (y) { return y.name; })), savedAt: now, data: body };
+        if (body.U && typeof body.U === 'object') { delete body.U.home; body.U.listName = l.name; }
+        var head = g ? null : { id: newId('j'), name: full, updatedAt: now }; if (head && where.project) head.home = where; if (head && where.client_id) head.clientId = where.client_id;
+        var id = g ? g.id : head.id, copy = g ? JSON.parse(JSON.stringify(g)) : head;
+        var into = function (list) {
+          var at = list.filter(function (y) { return y && y.id === id; })[0];
+          if (!at) { at = Object.assign({}, copy, { lists: [] }); list.unshift(at); } at.lists = [l].concat(at.lists || []); at.updatedAt = Math.max(at.updatedAt || 0, now); return list;
+        };
+        await keep('cutsheet', id, into, function (list) { return list.filter(function (y) { if (y.id !== id) return true; y.lists = (y.lists || []).filter(function (z) { return z.id !== l.id; }); return y.lists.length; }); }, null, !!g || !where.project);
+        if (g) { (g.lists = g.lists || []).unshift(l); } else { var r = { tool: 'cutsheet', ref: id, folder: where.client, job: where.project, name: full, group: Object.assign({}, head, { lists: [l] }) }; st.rows.push(r); inside.push(r); }
+        return { ref: id, name: l.name, listed: 1 };
+      }
+    };
+    for (var k = 0; k < files.length; k++) {
+      try {
+        var x = await M.readUpload(files[k]); if (!M.TOOL[x.tool]) throw new Error('it is from a tool this page does not know.'); if (!good(x)) throw new Error('the file is damaged or not complete.');
+        var r = await (add[x.tool] || add.file)(x); r.tool = x.tool; done.push(r);
+        if (!r.listed) { var line = { tool: r.tool, folder: where.client, job: where.project, name: r.name, q: r.q }; inside.push(line); st.rows.push(line); }
+      } catch (e) { bad.push((files[k].name || 'A file') + ': ' + (e.data ? M.err(e) : e.message)); }
+    }
+    return { done: done, bad: bad, undo: async function () { for (var i = back.length; i--;) await back[i](); } };
   };
 
   // ---------- the folder dialog: name, client, job ----------
