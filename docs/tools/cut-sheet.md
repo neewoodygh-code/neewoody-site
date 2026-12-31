@@ -20,3 +20,12 @@ Historic (superseded): the store was `{list:[{id,name,savedAt,data}]}` (one cut 
 - A moved list carries `at {g, t}` so another device holding the old copy does not bring it back in `mergeProjectArrays`.
 - New lists no longer make clients out of project names, and "Loose cut lists" never becomes a client.
 - Visitors: unchanged (typed name, no Projects tab).
+
+## 18 mm and 36 mm edge band (2026-12-31)
+Owner: "We need to separate 36mm banding and 18mm banding for materials to buy output. 36mm banding is 300ghs, 18mm banding is 200ghs".
+- A part with 3 ticks on any edge is 36 thick, so every banded edge of it takes the 36 mm band. Everything else takes 18 mm.
+- Cut Sheet: `addBand`, `bandCost`, `bandText`; setting `U.roll36Price` (300 when an older list has none). Shown in Boards needed, on the printed sheet's board line and in the list library's cost. A list with nothing doubled reads as before.
+- `js/smart/price.js`: `bandRoll36`, one line per width, `band36M` in the answer. Furniture goes through `gluedPairs` first, so a glued pair is one part.
+- Job Pricing gets "Edge band 18 mm, 100 m roll" and "Edge band 36 mm, 100 m roll"; a member's last price for the old "Edge band, 100 m roll" is carried to the 18 mm line.
+- Rolls are rounded up per width, so a job with a few metres of 36 shows one more roll and one more roll of application. Applying is GH₵500 a roll for both (the owner gave no other figure for 36).
+- Edges banded by hand (rounded, sawn, topped after gluing) are not ticked, so their metres are not counted.

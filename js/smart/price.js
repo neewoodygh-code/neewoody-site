@@ -5,16 +5,16 @@
  * "The more you build the more price shows": every part, edge, screw and handle is counted from the parts.
  *
  * WardrobePrice.materials(parts, opt) with parts = [{name, tag, L, W, qty, eb:{t,r,b,l}}] (L = the longer size,
- * along the grain; eb = edge banding, l/r the long edges; dbl = doubled part, cut as 2 singles) and opt = {doorHandle: 0|30|60|100, drawerHandle: 0|30|60|100}.
+ * along the grain; eb = edge banding, l/r the long edges, 2 = doubled; dbl = doubled part: cut as 2 singles, 36 mm band) and opt = {doorHandle: 0|30|60|100, drawerHandle: 0|30|60|100}.
  * opt also takes railRuns (hanging rail lengths, mm) and slidingWidth (mm of sliding doors).
- * Returns {lines:[{item, qty, cost, note, group, name, unit}] (group/name/unit feed Job Pricing, js/pricing-handoff.js), total, unpriced:[], boards, bandM}.
+ * Returns {lines:[{item, qty, cost, note, group, name, unit}] (group/name/unit feed Job Pricing, js/pricing-handoff.js), total, unpriced:[], boards, bandM, band36M (of which 36 mm)}.
  * Screw counts are an estimate from the joints (see SCREWS) with 10% spare, rounded up to whole boxes.
  * Plain script; sets window.WardrobePrice. */
 (function (root) {
   'use strict';
   var P = {
     board: 500, boardL: 2440, boardW: 1220, kerf: 4,   // 18 mm laminate board 2440 x 1220
-    bandRoll: 200, bandApply: 500, rollM: 100,          // edge band: roll of 100 m, application per roll
+    bandRoll: 200, bandRoll36: 300, bandApply: 500, rollM: 100,   // edge band, roll of 100 m: 18 mm for single boards, 36 mm for doubled parts (owner 2026-12-31); application per roll
     screwBox: 60, screwsPerBox: 100,                    // 2" assembly screws and 1¼" external-panel screws, same price
     handle: { 30: 30, 60: 50, 100: 75 },                // handle length in cm: price
     hingePair: 15,                                      // a pair of hinges
@@ -121,12 +121,13 @@
 
   function materials(parts, opt) {
     opt = opt || {};
-    var lines = [], unpriced = [], boardItems = [], backItems = [], sides = [], bandMM = 0, s2 = 0, s1 = 0, doors = 0, fronts = 0;
+    var lines = [], unpriced = [], boardItems = [], backItems = [], sides = [], bandMM = 0, band36 = 0, s2 = 0, s1 = 0, doors = 0, fronts = 0;
     parts.forEach(function (p) {
       var q = p.qty || 1, L = Math.max(p.L, p.W), W = Math.min(p.L, p.W), e = p.eb || {};
       if (is(p, /back panel/)) { for (var j = 0; j < q; j++) backItems.push({ L: L, W: W }); return; }  // thin back board, its own sheets
-      for (var i = 0; i < q * (p.dbl ? 2 : 1); i++) boardItems.push({ L: L, W: W });   // p.dbl: doubled (two boards glued into one), 2 singles a part
-      bandMM += (((e.l ? 1 : 0) + (e.r ? 1 : 0)) * L + ((e.t ? 1 : 0) + (e.b ? 1 : 0)) * W) * q;
+      var two = p.dbl || e.l === 2 || e.r === 2 || e.t === 2 || e.b === 2;
+      for (var i = 0; i < q * (two ? 2 : 1); i++) boardItems.push({ L: L, W: W });   // doubled (two boards glued into one), 2 singles a part
+      var mm = (((e.l ? 1 : 0) + (e.r ? 1 : 0)) * L + ((e.t ? 1 : 0) + (e.b ? 1 : 0)) * W) * q; bandMM += mm; if (two) band36 += mm;
       var sc = screwsFor(p); s2 += sc[0] * q; s1 += sc[1] * q;
       if (p.tag === 'door') doors += q;
       if (is(p, /drawer front|false front/)) fronts += q;
@@ -135,9 +136,12 @@
     var BL = opt.board ? opt.board[0] : P.boardL, BW = opt.board ? opt.board[1] : P.boardW;   // opt.board: [length, width] (kitchen board-size setting)
     var pk = packCount(boardItems, BL, BW);
     lines.push({ group: 'Boards', name: 'Laminate board ' + BL + ' × ' + BW, unit: P.board, item: pk.count + ' laminate board' + (pk.count === 1 ? '' : 's') + ', ' + BL + ' × ' + BW, qty: pk.count, cost: pk.count * P.board, note: 'GH₵' + P.board + ' a board' + (pk.oversize ? '; ' + pk.oversize + ' part' + (pk.oversize > 1 ? 's are' : ' is') + ' longer than a board and must be joined (or split the wardrobe into more carcasses)' : '') });
-    var bandM = Math.ceil(bandMM / 1000), rolls = Math.ceil(bandM / P.rollM);
+    var bandM = Math.ceil(bandMM / 1000), rolls = 0;
+    [['18', bandMM - band36, P.bandRoll], ['36', band36, P.bandRoll36]].forEach(function (b) {
+      var m = Math.ceil(b[1] / 1000), n = Math.ceil(m / P.rollM); if (!n) return; rolls += n;
+      lines.push({ group: 'Edge band', name: 'Edge band ' + b[0] + ' mm, 100 m roll', unit: b[2], item: 'Edge band ' + b[0] + ' mm (' + m + ' m)', qty: n, cost: n * b[2], note: n + ' roll' + (n > 1 ? 's' : '') + ' of ' + P.rollM + ' m, GH₵' + b[2] + ' a roll' + (b[0] === '36' ? ', for doubled parts' : '') });
+    });
     if (rolls) {
-      lines.push({ group: 'Edge band', name: 'Edge band, 100 m roll', unit: P.bandRoll, item: 'Edge band (' + bandM + ' m)', qty: rolls, cost: rolls * P.bandRoll, note: rolls + ' roll' + (rolls > 1 ? 's' : '') + ' of ' + P.rollM + ' m' });
       lines.push({ group: 'Edge banding application', name: 'Edge banding application, per roll', unit: P.bandApply, item: 'Edge banding application', qty: rolls, cost: rolls * P.bandApply, note: 'GH₵' + P.bandApply + ' a roll' });
     }
     var b2 = Math.ceil(s2 * 1.1 / P.screwsPerBox), b1 = Math.ceil(s1 * 1.1 / P.screwsPerBox);
@@ -166,7 +170,7 @@
     if (backItems.length) { var bk = packCount(backItems).count; lines.push({ group: 'Back panels', name: 'Back panel board 2440 × 1220', unit: P.back, item: 'Back panel board, 2440 × 1220', qty: bk, cost: bk * P.back, note: bk + ' sheet' + (bk > 1 ? 's' : '') + ', GH₵' + P.back + ' a sheet' }); }
     if (opt.slidingWidth > 0) { var ts = Math.ceil(opt.slidingWidth / P.trackM); lines.push({ group: 'Fixtures', name: 'Sliding door track set, 10 ft', unit: P.track, item: 'Sliding door track, 10 ft set', qty: ts, cost: ts * P.track, note: ts + ' set' + (ts > 1 ? 's' : '') + ' for ' + Math.round(opt.slidingWidth) + ' mm, GH₵' + P.track + ' a set' }); }
     var total = lines.reduce(function (t, l) { return t + l.cost; }, 0);
-    return { lines: lines, total: total, unpriced: unpriced, boards: pk.count, oversize: pk.oversize, bandM: bandM };
+    return { lines: lines, total: total, unpriced: unpriced, boards: pk.count, oversize: pk.oversize, bandM: bandM, band36M: Math.ceil(band36 / 1000) };
   }
 
   // "We make and install it" price range for the wardrobe estimator page. Since 2026-11-27 it starts from

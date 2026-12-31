@@ -742,7 +742,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 <script src="js/smart/engine.js?v=20261231b"></script>
 <script src="js/smart/walkin.js?v=20261231"></script>
 <script src="js/smart/furniture.js?v=20261231c"></script>
-<script src="js/smart/price.js?v=20261228"></script>
+<script src="js/smart/price.js?v=20261231"></script>
 <script src="js/pricing-handoff.js?v=20261224"></script>
 <script src="js/cutlist-3d.js?v=20261229"></script>
 <script>
@@ -1106,7 +1106,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function ghs(v) { return 'GH₵ ' + Math.round(v).toLocaleString('en-GH'); }
   function wPrice() {
     var on = mode === 'wardrobe' && last && last.w && window.WardrobePrice, m = on && wMaterials(), line = document.querySelectorAll('.wprice');
-    line.forEach(function (e) { e.innerHTML = on ? '<span>Materials <b>' + ghs(m.total) + '</b></span><small>' + m.boards + ' board' + (m.boards === 1 ? '' : 's') + ', ' + m.bandM + ' m edge band, hardware and handles</small>' : ''; e.hidden = !on; });
+    line.forEach(function (e) { e.innerHTML = on ? '<span>Materials <b>' + ghs(m.total) + '</b></span><small>' + m.boards + ' board' + (m.boards === 1 ? '' : 's') + ', ' + m.bandM + ' m edge band' + (m.band36M ? ' (' + m.band36M + ' m of it 36 mm)' : '') + ', hardware and handles</small>' : ''; e.hidden = !on; });
     $('wPrice').hidden = !on; if (!on) return;
     $('wPrice').innerHTML = '<h2>Materials price</h2><p class="hint" style="margin-top:0">What the materials cost to buy at Accra prices, hardware included. A guide: prices move with the market.</p>' +
       '<div class="f" style="max-width:14rem;margin:.7rem 0"><label for="wHd">Door handles</label><select id="wHd">' + [[30, '30 cm'], [60, '60 cm'], [100, '100 cm'], [0, 'None (push to open)']].map(function (o) { return '<option value="' + o[0] + '"' + (+WS.hd === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
@@ -1212,8 +1212,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (!L && !W) return 'none' + x;
     return [L ? L + ' long' : '', W ? W + ' short' : ''].filter(Boolean).join(', ') + x;
   }
-  function ebMetres(parts, shop) {
-    return parts.reduce(function (m, p) { var e = EB(p, shop), c = function (v) { return v ? 1 : 0; }, lo = Math.max(p.a, p.b), sh = Math.min(p.a, p.b);
+  function ebMetres(parts, shop, wide) {   // wide: only the 36 mm band of doubled parts
+    return parts.reduce(function (m, p) { var e = EB(p, shop); if (wide && !(e.t === 2 || e.r === 2 || e.b === 2 || e.l === 2)) return m; var c = function (v) { return v ? 1 : 0; }, lo = Math.max(p.a, p.b), sh = Math.min(p.a, p.b);
       return m + ((c(e.l) + c(e.r)) * lo + (c(e.t) + c(e.b)) * sh) * p.qty / 1000; }, 0);
   }
   function drawList(parts, shop, kit) {
@@ -1225,7 +1225,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       by[tag].forEach(function (p) { h += '<tr><td>' + esc(p.name) + (p.note ? '<div class="note-m">' + esc(p.note) + '</div>' : '') + '</td><td class="n">' + Math.max(p.a, p.b) + '</td><td class="n">' + Math.min(p.a, p.b) + '</td><td class="n">' + p.qty + '</td><td class="eb">' + ebText(EB(p, shop)) + '</td><td class="note">' + esc(p.note || '') + '</td></tr>'; });
     });
     $('cl').innerHTML = h + '</tbody>';
-    $('sum').innerHTML = '<span><b>' + qty + '</b> pieces</span><span><b>' + area.toFixed(2) + '</b> m² of board (backs not counted)</span><span><b>' + Math.ceil(ebMetres(parts, shop)) + '</b> m of edge band</span><span>Sizes in mm; length runs with the grain</span>';
+    var bp = mode === 'furniture' ? gluedPairs(parts) : parts, all = ebMetres(bp, shop), b36 = ebMetres(bp, shop, true);
+    $('sum').innerHTML = '<span><b>' + qty + '</b> pieces</span><span><b>' + area.toFixed(2) + '</b> m² of board (backs not counted)</span><span><b>' + (b36 ? (all - b36 > .001 ? Math.ceil(all - b36) + '</b> m of 18 mm edge band</span><span><b>' : '') + Math.ceil(b36) + '</b> m of 36 mm edge band' : Math.ceil(all) + '</b> m of edge band') + '</span><span>Sizes in mm; length runs with the grain</span>';
   }
 
   // the acknowledgement: needed before anything leaves the page; remembered on this device
@@ -1304,7 +1305,7 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (!last || !acked()) return;
     if (!PricingHandoff.member()) { PricingHandoff.send({}); return; }
     var sp = last.spec, r = last.r, K = last.kit;
-    var rows = r.parts.map(function (p) { return { name: p.name, tag: p.tag, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: EB(p, sp.shop) }; });
+    var rows = (last.fur ? gluedPairs(r.parts) : r.parts).map(function (p) { return { name: p.name, tag: p.tag, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: EB(p, sp.shop) }; });
     var lines, note;
     if (K) {
       // boards, backs and edge band from the parts; the screw estimate is for wardrobes, so kitchens take the engine's own hardware list

@@ -1243,7 +1243,7 @@ function applyHandoff(q, h, quotes, isOwner) {
   const fill = m => {
       const ls = groups[m.id]; if (!ls) return m;
       return { ...m, on:true, expanded:true, subItems: ls.map(l => ({ id:uid(), name:String(l.name||m.name).slice(0,120), qty:+l.qty||0,
-        unitPrice: lastPrice(quotes, l.name) || (isOwner ? (+l.price||0) : 0) })) };
+        unitPrice: lastPrice(quotes, l.name) || lastPrice(quotes, l.name.replace(/^Edge band 18 mm/, 'Edge band')) || (isOwner ? (+l.price||0) : 0) })) };
   };
   return { ...q,
     item: h.item || q.item,

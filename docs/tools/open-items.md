@@ -42,3 +42,5 @@ Tick an item off here when it is settled, with the date. Prices go in `js/smart/
 - [ ] The construction rule book (section 4 of `smart-cutlist-plan.md`): owner put it off on 2026-12-16
 - [ ] Decide when the "under construction" banner and the "I will check every size" tick come off
 - [ ] TV unit generator (still shown as "coming soon" in the member tools)
+
+- Applying a 36 mm edge band roll: counted at GH₵500, the same as 18 mm; owner to confirm (2026-12-31).
