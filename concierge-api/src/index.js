@@ -2657,7 +2657,26 @@ async function setPlace(request, env, member) {
 // of the folder; no save is ever deleted and the tools' own data is never written.
 const PROJECT_STAGES = ['enquiry', 'quoted', 'approved', 'workshop', 'installed', 'paid', 'lost'];
 const PROJECTS_MAX_PER_MEMBER = 500;
-const PROJECT_COLS = 'id, client_id, name, stage, address, start_date, due_date, notes, created_at, updated_at';
+const PROJECT_COLS = 'id, client_id, name, stage, address, start_date, due_date, notes, closed_on, close_data, created_at, updated_at';
+
+// What a closed project was worked out from (js/close-project.js). Only known figures are kept; undefined = not valid.
+function closeData(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return undefined;
+  let bad = false;
+  const n = (v) => { const x = v === undefined ? 0 : v; if (typeof x !== 'number' || !Number.isFinite(x) || x < 0 || x > 1e9) { bad = true; return 0; } return Math.round(x * 100) / 100; };
+  const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, n((o || {})[k])]));
+  const COSTS = ['labour', 'materials', 'logistics', 'overhead', 'other'];
+  if (c.price === undefined) return undefined;
+  const out = { v: 1, ...pick(c, ['price', 'days', 'day_rate', 'job_pay', 'transport', 'other', 'invoiced']), crew: {},
+    note: String(c.note || '').trim().slice(0, 200), entered: pick(c.entered, COSTS), plan: c.plan ? pick(c.plan, ['price', ...COSTS]) : null };
+  for (const k of ['supervisor', 'lead', 'hand', 'trainee', 'owner']) {
+    const w = c.crew && c.crew[k];
+    if (w === undefined) continue;
+    if (!Array.isArray(w)) return undefined;
+    out.crew[k] = [n(w[0]), n(w[1])];
+  }
+  return bad ? undefined : JSON.stringify(out);
+}
 
 // fields present in the body, cleaned; {error} when one is not valid
 function projectFields(body) {
@@ -2666,11 +2685,16 @@ function projectFields(body) {
     if (!PROJECT_STAGES.includes(body.stage)) return { error: 'invalid_stage' };
     out.stage = body.stage;
   }
-  for (const k of ['start_date', 'due_date']) {
+  for (const k of ['start_date', 'due_date', 'closed_on']) {
     if (body[k] === undefined) continue;
     const v = String(body[k] || '');
     if (v && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(new Date(v + 'T00:00:00Z')))) return { error: 'invalid_date' };
     out[k] = v;
+  }
+  if (body.close !== undefined) {
+    const c = body.close === null ? '' : closeData(body.close);
+    if (c === undefined) return { error: 'invalid_close' };
+    out.close_data = c;
   }
   if (body.address !== undefined) out.address = String(body.address || '').trim().slice(0, 200);
   if (body.notes !== undefined) out.notes = String(body.notes || '').trim().slice(0, 4000);
@@ -2709,9 +2733,10 @@ async function createProject(request, env, member) {
   const c = await env.DB.prepare('SELECT COUNT(*) AS c FROM projects WHERE member_phone = ?').bind(member.phone).first();
   if (c && c.c >= PROJECTS_MAX_PER_MEMBER) return json({ error: 'too_many_projects', limit: PROJECTS_MAX_PER_MEMBER }, 400);
   const o = f.out;
+  if (o.closed_on && !o.close_data) return json({ error: 'close_required' }, 400);
   const r = await env.DB.prepare(
-    'INSERT INTO projects (member_phone, client_id, name, stage, address, start_date, due_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-  ).bind(member.phone, clientId, name, o.stage || 'enquiry', o.address || '', o.start_date || '', o.due_date || '', o.notes || '').run();
+    'INSERT INTO projects (member_phone, client_id, name, stage, address, start_date, due_date, notes, closed_on, close_data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).bind(member.phone, clientId, name, o.stage || 'enquiry', o.address || '', o.start_date || '', o.due_date || '', o.notes || '', o.closed_on || '', o.close_data || '').run();
   const row = await env.DB.prepare(`SELECT ${PROJECT_COLS} FROM projects WHERE id = ?`).bind(r.meta.last_row_id).first();
   return json({ project: row }, 201);
 }
@@ -2723,6 +2748,7 @@ async function updateProject(request, env, member, id) {
   const f = projectFields(body);
   if (f.error) return json(f, 400);
   const set = f.out;
+  if ((set.closed_on ?? cur.closed_on) && !(set.close_data ?? cur.close_data)) return json({ error: 'close_required' }, 400);
   let name = cur.name, clientId = cur.client_id;
   if (body.name !== undefined) {
     name = String(body.name || '').trim().slice(0, FILE_JOB_MAX);

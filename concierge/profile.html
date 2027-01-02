@@ -241,6 +241,13 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
 .pcard form.pj-form{ padding:0; } .pj-form .pbtn{ margin-top:1rem; }
 .pj-two{ display:grid; gap:0 .8rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); }
 .pj-act{ margin-top:1.3rem; display:flex; flex-wrap:wrap; gap:.5rem; } .pbtn.del{ color:#8a2a1a; border-color:rgba(138,42,26,.4); }
+/* closing a project (js/close-project.js) */
+#pjCosts{ scroll-margin-top:90px; } .cl-r{ margin-bottom:1rem; padding:.9rem; background:#fff; border:1px solid rgba(31,47,88,.15); border-radius:6px; } .cl-v{ font-size:1.05rem; font-weight:600; }
+.cl-t{ width:100%; border-collapse:collapse; font-size:.9rem; font-variant-numeric:tabular-nums; } .cl-t caption{ text-align:left; font-size:.78rem; color:var(--muted); }
+.cl-t th, .cl-t td{ padding:.45rem .3rem; text-align:right; border-bottom:1px solid #eee6da; font-weight:400; } .cl-t th[scope=row], .cl-t thead td{ text-align:left; } .cl-t thead th{ font-size:.8rem; font-weight:600; } .cl-t .cl-b > *{ font-weight:600; }
+.cl-dlg h3{ font-size:1rem; font-weight:600; margin:1.3rem 0 .2rem; padding-top:.9rem; border-top:1px solid #e1d9cc; } .cl-dlg p{ font-size:.9rem; line-height:1.5; } .cl-dlg .cl-have{ font-weight:600; }
+.cl-dlg .cl-w{ margin-top:.7rem; padding:.6rem .8rem; border-left:3px solid var(--gold); background:#fff; } .cl-crew{ display:grid; grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr)); gap:0 .8rem; }
+.cl-dlg .cl-live{ position:sticky; bottom:0; margin-top:1.2rem; padding:.7rem .85rem; background:#1f2f58; color:#fff; border-radius:5px; } .cl-live b{ display:block; font-size:1.1rem; font-variant-numeric:tabular-nums; } .cl-live small{ font-size:.82rem; }
 /* materials list on a project (js/materials.js) */
 .mt-row{ display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .8rem; padding:.65rem .85rem; }
 .mt-row + .mt-row{ border-top:1px solid #eee6da; }
@@ -482,9 +489,10 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
 <script src="../js/quote-calc.js?v=20261224"></script>
 <script src="../js/room-photos.js?v=20261230"></script>
 <script src="../js/cut-count.js?v=20261231e"></script>
-<script src="../js/materials.js?v=20261231e"></script>
-<script src="../js/projects.js?v=20270102"></script>
-<script src="../js/whats-new.js?v=20270102"></script>
+<script src="../js/materials.js?v=20270102b"></script>
+<script src="../js/close-project.js?v=20270102b"></script>
+<script src="../js/projects.js?v=20270102b"></script>
+<script src="../js/whats-new.js?v=20270102b"></script>
 <script>
 (function () {
   'use strict';

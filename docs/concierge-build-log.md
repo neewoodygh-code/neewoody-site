@@ -201,3 +201,13 @@ Owner: "tick off what materials have already been bought ... Trigger would have 
 - **Invoices:** the pop-up and its delete without Undo are removed. Amounts show in each document's own currency (they used the open one's).
 - **Also fixed:** an invoice's whole client box (name and address) was taken as the client name; a new project made in the panel closed itself because the old list was drawn first.
 - **Live 2027-01-02** with the materials list: full database backup first (`Concierge backups/concierge-2027-01-02-before-materials.sql`), migration 0040 applied remotely, Worker `f1d15c8d`. Never put real client names or amounts in test scripts or code comments: the js files are public.
+
+## Close a project and its profit (2027-01-02, step 2 of three)
+- **`js/close-project.js`** (`CloseProject`): button, form and result under "Costs and profit" on the project page, from Approved on. The stage is never changed by closing.
+- **Nothing twice:** materials bought on the project and Actual Costs on its quotes are taken as entered; the form only asks for labour days per role (person-days), workers paid by the job, transport, other, and working days for running costs. Labour includes the member's own pay, so the profit is after it.
+- **Final price** starts as the larger of agreed and invoiced (a deposit invoice alone must not become the price); both are shown beside it. It is the price, not the money received: what is owed is pointed out.
+- **Plan** = accepted quotes, or the only live quote. Several open options are not added up; then there is no comparison.
+- **Stored:** migration 0041, `projects.closed_on` and `close_data` (answers, rates used, what was entered, the plan). Profit is not stored: `figures()` works it out. Later rate changes do not move a closed job. Costs or invoices added later show "Check and update"; nothing changes by itself.
+- Closing is refused when any costs failed to load. A closed project must be reopened before joining it with another. Reopening keeps the answers. Close, change, reopen and remove all have Undo.
+- Test: `node scripts/test-close-project.mjs` (local Worker, member 233200000008; figures worked out by hand).
+- **Live 2027-01-02:** backup first (`Concierge backups/concierge-2027-01-02-before-close-project.sql`), migration 0041 applied remotely, Worker `3825db50`.

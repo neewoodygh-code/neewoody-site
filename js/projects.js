@@ -12,7 +12,8 @@
  * Organising (2026-12-28, owner: "I still dont see ability to organise under the projects tab"): the list itself is arranged
  * by stage, client, date or name; each project has its stage and a More menu there; tick several to set a stage, change
  * client or remove; saves not in a project are listed under it; clients can be added, renamed and removed when empty.
- * Needs concierge.js, my-files.js, quote-calc.js, cut-count.js and materials.js. The page calls Projects.init(...) once and Projects.render() after a load. */
+ * Closing a project and its profit: js/close-project.js.
+ * Needs concierge.js, my-files.js, quote-calc.js, cut-count.js, materials.js and close-project.js. The page calls Projects.init(...) once and Projects.render() after a load. */
 (function () {
   'use strict';
   var C = window.Concierge, F = window.MyFiles, Q = window.QuoteCalc, E = F.esc, O, host;
@@ -43,9 +44,9 @@
     var cfg = O.state().config, qs = p.rows.filter(function (r) { return r.q; }), acc = qs.filter(function (r) { return r.q.status === 'accepted'; });
     var use = acc.length ? acc : qs.filter(function (r) { return r.q.status !== 'declined'; });
     var s = { quotes: qs.length, used: use, accepted: acc.length, quoted: 0, planned: 0, spent: 0, entries: 0, invoices: 0, invoiced: 0, paid: 0, owed: 0, other: 0 };
-    s.bought = window.Materials ? Materials.paid(p) : 0; s.spent = s.bought;
+    s.bought = window.Materials ? Materials.paid(p) : 0; s.spent = s.bought; s.entered = { materials: s.bought };   // entered: what has been spent, by kind
     use.forEach(function (r) { var c = Q.calcQuote(r.q, cfg); s.quoted += c.quotedPrice; s.planned += c.rawCost; });
-    qs.forEach(function (r) { var a = Q.calcActual(r.q.expenditure || []); Object.keys(a).forEach(function (k) { s.spent += a[k]; }); s.entries += (r.q.expenditure || []).length; });
+    qs.forEach(function (r) { var a = Q.calcActual(r.q.expenditure || []); Object.keys(a).forEach(function (k) { s.spent += a[k]; s.entered[k] = (s.entered[k] || 0) + a[k]; }); s.entries += (r.q.expenditure || []).length; });
     p.rows.forEach(function (r) {
       if (!r.inv || kind(r.inv) !== 'invoice') return;
       var v = invoice(r.inv); if (!v.cedis) { s.other++; return; }
@@ -66,6 +67,7 @@
     var b = function (k, t, c) { return '<button type="button" data-pj="' + k + '" data-p="' + i + '"' + (c ? ' class="' + c + '"' : '') + '>' + t + '</button>'; };
     if (!noClient) bits.push(p.client || 'No client');
     if (s.quoted) bits.push((s.accepted ? 'Agreed ' : 'Quoted ') + cedis(s.quoted)); else if (s.invoiced) bits.push('Invoiced ' + cedis(s.invoiced));
+    var res = CloseProject.result(p); if (res) bits.push('Closed, ' + made(res));
     if (s.owed) bits.push('Owed ' + cedis(s.owed));
     if (p.rec && p.rec.due_date) bits.push('Due ' + day(p.rec.due_date));
     bits.push(plural(p.rows.length, 'save'));
@@ -73,6 +75,7 @@
       '<span class="pj-tools">' + (late(p) ? '<span class="pj-late">Late</span>' : '') + '<select class="pj-st" data-ps="' + i + '" aria-label="Stage of ' + E(p.name) + '">' + stageOpts(st, st ? '' : 'No stage yet') + '</select>' +
       '<details class="fmore"><summary aria-label="More for ' + E(p.name) + '">More</summary><div>' + b('rename', 'Rename') + b('client', 'Change client') + b('merge', 'Join with another project') + b('copy', 'Copy this project') + b('remove', 'Remove', 'del') + '</div></details></span></li>';
   }
+  function made(f) { var n = f.actual.profit; return (n < 0 ? 'loss ' : 'profit ') + cedis(Math.abs(n)); }
   function stageOpts(on, first) {
     return (first ? '<option value="">' + first + '</option>' : '') + STAGES.map(function (x) { return '<option value="' + x[0] + '"' + (on === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
   }
@@ -204,12 +207,14 @@
     if (up) h += '<p class="pj-hint"><span>' + up.why + '</span><button type="button" class="pbtn" data-stage="' + up.to + '">Move it to ' + LABEL[up.to] + '</button><button type="button" class="pbtn" data-act="hintOff" data-to="' + up.to + '">Not now</button></p>';
 
     var tile = function (n, l, sub) { return '<div class="htile"><span class="n">' + n + '</span><span class="l">' + l + '</span><span class="m">' + sub + '</span></div>'; };
-    if (s.quotes || s.invoices || s.bought) h += '<div class="htiles pj-money" role="group" aria-label="Money">' +
+    var res = CloseProject.result(p), closed = !!res;
+    if (s.quotes || s.invoices || s.bought || closed) h += '<div class="htiles pj-money" role="group" aria-label="Money">' +
       (!s.used.length && s.invoices ? tile(cedis(s.invoiced), 'Invoiced', plural(s.invoices, 'invoice') + ', no quote') :
       tile(cedis(s.quoted), s.accepted ? 'Agreed price' : 'Quoted', s.accepted ? plural(s.accepted, 'accepted quote') : s.used.length ? plural(s.used.length, 'quote') + ', none accepted yet' : 'No live quote')) +
       tile(cedis(s.paid), 'Paid', s.invoices ? 'Of ' + cedis(s.invoiced) + ' invoiced' : 'No invoice yet') +
       tile(cedis(s.owed), 'Still owed', 'On saved invoices') +
-      tile(cedis(s.spent), 'Spent so far', s.used.length ? 'Planned cost ' + cedis(s.planned) : 'No quote to compare with') + '</div>';
+      (closed ? tile(cedis(Math.abs(res.actual.profit)), res.actual.profit < 0 ? 'Loss' : 'Profit', 'Price ' + cedis(res.actual.price) + ', costs ' + cedis(res.actual.cost)) :
+      tile(cedis(s.spent), 'Spent so far', s.used.length ? 'Planned cost ' + cedis(s.planned) : 'No quote to compare with')) + '</div>';
     if (s.other) h += '<p class="fsum">' + plural(s.other, 'invoice') + ' in another currency not counted above.</p>';
 
     h += section('Measurements', of(function (r) { return r.tool === 'room'; }).map(function (r) { return row(r); }).join(''), newB('room'), 'No room measured yet. Press this on site and go round the room wall by wall.');
@@ -225,12 +230,12 @@
       return row(r, '<span class="pj-amt">' + E(money(v, v.total)) + (k === 'invoice' ? '<small>' + (v.paid >= v.total && v.total ? 'Paid in full' : v.paid ? 'Paid ' + E(money(v, v.paid)) : 'Nothing paid yet') + '</small>' : '') + '</span>');
     }).join(''), (s.accepted ? '<button type="button" class="pbtn" data-act="invoiceQuote">Invoice the agreed price</button>' : '') + newB('invoice'), 'No invoice yet.');
     var qs = of(function (r) { return r.q; });
-    h += '<section class="pj-sec"><div class="pj-sh"><h3>Costs</h3></div>' + (qs.length || s.bought ? '<p class="fnote">Materials you buy are entered under Materials above. Labour, transport and anything else go on the quote, under Actual Costs.</p>' +
+    h += '<section class="pj-sec" id="pjCosts"><div class="pj-sh"><h3>Costs and profit</h3><span>' + CloseProject.buttons(p) + '</span></div>' + CloseProject.section(p) + (qs.length || s.bought ? '<p class="fnote">' + (closed ? 'What was entered along the way:' : 'Materials you buy are entered under Materials above. Labour, transport and anything else go on the quote, under Actual Costs, or all at once when you close the project.') + '</p>' +
       (s.bought && qs.some(function (r) { return (r.q.expenditure || []).some(function (e) { return e.category === 'materials' && +e.amount; }); }) ? '<p class="fwarn">This project has materials entered here and also on a quote, under Actual Costs. Both are added up, so check that nothing is in twice.</p>' : '') +
       '<div class="flist">' + (s.bought ? '<div class="frow"><span class="fmain"><b class="fname">Materials bought</b><span class="fpath">From the materials list</span></span><span class="pj-amt">' + cedis(s.bought) + '</span></div>' : '') + qs.map(function (r) {
       var a = Q.calcActual(r.q.expenditure || []), t = Object.keys(a).reduce(function (x, k) { return x + a[k]; }, 0), k = (r.q.expenditure || []).length;
       return '<div class="frow"><span class="fmain"><a class="fname" href="' + E(O.openHref(r) + '&tab=costs') + '">' + E(r.name) + '</a><span class="fpath">' + (k ? plural(k, 'cost') + ' entered' : 'No costs entered yet') + '</span></span><span class="pj-amt">' + cedis(t) + '</span></div>';
-    }).join('') + '</div>' : '<p class="fempty">Costs are entered on a quote. Make the quote first.</p>') + '</section>';
+    }).join('') + '</div>' : closed ? '' : '<p class="fempty">No costs entered yet.</p>') + '</section>';
 
     h += '<section class="pj-sec"><div class="pj-sh"><h3>Details and notes</h3></div><form class="pj-form" data-form="project">' +
       '<label for="pjAddr">Site address</label><input id="pjAddr" maxlength="200" value="' + E(r0.address || '') + '">' +
@@ -349,7 +354,7 @@
   function restore(p) {
     var r = p.rec, rows = where(p.rows), mats = Materials.ids(p);
     return async function () {
-      if (r) await C.api('/projects', { method: 'POST', body: { client_id: p.cid || null, name: r.name, stage: r.stage, address: r.address, start_date: r.start_date, due_date: r.due_date, notes: r.notes } });
+      if (r) await C.api('/projects', { method: 'POST', body: { client_id: p.cid || null, name: r.name, stage: r.stage, address: r.address, start_date: r.start_date, due_date: r.due_date, notes: r.notes, closed_on: r.closed_on || '', close: CloseProject.data(p) } });
       if (await rows()) throw new Error('some saves');
       await Materials.move(mats, p.cid, p.name);
     };
@@ -360,6 +365,8 @@
     if (p.id) await C.api('/projects/' + p.id, { method: 'DELETE' });
   }
   async function merge(p, into) {
+    var shut = [p, into].filter(function (x) { return x.rec && x.rec.closed_on; })[0];
+    if (shut) { alert('"' + shut.name + '" is closed, and its profit would be wrong after joining. Reopen it first.'); return false; }
     var r = p.rec || {}, had = into.rec && { address: into.rec.address, notes: into.rec.notes }, bring = restore(p), add = {}, t = into.rec || {};
     if (r.address && !t.address) add.address = r.address;
     if (r.notes && String(t.notes || '').indexOf(r.notes) < 0) add.notes = (t.notes ? t.notes + '\n' : '') + r.notes;
@@ -373,7 +380,7 @@
   async function removeProjects(ps) {
     var n = ps.reduce(function (t, p) { return t + p.rows.length; }, 0);
     var paid = ps.reduce(function (t, p) { return t + Materials.paid(p); }, 0);
-    if (!confirm('Remove ' + (ps.length === 1 ? 'the project "' + ps[0].name + '"' : plural(ps.length, 'project')) + '?\n\nThe stage, address, dates and notes are deleted. ' + (paid ? 'The materials you ticked off as bought (' + cedis(paid) + ') go with ' + (ps.length === 1 ? 'it' : 'them') + '. ' : '') + (n ? plural(n, 'save') + (n === 1 ? ' stays' : ' stay') + ' safe under the client, not in a project.' : 'Nothing is saved in ' + (ps.length === 1 ? 'it.' : 'them.')))) return;
+    if (!confirm('Remove ' + (ps.length === 1 ? 'the project "' + ps[0].name + '"' : plural(ps.length, 'project')) + '?\n\nThe stage, address, dates' + (ps.some(function (p) { return CloseProject.data(p); }) ? ', notes and closing figures' : ' and notes') + ' are deleted. ' + (paid ? 'The materials you ticked off as bought (' + cedis(paid) + ') go with ' + (ps.length === 1 ? 'it' : 'them') + '. ' : '') + (n ? plural(n, 'save') + (n === 1 ? ' stays' : ' stay') + ' safe under the client, not in a project.' : 'Nothing is saved in ' + (ps.length === 1 ? 'it.' : 'them.')))) return;
     var home = cur && clientHref({ cid: cur.cid, name: cur.client }), did = [];
     var bad = await each(ps, async function (p) { var r = restore(p); await gone(p, p.cid, ''); did.push(r); });
     if (home && did.length) history.replaceState(null, '', home);
@@ -473,6 +480,7 @@
     });
     if (b.dataset.start) return start(b.dataset.start);
     if (b.dataset.mt) return Materials.click(b, cur);
+    if (b.dataset.cl) return CloseProject.click(b.dataset.cl, cur);
     if (b.dataset.out) return run(function () { return act('takeout', [O.state().rows[+b.dataset.out]]); });
     if (b.dataset.do === 'none') { b.closest('.pj-bar').parentNode.querySelectorAll('[data-tick]:checked, [data-pt]:checked').forEach(function (x) { x.checked = false; }); bar(); return; }
     if (b.dataset.pj) return run(async function () {
@@ -536,6 +544,11 @@
     state: function () { return O.state(); }, stage: stageOf, admin: function () { return O.admin && O.admin(); }, cedis: cedis, day: day, today: today, run: run,
     keep: async function (p) { if (!p.id) await save(p, { stage: 'enquiry' }); }, redraw: function () { render(); }, toast: function (t, un) { F.toast(t, un); },
     current: function () { return cur; }
+  });
+  CloseProject.init({
+    state: function () { return O.state(); }, stage: stageOf, sums: sums, materials: function (p) { return Materials.todo(p); }, cedis: cedis, day: day, today: today, run: run, save: save,
+    saveId: async function (p, body) { var r = await C.api('/projects/' + (find(p.cid, p.name) || p).id, { method: 'PUT', body: body }); put(r.project); },
+    redraw: function () { render(); }, toast: function (t, un) { F.toast(t, un); }
   });
 
   window.Projects = {

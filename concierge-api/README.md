@@ -125,8 +125,8 @@ CORS already allows `localhost`/`127.0.0.1` on any port.
 | PUT | `/api/places` | paid member | `{tool: cutlist\|cutsheet\|quote\|invoice, ref, client_id?, job?, reset?}`: put a save in a folder (`reset` = back to the tool's own client); the tool's own data is never written |
 | GET/POST | `/api/materials` | member | Materials bought for a project, typed items, which saves count (migration 0040; 2026-12-31) |
 | PUT/DELETE | `/api/materials/<id>` | member | Change or remove one; `PUT /api/materials/move` puts rows in another project |
-| GET | `/api/projects` | member | Own projects: client, name, stage, address, dates, notes (migration 0039; 2026-12-24) |
-| POST | `/api/projects` | paid member | `{client_id?, name, stage?, address?, start_date?, due_date?, notes?}`; the same client and name returns the existing one (`existed: true`) |
+| GET | `/api/projects` | member | Own projects: client, name, stage, address, dates, notes (migration 0039; 2026-12-24), `closed_on` and `close_data` (migration 0041; 2027-01-02) |
+| POST | `/api/projects` | paid member | `{client_id?, name, stage?, address?, start_date?, due_date?, notes?, closed_on?, close?}`; `close` = the figures a closed project was worked out from (object, `null` clears), `400 close_required` for a closing date without them; the same client and name returns the existing one (`existed: true`) |
 | PUT | `/api/projects/:id` | paid member | Any of those fields; a new name or client moves its My files saves along; `409 project_exists` |
 | DELETE | `/api/projects/:id` | paid member | Removes the project's details only; its saves stay under the client |
 

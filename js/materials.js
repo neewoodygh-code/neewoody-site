@@ -213,6 +213,9 @@
   window.Materials = {
     init: function (h) { H = h; }, section: section, load: load, click: click, choose: choose, paid: paid,
     any: function (p) { return lines(p, sources(p)).some(function (x) { return x.left; }); },
+    todo: function (p) {   // for closing: items not bought yet, purchases with no price
+      return { left: lines(p, sources(p)).filter(function (x) { return x.left; }).length, blank: buys(p).filter(function (m) { return m.amount == null; }).length };
+    },
     ids: function (p) { return mine(p).map(function (m) { return m.id; }); },
     move: async function (ids, cid, job) { if (ids.length) await C.api('/materials/move', { method: 'PUT', body: { ids: ids, client_id: cid || null, job: job } }); }
   };
