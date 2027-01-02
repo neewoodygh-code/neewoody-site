@@ -1,7 +1,7 @@
 // Wardrobe drawers: behind the door, showing in line with the doors, showing inside the opening. Run: node scripts/test-drawers.mjs
 import { readFileSync } from 'node:fs';
 const root = {};
-for (const f of ['engine', 'walkin', 'price']) new Function('window', readFileSync(new URL('../js/smart/' + f + '.js', import.meta.url), 'utf8'))(root);
+for (const f of ['smart/engine', 'smart/walkin', 'board-pack', 'smart/price']) new Function('window', readFileSync(new URL('../js/' + f + '.js', import.meta.url), 'utf8'))(root);
 const E = root.SmartEngine, W = root.SmartWalkin, P = root.WardrobePrice;
 let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('FAIL ' + m); } };
 const D = (h, front, q = 3) => ({ type: 'drawers', h, drawers: q, front }), H = h => ({ type: 'hanging', h }), S = (h, q = 2) => ({ type: 'shelves', h, shelves: q });

@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const ctx = { window: {} }; vm.createContext(ctx);
-for (const f of ['js/smart/engine.js', 'js/smart/price.js']) vm.runInContext(readFileSync(f, 'utf8'), ctx, { filename: f });
+for (const f of ['js/smart/engine.js', 'js/board-pack.js', 'js/smart/price.js']) vm.runInContext(readFileSync(f, 'utf8'), ctx, { filename: f });
 const E = ctx.window.SmartEngine, P = ctx.window.WardrobePrice;
 
 const OFF = 12;   // back wall 4010, run 3986: 24 mm slack, half behind each L corner

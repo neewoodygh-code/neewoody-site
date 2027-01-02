@@ -4,7 +4,7 @@
  * says the same number of boards and rolls as the Cut Sheet. Sets window.CutCount.
  * count(lists) with lists = the Cut Sheet's saved data [{U, parts, ebState}] returns
  * {lines: [{group, name, qty, price}], bands: {s, d} in mm, big: parts larger than the board, not counted}.
- * Boards are packed list by list (each is cut on its own); edge band is added up over all the lists, then rounded to rolls. */
+ * Boards are packed by js/board-pack.js (load it first), list by list (each is cut on its own); edge band is added up over all the lists, then rounded to rolls. */
 window.CutCount = (function () {
 'use strict';
 function isDbl(e){ e=e||{}; return e.t===2||e.r===2||e.b===2||e.l===2; }
@@ -12,62 +12,14 @@ function cutN(p,e){ return p.qty*(isDbl(e)?2:1); }
 function isBackCode(c){ return /\bback\b/i.test(c||''); }
 function addBand(b,p,e){ var v=e.gflip?p.W:p.L, h=e.gflip?p.L:p.W, mm=((e.t?h:0)+(e.b?h:0)+(e.l?v:0)+(e.r?v:0))*p.qty; b[isDbl(e)?'d':'s']+=mm; }
 function bandRolls(mm,rl){ return Math.ceil(mm/1000/rl); }
-function packBoards(items, BL, BW, kerf, allowRotate){
+function sheetTrim(code, thick){ return isBackCode(code) || (thick>0 && thick<=6) ? 0 : BoardPack.TRIM; }   // thin back panel sheets are not trimmed
+function packBoards(items, BL, BW, kerf, allowRotate, trim){   // items: {len along the board, wid across}
   var oversize=[], place=[];
   items.forEach(function(it){
-    var a=it.len, b=it.wid;   // a along board length, b across
-    var okA = a<=BL && b<=BW;
-    var okB = allowRotate && b<=BL && a<=BW;
-    if(!okA && !okB){ oversize.push(it); return; }
-    place.push(it);
+    var fits=(it.len<=BL && it.wid<=BW) || (allowRotate && it.wid<=BL && it.len<=BW);
+    if(fits) place.push({l:it.len, w:it.wid}); else oversize.push(it);
   });
-  // sort tallest-across first
-  place.sort(function(x,y){ return Math.max(y.len,y.wid)-Math.max(x.len,x.wid); });
-  var boards=[];
-  place.forEach(function(it){
-    var placed=false;
-    for(var bi=0; bi<boards.length && !placed; bi++){
-      var bd=boards[bi];
-      placed = tryOnBoard(bd,it,BL,BW,kerf,allowRotate);
-    }
-    if(!placed){
-      var nb={shelves:[], usedY:0};
-      boards.push(nb);
-      tryOnBoard(nb,it,BL,BW,kerf,allowRotate);
-    }
-  });
-  return {count:boards.length, oversize:oversize};
-}
-function orient(it,BL,BW,allowRotate){
-  // returns list of [px,py] orientations that fit a board
-  var out=[];
-  if(it.len<=BL && it.wid<=BW) out.push([it.len,it.wid]);
-  if(allowRotate && it.wid<=BL && it.len<=BW) out.push([it.wid,it.len]);
-  return out;
-}
-function tryOnBoard(bd,it,BL,BW,kerf,allowRotate){
-  var ors=orient(it,BL,BW,allowRotate);
-  // try existing shelves first
-  for(var s=0;s<bd.shelves.length;s++){
-    var sh=bd.shelves[s];
-    for(var o=0;o<ors.length;o++){
-      var px=ors[o][0], py=ors[o][1];
-      if(py<=sh.h+0.001 && sh.x+px+kerf<=BL+0.001){
-        sh.x+=px+kerf; return true;
-      }
-    }
-  }
-  // new shelf
-  for(var o2=0;o2<ors.length;o2++){
-    var px2=ors[o2][0], py2=ors[o2][1];
-    var add = (bd.usedY>0?kerf:0)+py2;
-    if(bd.usedY+add<=BW+0.001){
-      bd.usedY+=add;
-      bd.shelves.push({h:py2, x:px2});
-      return true;
-    }
-  }
-  return false;
+  return {count:BoardPack.pack(place, {BL:BL, BW:BW, kerf:kerf, trim:trim, rotate:allowRotate}).count, oversize:oversize};
 }
 
 function num(v, d) { v = parseFloat(v); return isNaN(v) ? d : v; }
@@ -85,7 +37,7 @@ function count(lists) {
       for (var i = 0; i < cutN(p, e); i++) map[c].push({ len: e.gflip ? p.W : p.L, wid: e.gflip ? p.L : p.W });
     });
     codes.forEach(function (c) {
-      var pk = packBoards(map[c], BL, BW, kerf, u.grain === '0' || u.grain === 0); big += pk.oversize.length; if (!pk.count) return;
+      var pk = packBoards(map[c], BL, BW, kerf, u.grain === '0' || u.grain === 0, sheetTrim(c, u.thick)); big += pk.oversize.length; if (!pk.count) return;
       if (isBackCode(c)) add('Back panels', 'Back panel, ' + c + ', ' + BL + ' × ' + BW, pk.count, num(u.backPrice, 200));
       else add('Boards', (/^board$/i.test(c) ? 'Board' : 'Board ' + c) + ', ' + BL + ' × ' + BW + (u.thick ? ' × ' + u.thick + ' mm' : ''), pk.count, num(u.boardPrice, 0));
     });
@@ -100,5 +52,5 @@ function count(lists) {
   return { lines: lines, bands: all, big: big };
 }
 
-return { packBoards: packBoards, isDbl: isDbl, cutN: cutN, isBackCode: isBackCode, addBand: addBand, bandRolls: bandRolls, count: count };
+return { packBoards: packBoards, sheetTrim: sheetTrim, isDbl: isDbl, cutN: cutN, isBackCode: isBackCode, addBand: addBand, bandRolls: bandRolls, count: count };
 })();

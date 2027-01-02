@@ -5,11 +5,12 @@
  * "The more you build the more price shows": every part, edge, screw and handle is counted from the parts.
  *
  * WardrobePrice.materials(parts, opt) with parts = [{name, tag, L, W, qty, eb:{t,r,b,l}}] (L = the longer size,
- * along the grain; eb = edge banding, l/r the long edges, 2 = doubled; dbl = doubled part: cut as 2 singles, 36 mm band) and opt = {doorHandle: 0|30|60|100, drawerHandle: 0|30|60|100}.
+ * along the grain; eb = edge banding, l/r the long edges, 2 = doubled; dbl = doubled part: cut as 2 singles, 36 mm band;
+ * board = which board it is cut from, e.g. 'Gloss': colours never share a board) and opt = {doorHandle: 0|30|60|100, drawerHandle: 0|30|60|100}.
  * opt also takes railRuns (hanging rail lengths, mm) and slidingWidth (mm of sliding doors).
  * Returns {lines:[{item, qty, cost, note, group, name, unit}] (group/name/unit feed Job Pricing, js/pricing-handoff.js), total, unpriced:[], boards, bandM, band36M (of which 36 mm)}.
  * Screw counts are an estimate from the joints (see SCREWS) with 10% spare, rounded up to whole boxes.
- * Plain script; sets window.WardrobePrice. */
+ * Plain script; needs js/board-pack.js; sets window.WardrobePrice. */
 (function (root) {
   'use strict';
   var P = {
@@ -67,10 +68,9 @@
       { group: 'Stone fabrication', name: 'Stone fabrication, ' + grade + ', per m²', qty: m2, price: s.fab }] : [];
   }
 
-  // Guillotine shelf packing, first-fit decreasing, grain fixed (length along the board): the same method as
-  // the Cut Sheet's packBoards(), so the board count here matches what the Cut Sheet says.
-  function packCount(items, bl, bw) {
-    var BL = bl || P.boardL, BW = bw || P.boardW, k = P.kerf, boards = [], over = 0;
+  // Boards for these pieces, grain along the board: js/board-pack.js, the same packing the Cut Sheet uses.
+  function packCount(items, bl, bw, trim) {
+    var BL = bl || P.boardL, BW = bw || P.boardW, over = 0;
     // a part longer (or wider) than a board has to be made from joined pieces: count those pieces so the price
     // still grows with the wardrobe, and report how many parts need joining
     var list = [];
@@ -80,18 +80,7 @@
       var nl = Math.ceil(it.L / BL), nw = Math.ceil(it.W / BW);
       for (var i = 0; i < nl * nw; i++) list.push({ L: Math.min(BL, Math.ceil(it.L / nl)), W: Math.min(BW, Math.ceil(it.W / nw)) });
     });
-    list = list.sort(function (x, y) { return Math.max(y.L, y.W) - Math.max(x.L, x.W); });
-    list.forEach(function (it) {
-      for (var i = 0; i < boards.length; i++) if (fit(boards[i], it)) return;
-      var nb = { shelves: [], usedY: 0 }; boards.push(nb); fit(nb, it);
-    });
-    function fit(bd, it) {
-      for (var s = 0; s < bd.shelves.length; s++) { var sh = bd.shelves[s]; if (it.W <= sh.h && sh.x + it.L + k <= BL) { sh.x += it.L + k; return true; } }
-      var add = (bd.usedY ? k : 0) + it.W;
-      if (bd.usedY + add <= BW) { bd.usedY += add; bd.shelves.push({ h: it.W, x: it.L }); return true; }
-      return false;
-    }
-    return { count: boards.length, oversize: over };
+    return { count: root.BoardPack.pack(list.map(function (i) { return { l: i.L, w: i.W }; }), { BL: BL, BW: BW, kerf: P.kerf, trim: trim == null ? root.BoardPack.TRIM : trim }).count, oversize: over };
   }
 
   function is(p, re) { return re.test(p.name.toLowerCase()); }
@@ -121,12 +110,12 @@
 
   function materials(parts, opt) {
     opt = opt || {};
-    var lines = [], unpriced = [], boardItems = [], backItems = [], sides = [], bandMM = 0, band36 = 0, s2 = 0, s1 = 0, doors = 0, fronts = 0;
+    var lines = [], unpriced = [], boardItems = {}, backItems = [], sides = [], bandMM = 0, band36 = 0, s2 = 0, s1 = 0, doors = 0, fronts = 0;
     parts.forEach(function (p) {
       var q = p.qty || 1, L = Math.max(p.L, p.W), W = Math.min(p.L, p.W), e = p.eb || {};
       if (is(p, /back panel/)) { for (var j = 0; j < q; j++) backItems.push({ L: L, W: W }); return; }  // thin back board, its own sheets
       var two = p.dbl || e.l === 2 || e.r === 2 || e.t === 2 || e.b === 2;
-      for (var i = 0; i < q * (two ? 2 : 1); i++) boardItems.push({ L: L, W: W });   // doubled (two boards glued into one), 2 singles a part
+      for (var i = 0; i < q * (two ? 2 : 1); i++) (boardItems[p.board || ''] = boardItems[p.board || ''] || []).push({ L: L, W: W });   // doubled (two boards glued into one), 2 singles a part
       var mm = (((e.l ? 1 : 0) + (e.r ? 1 : 0)) * L + ((e.t ? 1 : 0) + (e.b ? 1 : 0)) * W) * q; bandMM += mm; if (two) band36 += mm;
       var sc = screwsFor(p); s2 += sc[0] * q; s1 += sc[1] * q;
       if (p.tag === 'door') doors += q;
@@ -134,7 +123,8 @@
       if (is(p, /drawer box side/)) for (var k = 0; k < q; k++) sides.push(L);
     });
     var BL = opt.board ? opt.board[0] : P.boardL, BW = opt.board ? opt.board[1] : P.boardW;   // opt.board: [length, width] (kitchen board-size setting)
-    var pk = packCount(boardItems, BL, BW);
+    var pk = { count: 0, oversize: 0 };
+    Object.keys(boardItems).forEach(function (c) { var n = packCount(boardItems[c], BL, BW); pk.count += n.count; pk.oversize += n.oversize; });
     lines.push({ group: 'Boards', name: 'Laminate board ' + BL + ' × ' + BW, unit: P.board, item: pk.count + ' laminate board' + (pk.count === 1 ? '' : 's') + ', ' + BL + ' × ' + BW, qty: pk.count, cost: pk.count * P.board, note: 'GH₵' + P.board + ' a board' + (pk.oversize ? '; ' + pk.oversize + ' part' + (pk.oversize > 1 ? 's are' : ' is') + ' longer than a board and must be joined (or split the wardrobe into more carcasses)' : '') });
     var bandM = Math.ceil(bandMM / 1000), rolls = 0;
     [['18', bandMM - band36, P.bandRoll], ['36', band36, P.bandRoll36]].forEach(function (b) {
@@ -167,7 +157,7 @@
     runs.forEach(function (len) { for (var b = 0; b < bins.length; b++) if (bins[b] + len <= P.railM) { bins[b] += len; return; } bins.push(len); });
     var railLen = Math.max(bins.length, Math.ceil(runs.length / 2));
     if (railLen) lines.push({ group: 'Fixtures', name: 'Hanging rail, 3 m with brackets', unit: P.rail, item: 'Hanging rail, 3 m with brackets', qty: railLen, cost: railLen * P.rail, note: runs.length + ' rail' + (runs.length > 1 ? 's' : '') + ' cut from ' + railLen + ' length' + (railLen > 1 ? 's' : '') + ', GH₵' + P.rail + ' each' });
-    if (backItems.length) { var bk = packCount(backItems).count; lines.push({ group: 'Back panels', name: 'Back panel board 2440 × 1220', unit: P.back, item: 'Back panel board, 2440 × 1220', qty: bk, cost: bk * P.back, note: bk + ' sheet' + (bk > 1 ? 's' : '') + ', GH₵' + P.back + ' a sheet' }); }
+    if (backItems.length) { var bk = packCount(backItems, 0, 0, 0).count; lines.push({ group: 'Back panels', name: 'Back panel board 2440 × 1220', unit: P.back, item: 'Back panel board, 2440 × 1220', qty: bk, cost: bk * P.back, note: bk + ' sheet' + (bk > 1 ? 's' : '') + ', GH₵' + P.back + ' a sheet' }); }
     if (opt.slidingWidth > 0) { var ts = Math.ceil(opt.slidingWidth / P.trackM); lines.push({ group: 'Fixtures', name: 'Sliding door track set, 10 ft', unit: P.track, item: 'Sliding door track, 10 ft set', qty: ts, cost: ts * P.track, note: ts + ' set' + (ts > 1 ? 's' : '') + ' for ' + Math.round(opt.slidingWidth) + ' mm, GH₵' + P.track + ' a set' }); }
     var total = lines.reduce(function (t, l) { return t + l.cost; }, 0);
     return { lines: lines, total: total, unpriced: unpriced, boards: pk.count, oversize: pk.oversize, bandM: bandM, band36M: Math.ceil(band36 / 1000) };

@@ -743,7 +743,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 <script src="js/smart/engine.js?v=20261231b"></script>
 <script src="js/smart/walkin.js?v=20261231"></script>
 <script src="js/smart/furniture.js?v=20261231c"></script>
-<script src="js/smart/price.js?v=20261231"></script>
+<script src="js/board-pack.js?v=20270102c"></script>
+<script src="js/smart/price.js?v=20270102c"></script>
 <script src="js/pricing-handoff.js?v=20261224"></script>
 <script src="js/cutlist-3d.js?v=20261229"></script>
 <script>
@@ -1100,8 +1101,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
 
   // ---- what the materials cost (js/smart/price.js); clients see materials only, no labour (owner 2026-11-21) ----
   function wMaterials() {
-    var r = last.r, dbl = function (e) { return e.t === 2 || e.r === 2 || e.b === 2 || e.l === 2; };
-    return WardrobePrice.materials(r.parts.map(function (p) { return { name: p.name, tag: p.tag, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: p.band, dbl: dbl(p.band) }; }), { doorHandle: WS.hd, drawerHandle: 30,
+    var r = last.r, code = wCodeOf(), dbl = function (e) { return e.t === 2 || e.r === 2 || e.b === 2 || e.l === 2; };
+    return WardrobePrice.materials(r.parts.map(function (p) { return { name: p.name, tag: p.tag, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: p.band, dbl: dbl(p.band), board: code({ name: p.name, fin: SmartEngine.finishOf(p) }) }; }), { doorHandle: WS.hd, drawerHandle: 30,
       railRuns: r.boxes.filter(function (b) { return b.hardware && b.name === 'Hanging rail'; }).map(function (b) { return Math.round(Math.max(b.w, b.d)); }), slidingWidth: r.slideW });
   }
   function ghs(v) { return 'GH₵ ' + Math.round(v).toLocaleString('en-GH'); }
@@ -1304,8 +1305,8 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   // What to buy for the design on screen: for "Price this job", and kept in every save (`buy`) so the materials list on a
   // project can count it without running the engine (js/materials.js, 2026-12-31).
   function buyList() {
-    var sp = last.spec, r = last.r, K = last.kit;
-    var rows = (last.fur ? gluedPairs(r.parts) : r.parts).map(function (p) { return { name: p.name, tag: p.tag, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: EB(p, sp.shop) }; });
+    var sp = last.spec, r = last.r, K = last.kit, cb = $('k-cboard').value.trim(), fb = $('k-fboard').value.trim();   // matte and gloss never share a board
+    var rows = (last.fur ? gluedPairs(r.parts) : r.parts).map(function (p) { return { name: p.name, tag: p.tag, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: EB(p, sp.shop), board: K && SmartEngine.finishOf(p) === 'gloss' ? fb : cb }; });
     var lines, note;
     if (K) {
       // boards, backs and edge band from the parts; the screw estimate is for wardrobes, so kitchens take the engine's own hardware list

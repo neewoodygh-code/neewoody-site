@@ -641,7 +641,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
         <div class="fld"><label for="s-bw">Board width</label><input id="s-bw" type="number" value="1220" inputmode="decimal" oninput="onSetting()"></div>
       </div>
       <div class="grid3" style="margin-top:.7rem">
-        <div class="fld"><label for="s-kerf">Saw kerf (mm)</label><input id="s-kerf" type="number" value="4" inputmode="decimal" oninput="onSetting()"><div class="hint">Cut allowance</div></div>
+        <div class="fld"><label for="s-kerf">Saw kerf (mm)</label><input id="s-kerf" type="number" value="4" inputmode="decimal" oninput="onSetting()"><div class="hint">Cut allowance. 4 mm is also trimmed off each board edge.</div></div>
         <div class="fld"><label for="s-waste">Waste %</label><input id="s-waste" type="number" value="12" inputmode="decimal" oninput="onSetting()"><div class="hint">Buffer on area</div></div>
         <div class="fld"><label for="s-grain">Grain</label>
           <select id="s-grain" onchange="onSetting()">
@@ -849,7 +849,8 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 })();
 </script>
 <script src="js/tool-settings.js?v=20261124"></script>
-<script src="js/cut-count.js?v=20261231e"></script>
+<script src="js/board-pack.js?v=20270102c"></script>
+<script src="js/cut-count.js?v=20270102c"></script>
 <script src="js/pricing-handoff.js?v=20261224"></script>
 <script>
 // ══════════════════════════════════════════════════════
@@ -872,7 +873,7 @@ var curListId = null; // the specific cut list within that project (null = new/u
 var session = { loggedIn:false, logoUrl:'', photoUrl:'', name:'', phone:'', area:'' };
 
 function uid(){ return 'p'+(seq++); }
-var packBoards=CutCount.packBoards, isDbl=CutCount.isDbl, cutN=CutCount.cutN, isBackCode=CutCount.isBackCode, addBand=CutCount.addBand, bandRolls=CutCount.bandRolls;   // js/cut-count.js
+var packBoards=CutCount.packBoards, sheetTrim=CutCount.sheetTrim, isDbl=CutCount.isDbl, cutN=CutCount.cutN, isBackCode=CutCount.isBackCode, addBand=CutCount.addBand, bandRolls=CutCount.bandRolls;   // js/cut-count.js
 function num(v,def){ v=parseFloat(v); return isNaN(v)?(def||0):v; }
 function sharedUnit(){ try{ return localStorage.getItem('nwd-units')==='cm'?'cm':'mm'; }catch(e){ return 'mm'; } }
 function toMM(v){ return U.unit==='cm' ? v*10 : v; }
@@ -1767,7 +1768,7 @@ function listStats(data){
       pieces += cutN(p,e); rows++;
       for(var i=0;i<cutN(p,e);i++) items.push({len:vlen,wid:hlen});
     });
-    var nb=packBoards(items,BL,BW,kerf,allowRot).count; boards += nb; boardCost += nb*sheetPrice(c,pu);
+    var nb=packBoards(items,BL,BW,kerf,allowRot,sheetTrim(c,u.thick)).count; boards += nb; boardCost += nb*sheetPrice(c,pu);
   });
   // Fall back to the current prices for lists saved before pricing existed.
   var bandM=(bands.s+bands.d)/1000;
@@ -2118,7 +2119,7 @@ function partBox(p, fallback){
   return '<div class="eb-item">'+svg+'<div class="eb-part-name">'+esc((p.name&&p.name.trim())||fallback||'Part')+(isDbl(eb)?' <span class="eb-dbl">('+cutN(p,eb)+' singles, glue in pairs: makes '+p.qty+')</span>':'')+'</div></div>';
 }
 
-// ── BOARD PACKING (guillotine shelf, first-fit-decreasing) ──
+// ── BOARD PACKING (straight saw cuts, js/board-pack.js) ──
 // Grain fixed: part length runs along board length. Plain: may rotate. The code is in js/cut-count.js (shared with projects).
 
 // ── RENDER ──
@@ -2155,7 +2156,7 @@ function renderSummary(gs){
       net += (p.L*p.W)*cutN(p,eb);
       for(var i=0;i<cutN(p,eb);i++) items.push({len:vlen,wid:hlen});
     });
-    var pk=packBoards(items,BL,BW,kerf,allowRot);
+    var pk=packBoards(items,BL,BW,kerf,allowRot,sheetTrim(g.code,U.thick));
     var netM=net/1e6;
     var sp=sheetPrice(g.code), gCost = pk.count*sp + bandCost(gb);
     boardCost += pk.count*sp; if(isBackCode(g.code)){ backN+=pk.count; backCost+=pk.count*sp; }
@@ -2250,7 +2251,7 @@ function buildSheetTable(gs){
       addBand(gb,p,eb);
       for(var i=0;i<cutN(p,eb);i++) items.push({len:len,wid:wid});
     });
-    var pk=packBoards(items,BL,BW,kerf,allowRot);
+    var pk=packBoards(items,BL,BW,kerf,allowRot,sheetTrim(g.code,U.thick));
     var pcs=items.length;
     body='<div class="grp" data-code="'+esc(g.code)+'">'+
       '<div class="grp-hd"><span class="grp-code">'+esc(g.code)+'</span>'+
