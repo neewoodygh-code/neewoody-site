@@ -728,10 +728,10 @@ body[data-sizes=cm] .planwarn > b::after, body[data-sizes=cm] .warns > b::after 
   <span class="copy">&copy; 2015&ndash;<span id="footer-year"></span> Neewoody Custom Woodwork, Accra. All rights reserved. The tools may not be copied or resold.</span>
 </footer>
 
-<script src="js/concierge.js?v=20261113b"></script>
-<script src="js/my-files.js?v=20261231d"></script>
+<script src="js/concierge.js?v=20270102"></script>
+<script src="js/my-files.js?v=20270102"></script>
 <script src="js/room.js?v=20261230b"></script>
-<script src="js/tool-bar.js?v=20261231d"></script>
+<script src="js/tool-bar.js?v=20270102"></script>
 <script>
 (function(){ var m = window.Concierge && Concierge.tokenAlive && Concierge.tokenAlive();
   document.querySelectorAll('[data-cc-home]').forEach(function(a){ a.href = m ? '/concierge/profile.html' : '/concierge/'; });
@@ -1301,10 +1301,9 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     if (/^J-profile handle/.test(k) && r && r.jPieces && r.jPieces.length) { var b = profileBars(r.jPieces); return { name: 'J-profile handle, 3 m length', qty: b, label: n + ' × J-profile handle, cut to front width (' + b + ' length' + (b > 1 ? 's' : '') + ' of 3 m)' }; }
     return { name: k, qty: n, label: n + ' × ' + k };
   }
-  // "Price this job" (members only, 2026-11-21): the materials go to Job Pricing as a new quote (js/pricing-handoff.js)
-  $('toPrice').onclick = function () {
-    if (!last || !acked()) return;
-    if (!PricingHandoff.member()) { PricingHandoff.send({}); return; }
+  // What to buy for the design on screen: for "Price this job", and kept in every save (`buy`) so the materials list on a
+  // project can count it without running the engine (js/materials.js, 2026-12-31).
+  function buyList() {
     var sp = last.spec, r = last.r, K = last.kit;
     var rows = (last.fur ? gluedPairs(r.parts) : r.parts).map(function (p) { return { name: p.name, tag: p.tag, L: Math.max(p.a, p.b), W: Math.min(p.a, p.b), qty: p.qty, eb: EB(p, sp.shop) }; });
     var lines, note;
@@ -1340,7 +1339,14 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
       r.bought.forEach(function (b) { lines.push({ group: 'Fixtures', name: b, qty: 1, price: 0 }); });
       note = 'Smart Generator: ' + sp.title + '. ' + (WS.hd ? 'Door handles counted as ' + WS.hd + ' cm, ' : 'No door handles; ') + '30 cm on drawers; screws are an estimate.' + (r.bought.length ? ' Glass and mirrors have no price yet: fill them in.' : '');
     }
-    PricingHandoff.send({ from: 'Smart Generator', project: inProject(), item: last.fur ? (sp.name || 'Furniture') : K ? 'Kitchen, worktop ' + sp.worktop : sp.title, note: note, lines: lines });
+    return { lines: lines, note: note, item: last.fur ? (sp.name || 'Furniture') : K ? 'Kitchen, worktop ' + sp.worktop : sp.title };
+  }
+  // "Price this job" (members only, 2026-11-21): the materials go to Job Pricing as a new quote (js/pricing-handoff.js)
+  $('toPrice').onclick = function () {
+    if (!last || !acked()) return;
+    if (!PricingHandoff.member()) { PricingHandoff.send({}); return; }
+    var b = buyList();
+    PricingHandoff.send({ from: 'Smart Generator', project: inProject(), item: b.item, note: b.note, lines: b.lines });
   };
   $('doPrint').onclick = function print1() {
     if (!last || !acked() || !canPrint(print1)) return;
@@ -1930,7 +1936,9 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
   function saveDesign(copy) {
     if (saving || !needMember('Saving to My files')) return Promise.resolve(false);
     var d = doc(), data = design(), s = sig(data);
-    function kept(f) { d.file = meta(f, d.file); d.mark = d.base = s; keepDocs(); showCur(); say('Saved "' + f.name + '".'); return true; }
+    // the materials go with the save; without them (nothing built yet) the project page asks to open and save it again
+    try { clearTimeout(timer); go(); if (last) data.buy = buyList().lines.map(function (l) { return { group: l.group, name: l.name, qty: l.qty, price: l.price || 0 }; }); } catch (e) {}
+    function kept(f) { d.file = meta(f, d.file); d.mark = s; d.base = sig(data); keepDocs(); showCur(); say('Saved "' + f.name + '".'); return true; }
     function busy(on) { saving = on; $('fSave').disabled = $('cSave').disabled = on; }
     function asNew() {
       return MyFiles.clients().then(function (c) {
@@ -2052,9 +2060,9 @@ document.getElementById('footer-year').textContent = new Date().getFullYear();
     current: function () { return doc().file ? doc().file.name : ''; },
     list: function () {
       return Promise.all([MyFiles.clients(), MyFiles.list(), Concierge.api('/cutlists').catch(function () { return {}; })]).then(function (r) {
-        fileClients = r[0]; var old = (r[2].cutlists || []).map(function (c) { return { id: 'c' + c.id, cl: c.id, name: c.name, where: 'From the old Cutlist', updated: c.updated_at }; }), nm = {}; r[0].forEach(function (c) { nm[c.id] = c.name; });
+        fileClients = r[0]; var old = (r[2].cutlists || []).map(function (c) { return { id: 'c' + c.id, cl: c.id, name: c.name, client: '', where: 'From the old Cutlist', updated: c.updated_at }; }), nm = {}; r[0].forEach(function (c) { nm[c.id] = c.name; });
         return r[1].filter(function (f) { return f.tool === 'smart'; }).map(function (f) {
-          return { id: f.id, name: f.name, where: (nm[f.client_id] || '') + (f.job ? ' › ' + f.job : ''), updated: f.updated_at, f: f };
+          return { id: f.id, name: f.name, client: nm[f.client_id] || '', where: (nm[f.client_id] || '') + (f.job ? ' › ' + f.job : ''), updated: f.updated_at, f: f };
         }).concat(old);
       });
     },

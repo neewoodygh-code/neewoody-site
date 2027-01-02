@@ -68,8 +68,8 @@
   // than the account's. Never fails as a whole: what could not be loaded is named in `warn`.
   M.saves = function (o) {
     o = o || {};
-    var names = ['My files', 'your clients', 'cutlists', 'Cut Sheet projects', 'Job Pricing quotes', 'invoices', 'your folders', 'your project details', 'your pricing settings'], none = Promise.resolve(null);
-    var calls = [M.list(), M.clients(), api('/cutlists'), o.cutsheets ? none : api('/cutsheets'), o.quotes ? none : api('/pricing/quotes'), o.invoices ? none : api('/invoices'), api('/places'), api('/projects'), o.config ? api('/pricing/config') : none];
+    var names = ['My files', 'your clients', 'cutlists', 'Cut Sheet projects', 'Job Pricing quotes', 'invoices', 'your folders', 'your project details', 'your pricing settings', 'your materials'], none = Promise.resolve(null);
+    var calls = [M.list(), M.clients(), api('/cutlists'), o.cutsheets ? none : api('/cutsheets'), o.quotes ? none : api('/pricing/quotes'), o.invoices ? none : api('/invoices'), api('/places'), api('/projects'), o.config ? api('/pricing/config') : none, o.config ? api('/materials') : none];   // config and materials: Home only
     return Promise.all(calls.map(function (p) { return p.then(function (v) { return { v: v }; }, function (e) { return { e: e }; }); })).then(function (res) {
       var V = function (i) { return res[i].v || null; }, data = function (i) { return ((V(i) || {}).data || {}).list || []; }, rows = [];
       var files = V(0) || [], clients = V(1) || [], quotes = o.quotes || (V(4) || {}).quotes || [], cutlists = (V(2) || {}).cutlists || [], byId = {}, byName = {}, places = {};
@@ -92,14 +92,25 @@
       quotes.forEach(function (q) { old('quote', q.id || q.refId, folderOf(q.clientId, q.client), (q.refId ? q.refId + ' ' : '') + (q.item || 'Quote'), q.updatedAt || q.createdAt, { q: q }); });
       (o.invoices || data(5)).forEach(function (e) {
         var kind = e.docType === 'quote' ? 'Quote' : e.docType === 'receipt' ? 'Receipt' : 'Invoice';
-        old('invoice', e.savedId || e.number, folderOf(null, e.client), kind + ' ' + (e.number || '') + (e.project ? ', ' + e.project : ''), e.savedAt, { inv: e });
+        old('invoice', e.savedId || e.number, folderOf(null, String(e.client || '').trim().split(/\r?\n/)[0]), kind + ' ' + (e.number || '') + (e.project ? ', ' + e.project : ''), e.savedAt, { inv: e });
       });
       rows.forEach(function (r) { r.t = M.ms(r.date); });
-      return { files: files, clients: clients, quotes: quotes, cutlistCount: cutlists.length, projects: (V(7) || {}).projects || [], config: (V(8) || {}).config || null, rows: rows,
+      return { files: files, clients: clients, quotes: quotes, cutlistCount: cutlists.length, projects: (V(7) || {}).projects || [], config: (V(8) || {}).config || null, materials: (V(9) || {}).materials || null, rows: rows,
         warn: names.filter(function (n, i) { return res[i].e; }).map(function (n) { return 'Could not load ' + n + ' just now.'; }),
         down: !!(res[1].e || res[6].e || res[7].e) };   // down: without these the projects would be wrong
     });
   };
+  // everything a save can be found by, for Concierge.find: its client as filed and as written in the tool, project, number, lists
+  M.hay = function (r) {
+    var i = r.inv || {}, q = r.q || {}, g = r.group || {};
+    return [r.name, r.folder, r.own, r.job, M.TOOL[r.tool], i.client, i.project, i.number, q.client, q.item, q.refId, q.notes, g.name].concat((g.lists || []).map(function (l) { return l.name; })).filter(Boolean).join(' \n');
+  };
+  // a project also by its client's number and the client written on its quotes and invoices
+  M.projectHay = function (p, m) {
+    var c = m.byId[p.cid] || {}, r = p.rec || {};
+    return [p.name, p.client, r.address, r.notes, c.phone].concat(p.rows.map(function (x) { return [x.own, (x.inv || x.q || {}).client].join(' '); })).filter(Boolean).join(' \n');
+  };
+  M.clientHay = function (g) { return [g.name || 'No client', g.rec && g.rec.phone, g.rec && g.rec.notes].filter(Boolean).join(' \n'); };
   M.model = function (st) {
     var m = { projects: [], clients: [], byId: {} }, idOf = {}, map = {}, groups = {};
     (st.clients || []).forEach(function (c) { m.byId[c.id] = c; idOf[low(c.name)] = c.id; });

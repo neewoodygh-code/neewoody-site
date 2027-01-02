@@ -215,18 +215,6 @@
   .sig-prev img{max-height:70px;max-width:100%}
   #doc .empty-hint{color:#b04030;font-style:italic}
 
-  /* ── OVERLAYS (library / backup) ── */
-  .ig-overlay{position:fixed;inset:0;background:rgba(28,26,23,.55);z-index:400;display:none;align-items:flex-start;justify-content:center;padding:2.4rem 1rem;overflow-y:auto}
-  .ig-overlay.on{display:flex}
-  .ig-panel{background:var(--cream);border-radius:12px;max-width:560px;width:100%;padding:1.3rem 1.3rem 1.5rem}
-  .ig-panel h3{font-family:var(--serif);color:var(--navy);margin-bottom:.2rem}
-  .ig-panel .sub{font-size:.8rem;color:var(--muted);margin-bottom:1rem}
-  .lib-row{background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:.7rem .8rem;margin-bottom:.6rem;display:flex;flex-wrap:wrap;align-items:center;gap:.7rem}
-  .lib-row .li-main{flex:1 1 12rem;min-width:0}
-  .lib-row .li-t{font-weight:600;font-size:.9rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .lib-row .li-m{font-size:.72rem;color:var(--muted);font-family:var(--mono)}
-  .lib-row .li-tot{font-family:var(--serif);font-weight:700;color:var(--navy);font-size:.95rem;white-space:nowrap}
-  .lib-empty{text-align:center;color:var(--muted);font-size:.85rem;padding:1.4rem 0}
   .ig-foot{text-align:center;font-size:.72rem;color:var(--muted);padding:1.5rem 1rem 0}
   .warnbar{background:rgba(176,64,48,.1);border:1px solid rgba(176,64,48,.35);color:#8a2f22;border-radius:8px;padding:.55rem .8rem;font-size:.82rem;margin-bottom:1rem;display:none}
   .warnbar.on{display:block}
@@ -249,7 +237,7 @@
   /* re-skin: flat navy opening band, no badge, calmer title */
   .ig-hero::before,.ig-badge{display:none}
   .ig-hero h1{font-weight:600;letter-spacing:-.01em}
-  #gate h2,.ig-panel h3,.items-foot .gt,.lib-row .li-tot{font-weight:600}
+  #gate h2,.items-foot .gt{font-weight:600}
   :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   /* small phones: item rows and two-up fields shrink to the screen instead of pushing it sideways */
   @media(max-width:400px){
@@ -259,7 +247,7 @@
   }
 
   @media print{
-    .ig-top,.ig-hero,#inputCol,.ig-actions,.prev-note,.ig-foot,.ig-overlay,.warnbar{display:none!important}
+    .ig-top,.ig-hero,#inputCol,.ig-actions,.prev-note,.ig-foot,.warnbar{display:none!important}
     body{background:#fff}
     .ig-wrap{max-width:none;margin:0;padding:0}
     .ig-cols{display:block}
@@ -491,21 +479,9 @@
   </div>
 </div>
 
-<!-- Library overlay -->
-<div class="ig-overlay" id="libOverlay" onclick="if(event.target===this)closeLib()">
-  <div class="ig-panel">
-    <h3>My invoices</h3>
-    <div class="sub">Synced to your account. Tap to open.</div>
-    <div id="libList"></div>
-    <div style="display:flex;justify-content:flex-end;margin-top:.6rem">
-      <button class="btn ghost sm" onclick="closeLib()">Close</button>
-    </div>
-  </div>
-</div>
-
-<script src="js/concierge.js?v=20261113b"></script>
-<script src="js/tool-bar.js?v=20261231d"></script>
-<script src="js/my-files.js?v=20261231d"></script>
+<script src="js/concierge.js?v=20270102"></script>
+<script src="js/tool-bar.js?v=20270102"></script>
+<script src="js/my-files.js?v=20270102"></script>
 <script src="js/tool-settings.js?v=20261124"></script>
 <script>
 /* ============================================================
@@ -1119,17 +1095,22 @@ function chooseInvProject(){
     persist(); syncForm(); renderDoc();
   }).catch(projFail);
 }
+// a saved document's total, in its own currency (not the open one's)
+function listTotal(e){ var open=INV.currency; try{ INV.currency=(e.data&&e.data.currency)||'GH₵'; return moneyR({min:+e.total||0, max:(e.totalMax!=null?+e.totalMax:+e.total||0)}); } finally{ INV.currency=open; } }
 // The shared Files panel (js/tool-bar.js, 2026-11-24): open, duplicate, download, upload and delete (with Undo) saved
 // documents without leaving the page. Same storage as My invoices (this device + account sync).
 function invName(e){ var c=(e.client||'').split(/\n/)[0]; return docLabel(e.docType)+' '+(e.number||'')+(c?' · '+c:''); }
 if(window.ToolBar) ToolBar.files({
-  title:'Invoices, quotes and receipts', noun:'document', member:true, kind:'invoice', tab:'Documents', one:'invoice',
+  title:'Invoices, quotes and receipts', noun:'document', member:true, kind:'invoice', tab:'Documents', one:'invoice', sort:'client',
   saves:function(){ return { invoices:getList() }; },
   setSaves:function(l){ if(!lsSet(K_LIST,l)) throw new Error('this browser has no room left to save it.'); schedulePush(); },
   openRow:function(r){ loadInvoice(r.inv.savedId); window.scrollTo(0,0); },
   current:function(){ return INV && INV.savedId ? invName(INV) : ''; },
   more:[['New', function(){ newInvoice(); }]],
-  list:function(){ return getList().map(function(e){ return { id:e.savedId, name:invName(e), where:FILED.of(e.savedId) ? MyFiles.projectLabel(FILED.of(e.savedId)) : e.project||'', updated:new Date(e.savedAt||0).toISOString() }; }); },
+  list:function(){ return getList().map(function(e){
+    var p=FILED.of(e.savedId), c=(e.client||'').split(/\n/)[0].trim(), kind=docLabel(e.docType)+(e.number?' '+e.number:'');
+    return { id:e.savedId, name:[c||(p&&p.client)||'No client', e.project].filter(Boolean).join(' · '), short:e.project||docLabel(e.docType), client:(p&&p.client)||c,
+      detail:[kind, fmtDate(e.date), p?'in '+p.project:'not in a project'].filter(Boolean).join(' · '), amount:listTotal(e), updated:new Date(e.savedAt||0).toISOString() }; }); },
   open:function(it){ loadInvoice(it.id); window.scrollTo(0,0); },
   save:function(){ saveInvoice(); },
   upload:function(){ ToolBar.pickFile(function(f){ MyFiles.readUpload(f).then(function(o){
@@ -1153,41 +1134,19 @@ function invDeepLink(){
   var v=decodeURIComponent(m[1]), e=getList().find(function(x){ return x.savedId===v || x.number===v; });
   if(e){ loadInvoice(e.savedId); history.replaceState(null,'',location.pathname+location.search); }
 }
-function openLib(){ renderLib(); document.getElementById('libOverlay').classList.add('on'); }
-function closeLib(){ document.getElementById('libOverlay').classList.remove('on'); }
-function renderLib(){
-  var list=getList().slice().sort(function(a,b){return (b.savedAt||0)-(a.savedAt||0);});
-  var el=document.getElementById('libList');
-  if(!list.length){ el.innerHTML='<div class="lib-empty">No saved invoices yet. Fill one in and press <b>Save</b>.</div>'; return; }
-  el.innerHTML=list.map(function(e){
-    var t=docLabel(e.docType);
-    return '<div class="lib-row">'
-      +'<div class="li-main" style="cursor:pointer" onclick="loadInvoice(\''+e.savedId+'\')">'
-      +  '<div class="li-t">'+esc((e.client||'').split(/\n/)[0]||'(no client)')+(e.project?' · '+esc(e.project):'')+'</div>'
-      +  '<div class="li-m">'+t+' '+esc(e.number||'')+' · '+fmtDate(e.date)+(FILED.of(e.savedId)?' · in '+esc(MyFiles.projectLabel(FILED.of(e.savedId))):'')+'</div>'
-      +'</div>'
-      +'<div class="li-tot">'+moneyR({min:+e.total||0, max:(e.totalMax!=null?+e.totalMax:+e.total||0)})+'</div>'
-      +'<button class="btn ghost sm" onclick="fileInvoice(\''+e.savedId+'\').then(renderLib).catch(projFail)">'+(FILED.of(e.savedId)?'Move':'Put in a project')+'</button>'
-      +'<button class="btn ghost sm" onclick="dupInvoice(\''+e.savedId+'\')">Copy</button>'
-      +'<button class="rm" style="font-size:1.2rem" title="Delete" onclick="delInvoice(\''+e.savedId+'\')">×</button>'
-      +'</div>';
-  }).join('');
-}
+// My invoices (2027-01-02): the Files panel, grouped by client, in place of the old pop-up
+function openLib(){ ToolBar.openFiles(); }
 function loadInvoice(id){
   var e=getList().find(function(x){return x.savedId===id;}); if(!e) return;
   INV=JSON.parse(JSON.stringify(e.data)); if(!INV.currency) INV.currency='GH₵';
-  persist(); syncForm(); renderItems(); renderDoc(); syncBalance(); closeLib();
+  persist(); syncForm(); renderItems(); renderDoc(); syncBalance();
 }
 function dupInvoice(id){
   var e=getList().find(function(x){return x.savedId===id;}); if(!e) return;
   var copy=JSON.parse(JSON.stringify(e.data));
   copy.savedId=null; copy.date=todayISO(); copy.numberEdited=false; copy.number=numberForDate(copy.date); copy.paid=0; var home=FILED.of(id); if(home) copy.fileIn=home;   // the copy goes in the same project
-  INV=copy; persist(); syncForm(); renderItems(); renderDoc(); syncBalance(); closeLib();
+  INV=copy; persist(); syncForm(); renderItems(); renderDoc(); syncBalance();
   toast('Copied to a new '+docLabel(copy.docType).toLowerCase());
-}
-function delInvoice(id){
-  if(!confirm('Delete this saved invoice? This cannot be undone.')) return;
-  setList(getList().filter(function(x){return x.savedId!==id;})); renderLib();
 }
 function newInvoice(){
   if((INV.client||INV.project||grandTotal()>0) && !confirm('Start a new blank invoice? Save first if you want to keep the current one.')) return;

@@ -13,7 +13,11 @@
  * get a second tab with the real projects from Home (js/my-files.js groups them), each opening to everything saved in it. What
  * belongs to this tool opens here, the rest in its own tool. Adapter: kind (its name in MyFiles.TOOL), tab (label of its own
  * tab), one ('cut list', for "New cut list here"), saves() (its own newest list, see MyFiles.saves), openRow(row, sub).
- * ToolBar.openFiles('projects') opens that tab, ToolBar.openFiles({client_id, client, project}) one project.
+ * Clients tab and one search (2027-01-02, owner: "clients would actually come before projects" and "typing a client's name doesn't bring up
+ * anything associated with them"): a client opens to its projects, then what is saved for it in no project. Typing in Search looks
+ * through clients, projects and every tool's saves whichever tab is open. Adapter: sort:'client' starts its own tab grouped by
+ * client; list() items may carry client, short (the name under its client), detail (the small line) and amount.
+ * ToolBar.openFiles('projects' or 'clients') opens that tab, ToolBar.openFiles({client_id, client, project}) one project.
  * What belongs to this tool has the same ⋯ menu there as in its own tab (Rename, Move, Delete...), matched to list() by id: itemId.
  * ToolBar.remove(item) deletes one, with Undo, from a button of the tool's own.
  * Upload files (2026-12-31) in an open project takes every tool's downloaded file, see MyFiles.addUploads; the three tools that
@@ -61,6 +65,7 @@
     '.fp-pop button:hover,.fp-pop button:focus-visible{background:#efe9df}.fp-pop .del{color:#8a2a1a}' +
     '.fp-tabs{display:flex;gap:.3rem;padding:.6rem 1rem 0}.fp-tabs[hidden]{display:none}.fp-tabs button{flex:1;border:0;border-bottom:3px solid transparent;background:none;padding:.5rem .4rem;font-weight:600;color:#554d43}.fp-tabs button:hover{background:#efe9df}.fp-tabs button[aria-pressed=true]{color:#1f2f58;border-color:#1f2f58}' +
     '.fp-list a.fp-open{text-decoration:none;box-sizing:border-box}.fp-in button.fp-put{border:1px solid #1f2f58;background:none;color:#1f2f58;border-radius:5px;padding:.4rem .6rem;margin:0 .8rem 0 .3rem;font-size:.8rem;font-weight:600;flex:none}' +
+    '.fp-amt{float:right;font-weight:600;margin-left:.6rem;color:#1f2f58;font-size:.9rem;white-space:nowrap}.fp-grp.cl{font-size:.92rem;color:#17130f;background:#efe9df;padding:.5rem 1rem;margin-top:.6rem}.fp-grp.cl small{font-weight:400;font-size:.78rem;color:#554d43}' +
     '.fp-acts a{display:inline-flex;align-items:center;color:#1f2f58;font-weight:600;font-size:.88rem;padding:.5rem .3rem}.fp-in :focus-visible{outline:2px solid #1f2f58;outline-offset:-2px}' +
     '.fp-msg{padding:1rem;color:#554d43}.fp-toast{position:absolute;left:1rem;right:1rem;bottom:1rem;background:#17130f;color:#fff;border-radius:6px;padding:.7rem .9rem;display:flex;gap:.8rem;align-items:center;font-size:.9rem}' +
     '.fp-toast button{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:5px;padding:.35rem .7rem;font-weight:600}' +
@@ -112,29 +117,29 @@
   function setMenu(on) { menu.hidden = !on; menuBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) menu.querySelector('a').focus(); }
 
   // ---------------- the Files panel ----------------
-  var dlg, listEl, curEl, qEl, sortEl, items = [], toastT, tab = 'own', at = null, pj = null, ownL = null;   // at: the project (or 'loose') open in the Projects tab; pj: what was loaded for it
+  var dlg, listEl, curEl, qEl, sortEl, items = [], toastT, tab = 'own', at = null, pj = null, ownL = null, cl = null;   // at: the project (or 'loose') open; cl: the client open, { cid, name }; pj: what was loaded for it
   function hasProjects() { return !!(member() && window.MyFiles && MyFiles.saves && adapter && adapter.kind); }
   function openFiles(to) {
     if (!adapter) { location.href = member() ? '/concierge/profile.html#files' : '/concierge/login.html'; return; }
     if (adapter.screen) { adapter.screen(); return; }
     if (!dlg) makePanel();
-    tab = to && hasProjects() ? 'projects' : 'own'; at = to && to.project ? to : null; qEl.value = '';
+    tab = to && hasProjects() ? (to === 'clients' ? to : 'projects') : 'own'; at = to && to.project ? to : null; cl = null; qEl.value = ''; sortEl.value = tab === 'own' && adapter.sort || 'new';
     if (!dlg.open) dlg.showModal();
     refresh();
   }
   function makePanel() {
     dlg = h('dialog', { class: 'fp', 'aria-labelledby': 'fp-title' });
     dlg.innerHTML = '<div class="fp-in"><div class="fp-head"><h2 id="fp-title"></h2><button type="button" class="fp-x" aria-label="Close">×</button></div>' +
-      '<div class="fp-tabs" role="group" aria-label="Show"><button type="button" data-t="own"></button><button type="button" data-t="projects">Projects</button></div>' +
+      '<div class="fp-tabs" role="group" aria-label="Show"><button type="button" data-t="clients">Clients</button><button type="button" data-t="projects">Projects</button><button type="button" data-t="own"></button></div>' +
       '<div class="fp-acts"></div><div class="fp-cur" role="status"></div>' +
-      '<div class="fp-tools"><input type="search" placeholder="Search" aria-label="Search"><select aria-label="Sort"><option value="new">Newest first</option><option value="az">A to Z</option></select></div>' +
+      '<div class="fp-tools"><input type="search" placeholder="Search" aria-label="Search"><select aria-label="Sort"><option value="new">Newest first</option><option value="az">A to Z</option><option value="client">By client</option></select></div>' +
       '<ul class="fp-list" aria-live="polite"></ul></div>';
     document.body.appendChild(dlg);
     listEl = dlg.querySelector('.fp-list'); curEl = dlg.querySelector('.fp-cur'); qEl = dlg.querySelector('input'); sortEl = dlg.querySelector('select');
     dlg.querySelector('.fp-x').onclick = function () { dlg.close(); };
     dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
     qEl.addEventListener('input', redraw); sortEl.addEventListener('change', redraw);
-    dlg.querySelectorAll('.fp-tabs button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; at = null; qEl.value = ''; refresh(); }; });
+    dlg.querySelectorAll('.fp-tabs button').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; at = cl = null; qEl.value = ''; sortEl.value = tab === 'own' && adapter.sort || 'new'; refresh(); }; });
   }
   function acts() {
     var a = dlg.querySelector('.fp-acts'); a.innerHTML = '';
@@ -146,13 +151,19 @@
     var c = adapter.current && adapter.current();
     curEl.textContent = c ? 'Open now: ' + c : '';
   }
-  function redraw() { if (tab === 'projects') drawProjects(); else draw(); }
+  function redraw() {   // typing looks everywhere, whichever tab is open
+    tabsNow(); if (pj && qEl.value.trim()) drawFound(); else if (tab === 'own') { acts(); draw(); } else drawProjects();
+  }
+  function tabsNow() {
+    dlg.querySelectorAll('.fp-tabs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t === tab ? 'true' : 'false'); });
+    var o = sortEl.querySelector('[value=client]'); o.hidden = o.disabled = tab !== 'own'; if (o.hidden && sortEl.value === 'client') sortEl.value = 'new';
+  }
   function refresh() {
     var tabs = dlg.querySelector('.fp-tabs'); tabs.hidden = !hasProjects(); if (tabs.hidden) tab = 'own';
     tabs.querySelector('[data-t=own]').textContent = adapter.tab || adapter.title || 'Files';
-    tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t === tab ? 'true' : 'false'); });
+    tabsNow(); qEl.placeholder = tabs.hidden ? 'Search' : 'Search everything'; qEl.setAttribute('aria-label', qEl.placeholder);
     var old = dlg.querySelector('.fp-pop'); if (old) old.remove();
-    if (tab === 'projects') return loadProjects();
+    if (tab !== 'own') return loadProjects();
     acts();
     if (adapter.member && !member()) {
       dlg.querySelector('.fp-acts').innerHTML = ''; curEl.textContent = '';
@@ -162,107 +173,158 @@
     }
     dlg.querySelector('.fp-tools').hidden = false;
     listEl.innerHTML = '<li class="fp-msg">Loading…</li>';
-    Promise.resolve(adapter.list()).then(function (l) { items = l || []; if (tab === 'own') draw(); })
+    ownL = Promise.resolve(adapter.list()); if (hasProjects()) loadProjects(true);   // for Search
+    ownL.then(function (l) { items = l || []; if (tab === 'own') redraw(); })
       .catch(function (e) { if (tab !== 'own') return; listEl.innerHTML = '<li class="fp-msg">' + esc((e && e.message) || 'Could not load your files.') + '</li>'; });
   }
   function draw() {
-    var q = qEl.value.trim().toLowerCase(), az = sortEl.value === 'az';
-    var l = items.filter(function (f) { return !q || (f.name + ' ' + (f.where || '')).toLowerCase().indexOf(q) !== -1; });
-    l.sort(function (a, b) { return az ? String(a.name).localeCompare(String(b.name)) : String(b.updated || '').localeCompare(String(a.updated || '')); });
+    var q = qEl.value.trim(), az = sortEl.value === 'az', by = !q && sortEl.value === 'client', g0 = {};
+    var l = seek([[items, function (f) { return [f.name, f.where, f.client, f.detail].filter(Boolean).join(' \n'); }]]).lists[0].slice();
+    var who = function (f) { return String(f.client || '').trim(); };
+    if (by) l.forEach(function (f) { var k = who(f).toLowerCase(), g = g0[k] = g0[k] || { n: 0, t: '' }; g.n++; if (String(f.updated || '') > g.t) g.t = String(f.updated || ''); });
+    l.sort(by ? function (a, b) {   // the client worked on last comes first; no client at the end
+      var x = who(a).toLowerCase(), y = who(b).toLowerCase(); return x === y ? String(b.updated || '').localeCompare(String(a.updated || '')) : (!x) - (!y) || g0[y].t.localeCompare(g0[x].t) || x.localeCompare(y);
+    } : function (a, b) { return az ? String(a.name).localeCompare(String(b.name)) : String(b.updated || '').localeCompare(String(a.updated || '')); });
     if (!l.length) { listEl.innerHTML = '<li class="fp-msg">' + (q ? 'Nothing matches "' + esc(q) + '".' : 'Nothing saved yet. Use Save to keep this ' + esc(adapter.noun || 'file') + '.') + '</li>'; return; }
     var html = '', last = null;
     l.forEach(function (f, i) {
-      var g = az ? (f.where || '') : (i < 5 && !q ? 'Recent' : (q ? 'Found' : 'Older'));
-      if (g !== last) { html += '<li class="fp-grp">' + esc(g || 'No folder') + '</li>'; last = g; }
-      html += '<li class="fp-row"><button type="button" class="fp-open" data-i="' + items.indexOf(f) + '"><b>' + esc(f.name) + '</b><small>' +
-        esc([f.where, f.updated ? 'saved ' + String(f.updated).slice(0, 16).replace('T', ' ') : ''].filter(Boolean).join(' · ')) + '</small></button>' +
+      var g = by ? who(f).toLowerCase() : az ? (f.where || '') : (i < 5 && !q ? 'Recent' : (q ? 'Found' : 'Older'));
+      if (g !== last) { html += by ? '<li class="fp-grp cl">' + esc(who(f) || 'No client') + ' <small>' + g0[g].n + '</small></li>' : '<li class="fp-grp">' + esc(g || 'No folder') + '</li>'; last = g; }
+      html += '<li class="fp-row"><button type="button" class="fp-open" data-i="' + items.indexOf(f) + '">' + (f.amount ? '<span class="fp-amt">' + esc(f.amount) + '</span>' : '') + '<b>' + esc(by && f.short || f.name) + '</b><small>' +
+        esc(f.detail || [f.where, f.updated ? 'saved ' + String(f.updated).slice(0, 16).replace('T', ' ') : ''].filter(Boolean).join(' · ')) + '</small></button>' +
         '<button type="button" class="fp-more" data-i="' + items.indexOf(f) + '" aria-label="More for ' + esc(f.name) + '" aria-haspopup="true" aria-expanded="false">⋯</button></li>';
     });
     listEl.innerHTML = html;
     listEl.querySelectorAll('.fp-open').forEach(function (b) { b.onclick = function () { var f = items[+b.dataset.i]; dlg.close(); adapter.open(f); }; });
     listEl.querySelectorAll('.fp-more').forEach(function (b) { b.onclick = function () { pop(b, items[+b.dataset.i]); }; });
   }
-  // ---------------- the Projects tab: the real projects, and everything saved in each ----------------
+  function seek(sets) { return window.Concierge && Concierge.findIn ? Concierge.findIn(sets, qEl.value) : { lists: sets.map(function (s) { return s[0]; }), near: false }; }
+  // ---------------- the Clients and Projects tabs: the real projects, and everything saved in each ----------------
   function n(x, w) { return x + ' ' + w + (x === 1 ? '' : 's'); }
   function when(t) { return t ? 'saved ' + new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
-  function loadProjects() {
-    dlg.querySelector('.fp-tools').hidden = false; dlg.querySelector('#fp-title').textContent = 'Projects'; curEl.textContent = '';
-    if (pj) drawProjects(); else { dlg.querySelector('.fp-acts').innerHTML = ''; listEl.innerHTML = '<li class="fp-msg">Loading your projects…</li>'; }
-    ownL = Promise.resolve(adapter.list()); ownL.catch(function () { });   // said when a menu is opened
+  function loadProjects(quiet) {   // quiet: the tool's own tab is showing, this is only for Search
+    if (!quiet) { dlg.querySelector('.fp-tools').hidden = false; dlg.querySelector('#fp-title').textContent = tab === 'clients' ? 'Clients' : 'Projects'; curEl.textContent = ''; }
+    if (quiet) { /* the list is on its way */ } else if (pj) redraw(); else { dlg.querySelector('.fp-acts').innerHTML = ''; listEl.innerHTML = '<li class="fp-msg">Loading your ' + tab + '…</li>'; }
+    if (!quiet) ownL = Promise.resolve(adapter.list()); ownL.catch(function () { });   // said when a menu is opened
     return MyFiles.saves(adapter.saves ? adapter.saves() : null).then(function (st) {
       if (st.down) throw new Error('Your projects could not be loaded. Check your connection and try again.');
-      pj = MyFiles.model(st); pj.st = st; if (tab === 'projects') drawProjects();
-    }).catch(function (e) { if (tab === 'projects') { pj = null; dlg.querySelector('.fp-acts').innerHTML = ''; listEl.innerHTML = '<li class="fp-msg">' + esc(e.message || 'Could not load your projects.') + '</li>'; } });
+      pj = MyFiles.model(st); pj.st = st; if (tab !== 'own' || qEl.value.trim()) redraw();
+    }).catch(function (e) { if (tab !== 'own') { pj = null; dlg.querySelector('.fp-acts').innerHTML = ''; listEl.innerHTML = '<li class="fp-msg">' + esc(e.message || 'Could not load your projects.') + '</li>'; } });
+  }
+  // what the lines of the list open and do; filled while a list is being drawn, wired up by show()
+  var open = [], puts = [];
+  function row(o, name, small, end) {   // one line that opens something: here (a button) or in its own tool (a link)
+    var i = open.push(o) - 1, t = '<b>' + esc(name) + '</b><small>' + esc(small.filter(Boolean).join(' · ')) + '</small>';
+    return '<li class="fp-row">' + (o.href ? '<a class="fp-open" href="' + esc(o.href) + '">' + t + '</a>' : '<button type="button" class="fp-open" data-i="' + i + '">' + t + '</button>') + (end || '') + '</li>';
+  }
+  function put(r, text, label) { return '<button type="button" class="fp-put" data-r="' + (puts.push(r) - 1) + '" aria-label="' + esc(label) + '">' + text + '</button>'; }
+  function isMine(r) { return r.tool === adapter.kind || (r.tool === 'cutlist' && adapter.kind === 'smart'); }
+  function dots(r, l) {   // the tool's own menu for a save
+    var id = r.group ? (l ? r.ref + '|' + l.id : '') : r.file ? r.file.id : r.q ? r.q.id : r.inv ? r.inv.savedId : 'c' + r.ref;
+    return isMine(r) && id ? '<button type="button" class="fp-more" data-id="' + esc(id) + '" aria-label="More for ' + esc(l ? l.name : r.name) + '" aria-haspopup="true" aria-expanded="false">⋯</button>' : '';
+  }
+  // a save. how: '' in its project, 'put' in no project yet, 'found' by Search. A group of cut lists shows each of its lists
+  function save(r, how) {
+    var word = MyFiles.TOOL[r.tool] || '', lists = r.group && how !== 'put' ? r.group.lists || [] : [], path = how === 'found' ? [r.folder || 'No client', r.job].filter(Boolean).join(' › ') : '';
+    if (lists.length) {
+      var l0 = how === 'found' ? Concierge.find(lists, qEl.value, function (l) { return l.name; }) : null; if (l0 && l0.hits.length && !l0.near) lists = l0.hits;
+      return lists.map(function (l) { return row(isMine(r) ? { r: r, sub: l } : { href: '/cut-sheet.html#list=' + encodeURIComponent(r.ref + '|' + l.id) }, l.name, [how && word, path, l.savedAt ? when(l.savedAt) : ''], dots(r, l)); }).join('');
+    }
+    var end = how === 'put' ? put(r, 'Put in a project', 'Put ' + r.name + ' in a project') + dots(r) : dots(r) || (how ? '' : put(r, 'Move', 'Move ' + r.name + ' to another project'));
+    return row(isMine(r) ? { r: r } : { href: MyFiles.openHref(r) }, r.name, [how && word, how === 'put' && !cl ? r.folder : path, when(r.t)], end);
+  }
+  function stageName(p) { var s = p.rec && MyFiles.STAGES.filter(function (x) { return x[0] === p.rec.stage; })[0]; return s ? s[1] : ''; }
+  function projectLine(x, noClient) {
+    var c = x.rows.reduce(function (k, r) { return k + (r.group ? (r.group.lists || []).length : 1); }, 0);
+    return row({ p: x }, x.name, [noClient ? '' : x.client || 'No client', stageName(x), c ? n(c, 'save') : 'nothing saved yet']);
+  }
+  function clientLine(g) {
+    return row({ c: g }, g.name || 'No client', [g.projects.length ? n(g.projects.length, 'project') : '', g.loose.length ? n(g.loose.length, 'save') + ' not in a project' : '', g.projects.length || g.loose.length ? when(g.t) : 'nothing saved yet']);
+  }
+  function grp(t, html) { return html ? '<li class="fp-grp">' + esc(t) + '</li>' + html : ''; }
+  function order(a, b) { return sortEl.value === 'az' ? a.name.localeCompare(b.name) : (b.t || 0) - (a.t || 0); }
+  function isClient(g, c) { return c.cid ? g.cid === c.cid : !g.cid && g.name.toLowerCase() === c.name.toLowerCase(); }
+  function done(x) { return !!(x.rec && (x.rec.stage === 'paid' || x.rec.stage === 'lost')); }
+  // Search: clients, projects and every tool's saves
+  function drawFound() {
+    open = []; puts = [];
+    var f = seek([[pj.clients, MyFiles.clientHay], [pj.projects, function (p) { return MyFiles.projectHay(p, pj); }], [pj.st.rows, MyFiles.hay]]), l = f.lists.map(function (x) { return x.slice().sort(order); });
+    var html = grp('Clients', l[0].map(clientLine).join('')) + grp('Projects', l[1].map(function (p) { return projectLine(p); }).join('')) + grp('Saves', l[2].map(function (r) { return save(r, 'found'); }).join(''));
+    dlg.querySelector('#fp-title').textContent = 'Search'; curEl.textContent = html ? '' : 'Looked through your clients, projects and everything saved in the tools.';
+    if (!html) html = '<li class="fp-msg">Nothing matches "' + esc(qEl.value.trim()) + '".</li>'; else if (f.near) html = '<li class="fp-msg">Nothing is spelled exactly like "' + esc(qEl.value.trim()) + '". These are the closest.</li>' + html;
+    show(html, [], null);
   }
   function drawProjects() {
     if (!pj) return;
-    var box = dlg.querySelector('.fp-acts'), q = qEl.value.trim().toLowerCase(), az = sortEl.value === 'az', html = '', acts = [], refocus = box.contains(document.activeElement);
-    var by = function (a, b) { return az ? a.name.localeCompare(b.name) : (b.t || 0) - (a.t || 0); }, has = function (s) { return !q || s.toLowerCase().indexOf(q) !== -1; };
-    var STAGE = {}; MyFiles.STAGES.forEach(function (s) { STAGE[s[0]] = s[1]; });
-    var loose = [], open = []; pj.clients.forEach(function (g) { loose = loose.concat(g.loose); });
-    var row = function (o, name, small, end) {   // one line that opens something: here (a button) or in its own tool (a link)
-      var i = open.push(o) - 1, t = '<b>' + esc(name) + '</b><small>' + esc(small.filter(Boolean).join(' · ')) + '</small>';
-      return '<li class="fp-row">' + (o.href ? '<a class="fp-open" href="' + esc(o.href) + '">' + t + '</a>' : '<button type="button" class="fp-open" data-i="' + i + '">' + t + '</button>') + (end || '') + '</li>';
-    };
-    var put = function (l, r, text, label) { return '<button type="button" class="fp-put" data-r="' + l.indexOf(r) + '" aria-label="' + esc(label) + '">' + text + '</button>'; };
-    var mine = function (r) { return r.tool === adapter.kind || (r.tool === 'cutlist' && adapter.kind === 'smart'); };
-    var more = function (r, l) {   // the tool's own menu for a save
-      var id = r.group ? (l ? r.ref + '|' + l.id : '') : r.file ? r.file.id : r.q ? r.q.id : r.inv ? r.inv.savedId : 'c' + r.ref;
-      return mine(r) && id ? '<button type="button" class="fp-more" data-id="' + esc(id) + '" aria-label="More for ' + esc(l ? l.name : r.name) + '" aria-haspopup="true" aria-expanded="false">⋯</button>' : '';
-    };
-    var save = function (r, end) {   // a save; a group of cut lists shows each of its lists
-      var word = MyFiles.TOOL[r.tool] || '', lists = r.group && !end ? r.group.lists || [] : [];
-      if (lists.length) return lists.filter(function (l) { return has(l.name + ' ' + r.name); }).map(function (l) {
-        return row(mine(r) ? { r: r, sub: l } : { href: '/cut-sheet.html#list=' + encodeURIComponent(r.ref + '|' + l.id) }, l.name, [l.savedAt ? when(l.savedAt) : ''], more(r, l)); }).join('');
-      return has(r.name + ' ' + word + ' ' + r.folder) ? row(mine(r) ? { r: r } : { href: MyFiles.openHref(r) }, r.name, [end ? word : '', end ? r.folder : '', when(r.t)], end ? end + more(r) : more(r) || put(p.rows, r, 'Move', 'Move ' + r.name + ' to another project')) : '';
-    };
-    var p = at && at !== 'loose' && pj.projects.filter(function (x) { return MyFiles.sameProject(MyFiles.asProject(x), at); })[0];
-    if (at && at !== 'loose' && !p) at = null;
-    if (at) acts.push(['‹ All projects', function () { at = null; qEl.value = ''; drawProjects(); dlg.querySelector('.fp-open') && dlg.querySelector('.fp-open').focus(); }]);
+    open = []; puts = [];
+    var html = '', acts = [], title = dlg.querySelector('#fp-title'), loose = [], page; pj.clients.forEach(function (g) { loose = loose.concat(g.loose); });
+    var p = at && at !== 'loose' && pj.projects.filter(function (x) { return MyFiles.sameProject(MyFiles.asProject(x), at); })[0], g = cl && pj.clients.filter(function (x) { return isClient(x, cl); })[0];
+    if (at && at !== 'loose' && !p) at = null; if (!g) cl = null;
+    var back = function (label, fn) { acts.push(['‹ ' + label, function () { fn(); qEl.value = ''; redraw(); var f = dlg.querySelector('.fp-list .fp-open'); if (f) f.focus(); }]); };
+    if (at) back(g ? g.name || 'No client' : 'All projects', function () { at = null; }); else if (g) back('All clients', function () { cl = null; });
     if (p) {
-      dlg.querySelector('#fp-title').textContent = p.name;
-      curEl.textContent = [p.client, p.rec ? STAGE[p.rec.stage] : 'No stage yet', p.rec && p.rec.address].filter(Boolean).join(' · ');
+      title.textContent = p.name; page = ['project=' + (p.id || 'c' + p.cid + '/' + encodeURIComponent(p.name)), 'Project page'];
+      curEl.textContent = [p.client, p.rec ? stageName(p) : 'No stage yet', p.rec && p.rec.address].filter(Boolean).join(' · ');
       acts.push(['New ' + (adapter.one || 'file') + ' here', function () { startIn(p); }, true]);
       acts.push(['Upload files', function () { uploadTo(MyFiles.asProject(p)); }]);
-      Object.keys(MyFiles.TOOL).forEach(function (t) {
-        var l = p.rows.filter(function (r) { return r.tool === t; }).sort(by).map(function (r) { return save(r); }).join('');
-        if (l) html += '<li class="fp-grp">' + esc(MyFiles.TOOL[t]) + '</li>' + l;
-      });
-      if (!html) html = '<li class="fp-msg">' + (q ? 'Nothing matches "' + esc(qEl.value.trim()) + '".' : 'Nothing saved in this project yet.') + '</li>';
+      Object.keys(MyFiles.TOOL).forEach(function (t) { html += grp(MyFiles.TOOL[t], p.rows.filter(function (r) { return r.tool === t; }).sort(order).map(function (r) { return save(r, ''); }).join('')); });
+      if (!html) html = '<li class="fp-msg">Nothing saved in this project yet.</li>';
     } else if (at === 'loose') {
-      dlg.querySelector('#fp-title').textContent = 'Not in a project'; curEl.textContent = 'Put in a project only changes where it is listed. Nothing changes inside the tools.';
-      html = loose.slice().sort(by).map(function (r) { return save(r, put(loose, r, 'Put in a project', 'Put ' + r.name + ' in a project')); }).join('') || '<li class="fp-msg">' + (q ? 'Nothing matches "' + esc(qEl.value.trim()) + '".' : 'Everything is in a project.') + '</li>';
+      title.textContent = 'Not in a project'; curEl.textContent = 'Put in a project only changes where it is listed. Nothing changes inside the tools.';
+      html = loose.slice().sort(order).map(function (r) { return save(r, 'put'); }).join('') || '<li class="fp-msg">Everything is in a project.</li>';
+    } else if (g) {
+      title.textContent = g.name || 'No client'; curEl.textContent = (g.rec && g.rec.phone) || ''; page = ['client=' + (g.cid || 't/' + encodeURIComponent(g.name)), 'Client page'];
+      acts.push(['New project', function () { newProject(g); }, true]);
+      html = grp('Projects', g.projects.slice().sort(function (a, b) { return done(a) - done(b) || order(a, b); }).map(function (x) { return projectLine(x, true); }).join('')) +
+        grp('Saved, but not in a project', g.loose.slice().sort(order).map(function (r) { return save(r, 'put'); }).join('')) || '<li class="fp-msg">Nothing for this client yet. Press New project to start one.</li>';
+    } else if (tab === 'clients') {
+      title.textContent = 'Clients'; curEl.textContent = ''; page = ['projects', 'Clients and projects page'];
+      acts.push(['New client', newClient, true]);
+      html = pj.clients.filter(function (x) { return x.rec || x.projects.length || x.loose.length; }).sort(function (a, b) { return (!a.name) - (!b.name) || order(a, b) || a.name.localeCompare(b.name); }).map(clientLine).join('') || '<li class="fp-msg">No clients yet. Press New client to add the first one.</li>';
     } else {
-      dlg.querySelector('#fp-title').textContent = 'Projects'; curEl.textContent = '';
-      acts.push(['New project', function () { MyFiles.newProject(pj.st.clients).then(function (x) { if (x) { at = x; return loadProjects(); } }).catch(fail); }, true]);
-      var done = function (x) { return x.rec && (x.rec.stage === 'paid' || x.rec.stage === 'lost'); };
+      title.textContent = 'Projects'; curEl.textContent = ''; page = ['projects', 'Projects page'];
+      acts.push(['New project', function () { newProject(null); }, true]);
       [['', pj.projects.filter(function (x) { return !done(x); })], ['Finished', pj.projects.filter(done)]].forEach(function (s) {
-        var l = s[1].filter(function (x) { return has(x.name + ' ' + x.client); }).sort(by).map(function (x) {
-          var c = x.rows.reduce(function (k, r) { return k + (r.group ? (r.group.lists || []).length : 1); }, 0);
-          return row({ p: x }, x.name, [x.client || 'No client', x.rec ? STAGE[x.rec.stage] : '', c ? n(c, 'save') : 'nothing saved yet']); }).join('');
-        if (l) html += (s[0] ? '<li class="fp-grp">' + s[0] + '</li>' : '') + l;
+        var l = s[1].sort(order).map(function (x) { return projectLine(x); }).join(''); html += s[0] ? grp(s[0], l) : l;
       });
-      if (!html) html = '<li class="fp-msg">' + (q ? 'No project matches "' + esc(qEl.value.trim()) + '".' : 'No projects yet. Press New project to make the first one.') + '</li>';
-      if (loose.length && !q) html += '<li class="fp-grp">Saved, but not in a project</li>' + row({ loose: 1 }, 'Not in a project', [n(loose.length, 'save')]);
+      if (!html) html = '<li class="fp-msg">No projects yet. Press New project to make the first one.</li>';
+      if (loose.length) html += grp('Saved, but not in a project', row({ loose: 1 }, 'Not in a project', [n(loose.length, 'save')]));
     }
+    show(html, acts, page);
+  }
+  // pj = null: the list on screen does not have the new one yet
+  function newProject(g) {   // for a client only written on an invoice, the client is added first, as on Home
+    var made = null;
+    (g && g.name && !g.cid ? MyFiles.ensureClient(g.name).then(function (c) { made = c; }) : Promise.resolve()).then(function () {
+      return MyFiles.newProject(pj.st.clients.concat(made || []), g ? (made ? made.id : g.cid || 0) : undefined);
+    }).then(function (x) { if (x) at = x; if (cl) cl = x ? (x.client_id ? { cid: x.client_id, name: x.client } : { cid: 0, name: '' }) : made ? { cid: made.id, name: made.name } : cl; if (x || made) { pj = null; return loadProjects(); } }).catch(fail);
+  }
+  function newClient() {
+    var name = prompt("The client's name"); if (name == null || !(name = name.trim())) return;
+    MyFiles.ensureClient(name).then(function (c) { cl = { cid: c.id, name: c.name }; pj = null; return loadProjects(); }).catch(fail);
+  }
+  function show(html, acts, page) {
+    var box = dlg.querySelector('.fp-acts'), refocus = box.contains(document.activeElement);
     if (pj.st.warn.length) html = '<li class="fp-msg">' + esc(pj.st.warn.join(' ')) + '</li>' + html;
     listEl.innerHTML = html; box.innerHTML = '';
     acts.forEach(function (a) { var b = h('button', { type: 'button', class: a[2] ? 'go' : '' }, esc(a[0])); b.onclick = a[1]; box.appendChild(b); });
-    if (at !== 'loose') box.appendChild(h('a', { href: '/concierge/profile.html#' + (p ? 'project=' + (p.id || 'c' + p.cid + '/' + encodeURIComponent(p.name)) : 'projects') }, p ? 'Project page' : 'Projects page'));
+    if (page) box.appendChild(h('a', { href: '/concierge/profile.html#' + page[0] }, page[1]));
     if (refocus && box.firstChild) box.firstChild.focus();
     listEl.querySelectorAll('button.fp-open').forEach(function (b) { b.onclick = function () {
       var o = open[+b.dataset.i];
       if (o.r) { dlg.close(); adapter.openRow(o.r, o.sub); return; }
-      at = o.loose ? 'loose' : MyFiles.asProject(o.p); qEl.value = ''; drawProjects(); listEl.scrollTop = 0; box.firstChild.focus();
+      if (o.c) { tab = 'clients'; cl = { cid: o.c.cid, name: o.c.name }; at = null; }
+      else { if (tab === 'own' || qEl.value.trim()) { tab = 'projects'; cl = null; } at = o.loose ? 'loose' : MyFiles.asProject(o.p); }
+      qEl.value = ''; redraw(); listEl.scrollTop = 0; dlg.querySelector('.fp-acts').firstChild.focus();
     }; });
     listEl.querySelectorAll('.fp-more').forEach(function (b) { b.onclick = function () {
       ownL.then(function (l) {
         var f = l.filter(function (x) { return String(x.id) === b.dataset.id; })[0]; if (!f) throw new Error('That one is no longer here. Close Files and open it again.');
-        if (b.isConnected) pop(b, f, p && 'Move to another project');
+        if (b.isConnected) pop(b, f, at && at !== 'loose' && 'Move to another project');
       }).catch(fail);
     }; });
     listEl.querySelectorAll('.fp-put').forEach(function (b) { b.onclick = function () {
-      var r = (p ? p.rows : loose)[+b.dataset.r], from = p && MyFiles.asProject(p);
+      var r = puts[+b.dataset.r], home = r.job && pj.projects.filter(function (p) { return p.rows.indexOf(r) >= 0; })[0], from = home ? MyFiles.asProject(home) : null;
       MyFiles.pickProject({ title: from ? 'Move "' + r.name + '"' : 'Put "' + r.name + '" in a project', primary: from ? 'Move' : 'Put in project', on: from, none: from && 'Not in a project', saves: adapter.saves ? adapter.saves() : null }).then(function (v) {
         if (!v || MyFiles.sameProject(v.project, from)) return;
         return MyFiles.putIn(r, v.project ? v.project.client_id : from.client_id, v.project ? v.project.project : '').then(function () {

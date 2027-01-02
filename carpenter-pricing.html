@@ -89,10 +89,10 @@
   <nav aria-label="Site"><a href="/concierge/directory.html#tools">Member tools</a><a href="/concierge/directory.html">Members area</a></nav>
 </header>
 <div id="root"></div>
-<script src="js/concierge.js?v=20261113b"></script>
+<script src="js/concierge.js?v=20270102"></script>
 <script src="js/tool-settings.js?v=20261124"></script>
-<script src="js/tool-bar.js?v=20261231d"></script>
-<script src="js/my-files.js?v=20261231d"></script>
+<script src="js/tool-bar.js?v=20270102"></script>
+<script src="js/my-files.js?v=20270102"></script>
 <script src="js/quote-calc.js?v=20261224"></script>
 <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
@@ -984,7 +984,7 @@ function Dashboard({ session, quotes, clients, overheadCfg, onNew, onOpen, onSet
   // containing the most recently touched quote surfaces first.
   const qstr = query.trim().toLowerCase();
   const searched = qstr
-    ? filtered.filter(q => [q.item, clientName(q, clients), q.refId, q.notes].some(v => (v||'').toLowerCase().includes(qstr)))
+    ? Concierge.find(filtered, qstr, q => [q.item, clientName(q, clients), q.client, q.refId, q.notes].filter(Boolean).join(' \n')).hits
     : filtered;
   const ts = q => Date.parse(q.updatedAt || q.createdAt || 0) || 0;
   const priceCache = {};
@@ -2302,7 +2302,7 @@ function App() {
       startIn: p => { if (mayLeave()) L().startInProject(p); },
       current: () => { const q = L().screen === 'editor' && L().quotes.find(x => x.id === L().activeId); return q ? (q.item || 'Untitled item') : ''; },
       more: [['All quotes (dashboard)', () => { setScreen('dashboard'); window.scrollTo(0, 0); }], ['New quote', () => L().createNew()]],
-      list: () => Promise.resolve(L().quotes.map(q => ({ id: q.id, name: q.item || 'Untitled item', where: [L().projectOf(q.id) ? MyFiles.projectLabel(L().projectOf(q.id)) : q.client, q.refId].filter(Boolean).join(' · '), updated: q.updatedAt || q.createdAt || '', q }))),
+      list: () => Promise.resolve(L().quotes.map(q => ({ id: q.id, name: q.item || 'Untitled item', client: (L().projectOf(q.id) || q).client || '', where: [L().projectOf(q.id) ? MyFiles.projectLabel(L().projectOf(q.id)) : q.client, q.refId].filter(Boolean).join(' · '), updated: q.updatedAt || q.createdAt || '', q }))),
       open: it => { if (!mayLeave()) return; L().openQuote(it.id); window.scrollTo(0, 0); },
       rename: (it, name) => L().renameQuote(it.id, name),
       duplicate: it => L().duplicateQuotes([it.id]),

@@ -123,9 +123,9 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
   <span class="copy">&copy; 2015&ndash;<span id="footer-year"></span> Neewoody Custom Woodwork, Accra. All rights reserved. The tools may not be copied or resold.</span>
 </footer>
 
-<script src="/js/concierge.js?v=20261113b"></script>
-<script src="/js/my-files.js?v=20261231d"></script>
-<script src="/js/tool-bar.js?v=20261231d"></script>
+<script src="/js/concierge.js?v=20270102"></script>
+<script src="/js/my-files.js?v=20270102"></script>
+<script src="/js/tool-bar.js?v=20270102"></script>
 <script src="/js/smart/size-units.js?v=20261223"></script>
 <script src="/js/room.js?v=20261230b"></script>
 <script src="/js/room-photos.js?v=20261230"></script>
@@ -492,7 +492,7 @@ if (location.hostname === 'neewoodygh.com') { var ga = document.createElement('s
     title: 'Measured rooms', noun: 'room', member: true, kind: 'room', tab: 'Rooms', one: 'room', openRow: function (r) { openFile(r.file.id); }, more: [['New room', function () { $('newRoom').onclick(); }]],
     placed: function (r, p) { if (r.file) after({ id: r.file.id })({ name: r.name, client_id: p ? p.client_id : r.file.client_id, job: p ? p.project : '' }); },
     current: function () { return R ? R.name : ''; },
-    list: function () { return Promise.all([F.list(), names()]).then(function (r) { return r[0].filter(function (f) { return f.tool === 'room'; }).map(function (f) { return { id: f.id, name: f.name, where: [cname(f.client_id), f.job].filter(Boolean).join(' › '), updated: f.updated_at, f: f }; }); }); },
+    list: function () { return Promise.all([F.list(), names()]).then(function (r) { return r[0].filter(function (f) { return f.tool === 'room'; }).map(function (f) { return { id: f.id, name: f.name, client: cname(f.client_id) || '', where: [cname(f.client_id), f.job].filter(Boolean).join(' › '), updated: f.updated_at, f: f }; }); }); },
     open: function (it) { openFile(it.id); },
     upload: function () { ToolBar.pickFile(function (file) { F.readUpload(file).then(function (o) { if (o.tool !== 'room') throw new Error('That file is not a measured room.'); var d = RP.clean(o.data); fresh(); R.name = String(o.name || R.name).slice(0, 80); R.data = d; changed(true); open(R); }).catch(function (e) { alert(e.message); }); }); },
     rename: function (it, name) { return F.update(it.id, { name: name }).then(after(it)); },

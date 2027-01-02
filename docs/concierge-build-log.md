@@ -180,3 +180,24 @@ Owner: "Selected mash as a project, but he doesnt appear as a client". The save 
 - New design opens without the list when the account does not answer within 4 seconds (`soft`), as before.
 - Old projects with no client keep working; the project page's Add a client fixes them.
 - Tests: `test-files-bar`, `test-projects`, `test-tool-projects`, `test-measure-page`, `test-upload`. `test-measure-walk` looked at the page before the box had closed; it now waits (no fault on the page).
+
+## Materials list on a project (2026-12-31, step 1 of three)
+Owner: "tick off what materials have already been bought ... Trigger would have to be when a cutlist is generated ... eventually handing over to financials". Rules and the next steps: `docs/projects-and-business-plan.md`, last section.
+- `js/materials.js` draws the Materials section on the project page. **Needed is never stored**: it is counted each time. Boards, back sheets and edge band come from the project's cut lists through `js/cut-count.js` (`CutCount`, the Cut Sheet's own counting code moved out of `cut-sheet.html`, so both always agree). Boards are packed list by list; band metres are added over all lists before rounding to rolls. Parts bigger than the board are named in a warning.
+- Hardware comes from `buy`, a list the Smart Generator now keeps in every saved design (`buyList()`, the same lines as Price this job). A design saved before this says "Open it and press Save once". A design's own boards count only when the project has no cut list, unless "Boards and hardware" is chosen.
+- `d.base` in the Smart Generator is now the signature of the whole saved data (with `buy`), not of the design alone; otherwise every second save would ask about changes on another device.
+- **Stored:** migration 0040 `project_materials`, one table, rows of kind `buy` (quantity, amount, date, supplier), `item` (typed on the list) and `src` (a save set to all / hw / off). Amount NULL = not entered yet, 0 = already had it. Rows sit in the job folder like files: renaming moves them (Worker), joining moves them, removing a project empties their `job` (kept, so Undo works). Routes `GET/POST /api/materials`, `PUT/DELETE /api/materials/<id>`, `PUT /api/materials/move`.
+- A purchase is matched to the list by its name. If a board is renamed in the cut list, the purchase shows under "Bought, not on the list": change its item name there.
+- Draft until Approved; Tick off appears from Approved on. "Enter a purchase" always works.
+- Prices: the price last paid for the same item on any project; the Cut Sheet's and generator's prices only on the owner's account. "Spent so far" and Costs add materials here to Actual Costs on the quotes, with a warning when a quote has materials entered too.
+- WhatsApp opens `wa.me` with the text and no number; print hides the rest of the page (`body.mt-printing`). Neither carries the client's name.
+- Not counted: worktops when no stone was chosen, sinks, appliances, kitchen screws, and wardrobe cut lists from the retired tool.
+- Test: `node scripts/test-materials.mjs` (local Worker, members 233200000004 and 5; not at the same time as `test-upload`, which wipes them).
+
+## Clients tab, one search, My invoices in the Files panel (2027-01-02)
+- **Cause of "a client's name finds nothing":** the client's quote was in Job Pricing and in no project. The Projects tab hid unfiled saves while searching, and the tool's own tab only searched that tool. Admin member search matched one exact phrase, so word order, accents, dots and 024... numbers missed.
+- **Search:** `Concierge.find(list, text, hay)` and `findIn([[list, hay], ...], text)`; close spellings only when nothing matches. Used by the Files panel, Home (My files, Projects), Job Pricing dashboard, admin members, directory, sourcing and services. The directory does not search phone numbers, because members can hide theirs. Admin says when matches have another status.
+- **Files panel:** Clients > client > projects > saves, New client, New project for a client (one only written on an invoice is added first). `sort: 'client'` in an adapter starts its own tab grouped by client; items may carry client, short, detail, amount.
+- **Invoices:** the pop-up and its delete without Undo are removed. Amounts show in each document's own currency (they used the open one's).
+- **Also fixed:** an invoice's whole client box (name and address) was taken as the client name; a new project made in the panel closed itself because the old list was drawn first.
+- **Live 2027-01-02** with the materials list: full database backup first (`Concierge backups/concierge-2027-01-02-before-materials.sql`), migration 0040 applied remotely, Worker `f1d15c8d`. Never put real client names or amounts in test scripts or code comments: the js files are public.

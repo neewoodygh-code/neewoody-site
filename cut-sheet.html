@@ -837,9 +837,9 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
   </div>
 </div>
 
-<script src="js/concierge.js?v=20261113b"></script>
-<script src="js/tool-bar.js?v=20261231d"></script>
-<script src="js/my-files.js?v=20261231d"></script>
+<script src="js/concierge.js?v=20270102"></script>
+<script src="js/tool-bar.js?v=20270102"></script>
+<script src="js/my-files.js?v=20270102"></script>
 <script>
 /* Inside Carpentry Concierge the way "home" is the Concierge, not the Neewoody site (owner 2026-11-17):
    members go to their member area, everyone else to the Concierge front page. Only the NW logo leads to neewoodygh.com. */
@@ -849,6 +849,7 @@ body{background:var(--clr-bg);font-family:var(--font-body);color:var(--clr-dark)
 })();
 </script>
 <script src="js/tool-settings.js?v=20261124"></script>
+<script src="js/cut-count.js?v=20261231e"></script>
 <script src="js/pricing-handoff.js?v=20261224"></script>
 <script>
 // ══════════════════════════════════════════════════════
@@ -871,6 +872,7 @@ var curListId = null; // the specific cut list within that project (null = new/u
 var session = { loggedIn:false, logoUrl:'', photoUrl:'', name:'', phone:'', area:'' };
 
 function uid(){ return 'p'+(seq++); }
+var packBoards=CutCount.packBoards, isDbl=CutCount.isDbl, cutN=CutCount.cutN, isBackCode=CutCount.isBackCode, addBand=CutCount.addBand, bandRolls=CutCount.bandRolls;   // js/cut-count.js
 function num(v,def){ v=parseFloat(v); return isNaN(v)?(def||0):v; }
 function sharedUnit(){ try{ return localStorage.getItem('nwd-units')==='cm'?'cm':'mm'; }catch(e){ return 'mm'; } }
 function toMM(v){ return U.unit==='cm' ? v*10 : v; }
@@ -1207,13 +1209,10 @@ function defaultU(){ return { code:'', thick:18, bl:2440, bw:1220, kerf:4, waste
 // GHS edge cost per metre = (roll price + application per roll) / metres per roll.
 // Thin back panels are a cheaper sheet than the 18 mm board (owner 2026-12-16: GH₵200 a sheet). Any board name with
 // "back" in it (the Smart Generator sends "3 mm back panel") is priced at the back panel price.
-function isBackCode(c){ return /\bback\b/i.test(c||''); }
 function sheetPrice(code,u){ u=u||U; if(isBackCode(code)) return num(u.backPrice!=null?u.backPrice:200,0); return num(u.boardPrice,0); }
 // 36 mm band goes on doubled parts, 18 mm on the rest: two rolls, two prices (owner 2026-12-31: GHS 300 and 200).
 // bands = millimetres so far { s: 18 mm, d: 36 mm }; e = the part's marks.
-function addBand(b,p,e){ var v=e.gflip?p.W:p.L, h=e.gflip?p.L:p.W, mm=((e.t?h:0)+(e.b?h:0)+(e.l?v:0)+(e.r?v:0))*p.qty; b[isDbl(e)?'d':'s']+=mm; }
 function bandCost(b,u){ return b.s/1000*edgePerM(u)+b.d/1000*edgePerM(u,true); }
-function bandRolls(mm,rl){ return Math.ceil(mm/1000/rl); }
 function bandText(b,word,tag){   // "104.1 m edge band", or both widths when there are doubled parts
   var m=function(x){ return '<'+tag+'>'+(x/1000).toFixed(1)+' m</'+tag+'>'; };
   return b.d ? (b.s?m(b.s)+' 18 mm '+word+' · ':'')+m(b.d)+' 36 mm '+word : m(b.s)+' '+word;
@@ -1584,7 +1583,7 @@ function renderRecent(){
 // Full-screen projects library.
 // The shared Files panel (js/tool-bar.js, 2026-11-24): every cut list in every project, without leaving the sheet.
 // Same storage as All cut lists (this device + account sync), which stays for printing or merging several lists at once.
-function csItems(){ var out=[]; projStore().forEach(function(p){ (p.lists||[]).forEach(function(l){ out.push({ id:p.id+'|'+l.id, pid:p.id, lid:l.id, name:l.name, where:p.name, updated:new Date(l.savedAt||p.updatedAt||0).toISOString() }); }); }); return out; }
+function csItems(){ var out=[]; projStore().forEach(function(p){ (p.lists||[]).forEach(function(l){ out.push({ id:p.id+'|'+l.id, pid:p.id, lid:l.id, name:l.name, client:(csWhere(p)||{}).client||'', where:p.name, updated:new Date(l.savedAt||p.updatedAt||0).toISOString() }); }); }); return out; }
 function csFreeName(proj, base){ var have={}; proj.lists.forEach(function(l){ have[l.name.toLowerCase()]=1; }); var n=base+' (copy)', i=2; while(have[n.toLowerCase()]) n=base+' (copy '+(i++)+')'; return n; }
 function csProjectNamed(arr, name){ var d=null; arr.forEach(function(x){ if(!d && x.name.toLowerCase()===name.toLowerCase()) d=x; }); if(!d){ var now=Date.now(); d={ id:'j'+now, name:name, updatedAt:now, lists:[] }; arr.unshift(d); } return d; }
 if(window.ToolBar) ToolBar.files({
@@ -1884,8 +1883,6 @@ function mergeGroups(){
 // A doubled part (3 ticks on any edge) is two boards glued into one: the machine shop cuts 2 singles
 // for every double, so the sheet, the piece count and the board count use the doubled quantity (owner 2026-12-21).
 // The banding is per finished part: the pair is banded once, after gluing.
-function isDbl(e){ e=e||{}; return e.t===2||e.r===2||e.b===2||e.l===2; }
-function cutN(p,e){ return p.qty*(isDbl(e)?2:1); }
 function bandWords(e){
   var n=['t','r','b','l'].filter(function(s){return e[s];}).length, d=['t','r','b','l'].some(function(s){return e[s]===2;});
   return n ? (n===4?'banded all round':n+' edge'+(n>1?'s':'')+' banded')+(d?', doubled':'') : 'no banding';
@@ -2122,64 +2119,7 @@ function partBox(p, fallback){
 }
 
 // ── BOARD PACKING (guillotine shelf, first-fit-decreasing) ──
-// Grain fixed: part length runs along board length. Plain: may rotate.
-function packBoards(items, BL, BW, kerf, allowRotate){
-  var oversize=[], place=[];
-  items.forEach(function(it){
-    var a=it.len, b=it.wid;   // a along board length, b across
-    var okA = a<=BL && b<=BW;
-    var okB = allowRotate && b<=BL && a<=BW;
-    if(!okA && !okB){ oversize.push(it); return; }
-    place.push(it);
-  });
-  // sort tallest-across first
-  place.sort(function(x,y){ return Math.max(y.len,y.wid)-Math.max(x.len,x.wid); });
-  var boards=[];
-  place.forEach(function(it){
-    var placed=false;
-    for(var bi=0; bi<boards.length && !placed; bi++){
-      var bd=boards[bi];
-      placed = tryOnBoard(bd,it,BL,BW,kerf,allowRotate);
-    }
-    if(!placed){
-      var nb={shelves:[], usedY:0};
-      boards.push(nb);
-      tryOnBoard(nb,it,BL,BW,kerf,allowRotate);
-    }
-  });
-  return {count:boards.length, oversize:oversize};
-}
-function orient(it,BL,BW,allowRotate){
-  // returns list of [px,py] orientations that fit a board
-  var out=[];
-  if(it.len<=BL && it.wid<=BW) out.push([it.len,it.wid]);
-  if(allowRotate && it.wid<=BL && it.len<=BW) out.push([it.wid,it.len]);
-  return out;
-}
-function tryOnBoard(bd,it,BL,BW,kerf,allowRotate){
-  var ors=orient(it,BL,BW,allowRotate);
-  // try existing shelves first
-  for(var s=0;s<bd.shelves.length;s++){
-    var sh=bd.shelves[s];
-    for(var o=0;o<ors.length;o++){
-      var px=ors[o][0], py=ors[o][1];
-      if(py<=sh.h+0.001 && sh.x+px+kerf<=BL+0.001){
-        sh.x+=px+kerf; return true;
-      }
-    }
-  }
-  // new shelf
-  for(var o2=0;o2<ors.length;o2++){
-    var px2=ors[o2][0], py2=ors[o2][1];
-    var add = (bd.usedY>0?kerf:0)+py2;
-    if(bd.usedY+add<=BW+0.001){
-      bd.usedY+=add;
-      bd.shelves.push({h:py2, x:px2});
-      return true;
-    }
-  }
-  return false;
-}
+// Grain fixed: part length runs along board length. Plain: may rotate. The code is in js/cut-count.js (shared with projects).
 
 // ── RENDER ──
 function groups(){
@@ -2262,25 +2202,7 @@ function renderSummary(gs){
 function priceJob(){
   var gs=groups();
   if(!gs.length){ alert('Add parts with a length and width first.'); return; }
-  var allowRot = U.grain==='0'||U.grain===0, BL=U.bl, BW=U.bw, kerf=U.kerf, rl=(U.rollLen>0?U.rollLen:100);
-  var lines=[], bands={s:0,d:0};
-  gs.forEach(function(g){
-    var items=[];
-    g.parts.forEach(function(p){
-      var eb=ebState[p.id]||{}, gflip=!!eb.gflip, vlen=gflip?p.W:p.L, hlen=gflip?p.L:p.W;
-      addBand(bands,p,eb);
-      for(var i=0;i<cutN(p,eb);i++) items.push({len:vlen,wid:hlen});
-    });
-    var n=packBoards(items,BL,BW,kerf,allowRot).count;
-    if(isBackCode(g.code)) lines.push({group:'Back panels', name:'Back panel, '+g.code+', '+BL+' × '+BW, qty:n, price:sheetPrice(g.code)});
-    else lines.push({group:'Boards', name:(/^board$/i.test(g.code)?'Board':'Board '+g.code)+', '+BL+' × '+BW+(U.thick?' × '+U.thick+' mm':''), qty:n, price:sheetPrice(g.code)});
-  });
-  var n18=bandRolls(bands.s,rl), n36=bandRolls(bands.d,rl), rolls=n18+n36;
-  if(n18) lines.push({group:'Edge band', name:'Edge band 18 mm, '+rl+' m roll', qty:n18, price:num(U.rollPrice,0)});
-  if(n36) lines.push({group:'Edge band', name:'Edge band 36 mm, '+rl+' m roll', qty:n36, price:num(U.roll36Price!=null?U.roll36Price:300,0)});
-  if(rolls){
-    lines.push({group:'Edge banding application', name:'Edge banding application, per roll', qty:rolls, price:num(U.applyPrice,0)});
-  }
+  var ct=CutCount.count([{U:U,parts:parts,ebState:ebState}]), lines=ct.lines, bands=ct.bands;
   var hp=curProjId&&findProj(projStore(),curProjId);
   PricingHandoff.send({ from:'Cut Sheet', project:csMember() ? csWhere(hp) : null, item:printLabel()||'', note:'Cut Sheet: '+gs.length+' colour'+(gs.length!==1?'s':'')+', '+bandText(bands,'edge band','i').replace(/<[^>]*>/g,'')+'. Hardware is not on a cut sheet: add it under Fixtures.', lines:lines });
 }

@@ -22,7 +22,21 @@ Profile and letterhead, Money (overheads, day rates, tiers), Price list, Supplie
 - A job counts in Results only once it is marked finished, so half-entered costs do not look like profit.
 
 ## Order
-1. Projects tab over what is already saved (**built 2026-12-24**, owner: "Yes, go ahead and build the Projects tab"; details in `docs/concierge-build-log.md`). 2. 2D drawings and the client pack. 3. My business: gather what exists, add policies and suppliers. 4. Price list (after the owner's answers to materials-list.md). 5. Costs by item, and Results. 6. Work photos, portfolio, catalogue. 7. Vendor products into the price list.
+1. Projects tab over what is already saved (**built 2026-12-24**, owner: "Yes, go ahead and build the Projects tab"; details in `docs/concierge-build-log.md`). 2. 2D drawings and the client pack. 3. My business: gather what exists, add policies and suppliers. 4. Price list (after the owner's answers to materials-list.md). 5. Costs by item (materials: built 2026-12-31, see the last section), and Results. 6. Work photos, portfolio, catalogue. 7. Vendor products into the price list.
 
 ## Stage gate
 Client logins, client approval and client payments stay parked (`docs/project-management-plan.md`, Gate 2). This plan is for members only: no client logs in and no client money passes through. It is still new feature work before Gate 1 has passed, so it needs the owner's decision (given for step 1 on 2026-12-24).
+
+## Materials on a project, handing over to the money (owner's idea 2026-12-31; step 1 built the same day, owner: "Build step 1, the materials list")
+Owner: tick off what has been bought and at how much, a materials list goes out when a project is launched, triggered by the cut list, and the project's spending ends up in the business's financials.
+
+Rules (owner agreed 2026-12-31):
+- **Trigger:** saving a cut list in a project makes or updates the list (draft). Moving the project to Approved makes it the list to buy from. Enquiries get cut lists too, so a cut list alone must not mean "go and buy".
+- **No double counting:** boards, back sheets and edge band come from the Cut Sheet lists; hardware from the Smart Generator design; anything else is typed in. A design's own boards count only when the project has no cut list. The member can leave a cut list out (old version, option not chosen).
+- **Needed and bought are separate.** Needed follows the cut list; a purchase never changes by itself. Cut list grows from 10 to 12 boards with 10 bought: "2 more to buy". It shrinks: "2 extra".
+- **A purchase** = item, quantity, amount paid, date, supplier (optional). Part purchases allowed. Things bought off the list can be added.
+- **One place for material spending.** Quotes keep their Actual Costs entries (labour, transport, other, and old material entries); new material purchases go on the project. Totals add the two, and the page warns when a quote already has material entries.
+- **Purchases suggest, never set, a new price** in the price list.
+- **Profit needs more than materials:** closing a project asks for labour days, transport and other costs, compares with the quote, and only closed projects count in the business results.
+
+Order: 1. (**built**, details in `docs/concierge-build-log.md`) Materials section on the project page, list to print or send on WhatsApp (no prices unless wanted), needs one new table. 2. Close a project: all costs against the quote, profit. 3. My business > Results across projects: spending by month, profit by project and kind of job, money still owed.

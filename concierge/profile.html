@@ -241,6 +241,22 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
 .pcard form.pj-form{ padding:0; } .pj-form .pbtn{ margin-top:1rem; }
 .pj-two{ display:grid; gap:0 .8rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); }
 .pj-act{ margin-top:1.3rem; display:flex; flex-wrap:wrap; gap:.5rem; } .pbtn.del{ color:#8a2a1a; border-color:rgba(138,42,26,.4); }
+/* materials list on a project (js/materials.js) */
+.mt-row{ display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .8rem; padding:.65rem .85rem; }
+.mt-row + .mt-row{ border-top:1px solid #eee6da; }
+.mt-n{ flex:1 1 13rem; min-width:0; } .mt-n b{ display:block; font-weight:600; overflow-wrap:anywhere; } .mt-n small{ display:block; font-size:.78rem; color:var(--muted); line-height:1.5; }
+.mt-q{ font-size:.88rem; font-weight:600; font-variant-numeric:tabular-nums; } .mt-ok{ color:#2e6b2e; } .mt-over{ color:#8a2a1a; }
+.mt-buys{ flex-basis:100%; list-style:none; padding:0; } .mt-buys li{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.2rem .8rem; font-size:.84rem; color:var(--muted); padding:.2rem 0 .2rem .8rem; border-left:2px solid var(--gold); }
+.mt-buys button, .mt-row .mt-link{ font:inherit; font-size:.84rem; min-height:32px; padding:.2rem .3rem; border:0; background:none; color:var(--navy); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.mt-g{ font-size:.88rem; font-weight:600; padding:.6rem .85rem .2rem; border-top:1px solid #eee6da; } .mt-g:first-child{ border-top:0; }
+.mt-src{ margin:.6rem 0; font-size:.88rem; } .mt-src summary{ cursor:pointer; padding:.35rem 0; color:var(--navy); } .mt-src li{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.3rem .8rem; padding:.35rem 0; } .mt-src ul{ list-style:none; padding:0; }
+.pcard .mt-src select{ width:auto; max-width:100%; font-size:.84rem; padding:.3rem .45rem; min-height:34px; }
+#mtPrint{ display:none; }
+@media print{
+  body.mt-printing{ background:#fff; } body.mt-printing > *{ display:none !important; } body.mt-printing > #mtPrint{ display:block !important; color:#17130f; font-size:11pt; }
+  #mtPrint h1{ font-size:17pt; font-weight:600; margin:0 0 2mm; } #mtPrint table{ width:100%; border-collapse:collapse; margin-top:5mm; } #mtPrint thead{ display:table-header-group; } #mtPrint tr{ break-inside:avoid; }
+  #mtPrint th, #mtPrint td{ text-align:left; padding:2.2mm 2mm; border-bottom:1px solid #cfc6b8; } #mtPrint .r{ text-align:right; white-space:nowrap; } #mtPrint .box{ display:inline-block; width:4mm; height:4mm; border:1px solid #17130f; }
+}
 .pj-msg{ font-size:.88rem; color:#2e6b2e; min-height:1.3em; margin-top:.8rem; }
 /* phones: the same header rules as the directory (lockup and buttons on their own rows) */
 @media (max-width: 600px){
@@ -461,12 +477,14 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
 </main>
 <aside id="railTips" aria-label="Your membership"></aside>
 </div>
-<script src="../js/concierge.js?v=20261113b"></script>
-<script src="../js/my-files.js?v=20261231d"></script>
+<script src="../js/concierge.js?v=20270102"></script>
+<script src="../js/my-files.js?v=20270102"></script>
 <script src="../js/quote-calc.js?v=20261224"></script>
 <script src="../js/room-photos.js?v=20261230"></script>
-<script src="../js/projects.js?v=20261231d"></script>
-<script src="../js/whats-new.js?v=20261231l"></script>
+<script src="../js/cut-count.js?v=20261231e"></script>
+<script src="../js/materials.js?v=20261231e"></script>
+<script src="../js/projects.js?v=20270102"></script>
+<script src="../js/whats-new.js?v=20270102"></script>
 <script>
 (function () {
   'use strict';
@@ -869,8 +887,8 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
       return;
     }
     if (q) {
-      var hits = all.filter(function (r) { return (r.name + ' ' + r.folder + ' ' + r.job + ' ' + (TOOL[r.tool] || '')).toLowerCase().indexOf(q) >= 0; });
-      host.innerHTML = h + '<p class="fcrumb"><strong>' + plural(hits.length, 'result') + ' for “' + E(q) + '”</strong></p>' +
+      var f = C.find(all, q, MyFiles.hay), hits = f.hits;
+      host.innerHTML = h + '<p class="fcrumb"><strong>' + plural(hits.length, 'result') + ' for “' + E(q) + '”</strong></p>' + (f.near ? '<p class="fsum">Nothing is spelled exactly like that. These are the closest.</p>' : '') +
         (list(hits, true) || '<p class="fempty">No files match.</p>');
       return;
     }
@@ -959,7 +977,7 @@ h2.fhead, h3.fhead{ font-family:inherit; margin-top:1.5rem; }
   var TABS = ['home', 'projects', 'profile'];
   function tabHash(t) { return t !== 'home' ? '#' + t : location.pathname + location.search; }
   var shownProjects = false;
-  Projects.init({ host: document.getElementById('pjBody'), newBtn: document.getElementById('pjNew'), measure: document.getElementById('pjMeasure'), state: function () { return fState; }, reload: loadFiles, openHref: openHref, date: fdate, ms: toMs, tools: TOOL });
+  Projects.init({ host: document.getElementById('pjBody'), newBtn: document.getElementById('pjNew'), measure: document.getElementById('pjMeasure'), state: function () { return fState; }, admin: function () { return !!me && me.role === 'admin'; }, reload: loadFiles, openHref: openHref, date: fdate, ms: toMs, tools: TOOL });
   function showTab(name, focus) {
     TABS.forEach(function (t) {
       var b = document.getElementById('tab-' + t), on = t === name;

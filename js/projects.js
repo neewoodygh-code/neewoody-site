@@ -12,7 +12,7 @@
  * Organising (2026-12-28, owner: "I still dont see ability to organise under the projects tab"): the list itself is arranged
  * by stage, client, date or name; each project has its stage and a More menu there; tick several to set a stage, change
  * client or remove; saves not in a project are listed under it; clients can be added, renamed and removed when empty.
- * Needs concierge.js, my-files.js and quote-calc.js. The page calls Projects.init(...) once and Projects.render() after a load. */
+ * Needs concierge.js, my-files.js, quote-calc.js, cut-count.js and materials.js. The page calls Projects.init(...) once and Projects.render() after a load. */
 (function () {
   'use strict';
   var C = window.Concierge, F = window.MyFiles, Q = window.QuoteCalc, E = F.esc, O, host;
@@ -43,6 +43,7 @@
     var cfg = O.state().config, qs = p.rows.filter(function (r) { return r.q; }), acc = qs.filter(function (r) { return r.q.status === 'accepted'; });
     var use = acc.length ? acc : qs.filter(function (r) { return r.q.status !== 'declined'; });
     var s = { quotes: qs.length, used: use, accepted: acc.length, quoted: 0, planned: 0, spent: 0, entries: 0, invoices: 0, invoiced: 0, paid: 0, owed: 0, other: 0 };
+    s.bought = window.Materials ? Materials.paid(p) : 0; s.spent = s.bought;
     use.forEach(function (r) { var c = Q.calcQuote(r.q, cfg); s.quoted += c.quotedPrice; s.planned += c.rawCost; });
     qs.forEach(function (r) { var a = Q.calcActual(r.q.expenditure || []); Object.keys(a).forEach(function (k) { s.spent += a[k]; }); s.entries += (r.q.expenditure || []).length; });
     p.rows.forEach(function (r) {
@@ -117,25 +118,27 @@
   function drawList(m) {
     var n = { open: 0, all: m.projects.length };
     m.projects.forEach(function (p) { var s = stageOf(p); if (!DONE[s]) n.open++; if (s) n[s] = (n[s] || 0) + 1; });
-    var q = low(view.q);
-    var ps = m.projects.filter(function (p) {
+    var q = low(view.q), hidden = 0, hit = C.findIn([[m.projects, function (p) { return F.projectHay(p, m); }], [O.state().rows.filter(function (r) { return !r.job; }), F.hay],
+      [m.clients.filter(function (g) { return g.projects.length || g.loose.length || g.rec; }), F.clientHay]], view.q);
+    var ps = hit.lists[0].filter(function (p) {
       var s = stageOf(p);
-      if (view.stage === 'open' ? DONE[s] : view.stage !== 'all' && s !== view.stage) return false;
-      return !q || low(p.name + ' ' + p.client + ' ' + (p.rec ? p.rec.address : '')).indexOf(q) >= 0;
+      if (view.stage === 'open' ? DONE[s] : view.stage !== 'all' && s !== view.stage) { hidden++; return false; }
+      return true;
     }).sort(view.by === 'new' ? function (a, b) { return b.t - a.t; } : view.by === 'name' ? function (a, b) { return a.name.localeCompare(b.name); } : byDue);
     var groups = [['', ps]];
     if (view.by === 'stage') groups = STAGES.concat([['', 'No stage yet']]).map(function (x) { return [x[1], ps.filter(function (p) { return stageOf(p) === x[0]; })]; });
     if (view.by === 'client') groups = m.clients.slice().sort(function (a, b) { return (!a.name) - (!b.name) || a.name.localeCompare(b.name); }).map(function (g) { return [g.name || 'No client', ps.filter(function (p) { return p.cid === g.cid && p.client === g.name; }), true]; });
     groups = groups.filter(function (g) { return g[1].length; });
-    var loose = O.state().rows.filter(function (r) { return !r.job && (!q || low(r.name + ' ' + r.folder).indexOf(q) >= 0); });
-    var cs = m.clients.filter(function (g) { return (g.projects.length || g.loose.length || g.rec) && (!q || low(g.name || 'no client').indexOf(q) >= 0); })
+    var loose = hit.lists[1];
+    var cs = hit.lists[2]
       .sort(function (a, b) { return (!a.name) - (!b.name) || b.t - a.t || a.name.localeCompare(b.name); });
     var h = '<div class="ftools"><input type="search" id="pjQ" placeholder="Search projects and clients" aria-label="Search projects and clients" value="' + E(view.q) + '">' +
       '<select id="pjStage" aria-label="Show projects at"><option value="open">Not finished (' + n.open + ')</option>' + STAGES.filter(function (s) { return n[s[0]]; }).map(function (s) {
         return '<option value="' + s[0] + '">' + s[1] + ' (' + n[s[0]] + ')</option>'; }).join('') + '<option value="all">All projects (' + n.all + ')</option></select>' +
       '<select id="pjBy" aria-label="Arrange projects">' + BY.map(function (b) { return '<option value="' + b[0] + '"' + (view.by === b[0] ? ' selected' : '') + '>' + b[1] + '</option>'; }).join('') + '</select></div>';
+    if (hit.near) h += '<p class="fempty">Nothing is spelled exactly like that. These are the closest.</p>';
     if (!m.projects.length) h += '<p class="fempty">No projects yet. A project keeps one job together: its design, cut lists, price, invoices, dates and notes. Measure a room to start one on site, press New project, or tick what you have already saved below and put it in one.</p>';
-    else if (!ps.length) h += '<p class="fempty">No projects match.</p>';
+    else if (!ps.length) h += '<p class="fempty">No projects match' + (q && hidden ? ' at this stage, but ' + hidden + (hidden === 1 ? ' other does' : ' others do') + '. Choose All projects to see ' + (hidden === 1 ? 'it' : 'them') : '') + '.</p>';
     else h += projectBlock(groups);
     if (loose.length) h += '<h2 class="fhead">Not in a project (' + loose.length + ')</h2>' + looseBlock(loose, true);
     h += '<h2 class="fhead">Clients</h2>' + (cs.length ? '' : '<p class="fempty">' + (q ? 'No clients match.' : 'No clients yet.') + '</p>') + '<div class="fgrid">' + cs.map(function (g) {
@@ -201,7 +204,7 @@
     if (up) h += '<p class="pj-hint"><span>' + up.why + '</span><button type="button" class="pbtn" data-stage="' + up.to + '">Move it to ' + LABEL[up.to] + '</button><button type="button" class="pbtn" data-act="hintOff" data-to="' + up.to + '">Not now</button></p>';
 
     var tile = function (n, l, sub) { return '<div class="htile"><span class="n">' + n + '</span><span class="l">' + l + '</span><span class="m">' + sub + '</span></div>'; };
-    if (s.quotes || s.invoices) h += '<div class="htiles pj-money" role="group" aria-label="Money">' +
+    if (s.quotes || s.invoices || s.bought) h += '<div class="htiles pj-money" role="group" aria-label="Money">' +
       (!s.used.length && s.invoices ? tile(cedis(s.invoiced), 'Invoiced', plural(s.invoices, 'invoice') + ', no quote') :
       tile(cedis(s.quoted), s.accepted ? 'Agreed price' : 'Quoted', s.accepted ? plural(s.accepted, 'accepted quote') : s.used.length ? plural(s.used.length, 'quote') + ', none accepted yet' : 'No live quote')) +
       tile(cedis(s.paid), 'Paid', s.invoices ? 'Of ' + cedis(s.invoiced) + ' invoiced' : 'No invoice yet') +
@@ -213,6 +216,7 @@
     h += '<div id="pjPhotos"></div>';
     h += section('Design', of(function (r) { return r.tool === 'smart' || r.tool === 'cutlist'; }).map(function (r) { return row(r); }).join(''), newB('smart'), 'No design yet.');
     h += section('Cut lists', of(function (r) { return r.tool === 'cutsheet'; }).map(cutRow).join(''), newB('cutsheet'), 'No cut list yet.');
+    h += '<div id="pjMat">' + Materials.section(p) + '</div>';
     h += section('Price', of(function (r) { return r.q; }).map(function (r) {
       return row(r, '<span class="pj-amt">' + cedis(Q.calcQuote(r.q, O.state().config).quotedPrice) + '<small>' + E(QSTAT[r.q.status] || 'Draft') + '</small></span>');
     }).join(''), newB('quote'), 'No quote yet.');
@@ -221,7 +225,9 @@
       return row(r, '<span class="pj-amt">' + E(money(v, v.total)) + (k === 'invoice' ? '<small>' + (v.paid >= v.total && v.total ? 'Paid in full' : v.paid ? 'Paid ' + E(money(v, v.paid)) : 'Nothing paid yet') + '</small>' : '') + '</span>');
     }).join(''), (s.accepted ? '<button type="button" class="pbtn" data-act="invoiceQuote">Invoice the agreed price</button>' : '') + newB('invoice'), 'No invoice yet.');
     var qs = of(function (r) { return r.q; });
-    h += '<section class="pj-sec"><div class="pj-sh"><h3>Costs</h3></div>' + (qs.length ? '<p class="fnote">What you really spent is entered on each quote, under Actual Costs.</p><div class="flist">' + qs.map(function (r) {
+    h += '<section class="pj-sec"><div class="pj-sh"><h3>Costs</h3></div>' + (qs.length || s.bought ? '<p class="fnote">Materials you buy are entered under Materials above. Labour, transport and anything else go on the quote, under Actual Costs.</p>' +
+      (s.bought && qs.some(function (r) { return (r.q.expenditure || []).some(function (e) { return e.category === 'materials' && +e.amount; }); }) ? '<p class="fwarn">This project has materials entered here and also on a quote, under Actual Costs. Both are added up, so check that nothing is in twice.</p>' : '') +
+      '<div class="flist">' + (s.bought ? '<div class="frow"><span class="fmain"><b class="fname">Materials bought</b><span class="fpath">From the materials list</span></span><span class="pj-amt">' + cedis(s.bought) + '</span></div>' : '') + qs.map(function (r) {
       var a = Q.calcActual(r.q.expenditure || []), t = Object.keys(a).reduce(function (x, k) { return x + a[k]; }, 0), k = (r.q.expenditure || []).length;
       return '<div class="frow"><span class="fmain"><a class="fname" href="' + E(O.openHref(r) + '&tab=costs') + '">' + E(r.name) + '</a><span class="fpath">' + (k ? plural(k, 'cost') + ' entered' : 'No costs entered yet') + '</span></span><span class="pj-amt">' + cedis(t) + '</span></div>';
     }).join('') + '</div>' : '<p class="fempty">Costs are entered on a quote. Make the quote first.</p>') + '</section>';
@@ -266,7 +272,7 @@
     host.innerHTML = (O.state().warn || []).map(function (w) { return '<p class="fwarn">' + E(w) + '</p>'; }).join('') +
       (missing ? '<p class="fwarn">That project or client is not in your account any more.</p>' : '') +
       (cur ? drawProject(cur) : curClient ? drawClient(curClient) : drawList(m)) + '<p class="pj-msg" role="status">' + E(note) + '</p>';
-    if (cur) photos(cur);
+    if (cur) { photos(cur); Materials.load(cur); }
     var s = document.getElementById('pjStage'); if (s) { s.value = view.stage; if (s.selectedIndex < 0) { view.stage = s.value = 'open'; return render(); } }
   }
   function go(h) { if (location.hash === h) render(); else location.hash = h; }
@@ -341,14 +347,16 @@
   }
   // what it takes to bring a removed project back: its record, then its saves in it
   function restore(p) {
-    var r = p.rec, rows = where(p.rows);
+    var r = p.rec, rows = where(p.rows), mats = Materials.ids(p);
     return async function () {
       if (r) await C.api('/projects', { method: 'POST', body: { client_id: p.cid || null, name: r.name, stage: r.stage, address: r.address, start_date: r.start_date, due_date: r.due_date, notes: r.notes } });
       if (await rows()) throw new Error('some saves');
+      await Materials.move(mats, p.cid, p.name);
     };
   }
   async function gone(p, cid, job) {   // its saves go to cid/job first; the record is only deleted when every one of them arrived
     if (await each(p.rows, function (r) { return file(r, cid, job); })) throw new Error('some saves');
+    if (job) await Materials.move(Materials.ids(p), cid, job);
     if (p.id) await C.api('/projects/' + p.id, { method: 'DELETE' });
   }
   async function merge(p, into) {
@@ -364,7 +372,8 @@
   }
   async function removeProjects(ps) {
     var n = ps.reduce(function (t, p) { return t + p.rows.length; }, 0);
-    if (!confirm('Remove ' + (ps.length === 1 ? 'the project "' + ps[0].name + '"' : plural(ps.length, 'project')) + '?\n\nThe stage, address, dates and notes are deleted. ' + (n ? plural(n, 'save') + (n === 1 ? ' stays' : ' stay') + ' safe under the client, not in a project.' : 'Nothing is saved in ' + (ps.length === 1 ? 'it.' : 'them.')))) return;
+    var paid = ps.reduce(function (t, p) { return t + Materials.paid(p); }, 0);
+    if (!confirm('Remove ' + (ps.length === 1 ? 'the project "' + ps[0].name + '"' : plural(ps.length, 'project')) + '?\n\nThe stage, address, dates and notes are deleted. ' + (paid ? 'The materials you ticked off as bought (' + cedis(paid) + ') go with ' + (ps.length === 1 ? 'it' : 'them') + '. ' : '') + (n ? plural(n, 'save') + (n === 1 ? ' stays' : ' stay') + ' safe under the client, not in a project.' : 'Nothing is saved in ' + (ps.length === 1 ? 'it.' : 'them.')))) return;
     var home = cur && clientHref({ cid: cur.cid, name: cur.client }), did = [];
     var bad = await each(ps, async function (p) { var r = restore(p); await gone(p, p.cid, ''); did.push(r); });
     if (home && did.length) history.replaceState(null, '', home);
@@ -459,10 +468,11 @@
     var b = e.target.closest('button'); if (!b || !host.contains(b)) return;
     var menu = b.closest('.fmore'); if (menu) menu.open = false;
     if (b.dataset.stage) return run(async function () {
-      var s = b.dataset.stage; await save(cur, { stage: s }); note = 'Stage saved: ' + LABEL[s] + '.'; render();
+      var s = b.dataset.stage; await save(cur, { stage: s }); note = 'Stage saved: ' + LABEL[s] + '.' + (s === 'approved' && Materials.any(cur) ? ' The materials list is ready to buy from.' : ''); render(); if (s === 'approved' && Materials.any(cur)) F.toast(note);
       var on = host.querySelector('[data-stage="' + s + '"]'); if (on) on.focus({ preventScroll: true });
     });
     if (b.dataset.start) return start(b.dataset.start);
+    if (b.dataset.mt) return Materials.click(b, cur);
     if (b.dataset.out) return run(function () { return act('takeout', [O.state().rows[+b.dataset.out]]); });
     if (b.dataset.do === 'none') { b.closest('.pj-bar').parentNode.querySelectorAll('[data-tick]:checked, [data-pt]:checked').forEach(function (x) { x.checked = false; }); bar(); return; }
     if (b.dataset.pj) return run(async function () {
@@ -522,6 +532,12 @@
     });
   }
 
+  Materials.init({
+    state: function () { return O.state(); }, stage: stageOf, admin: function () { return O.admin && O.admin(); }, cedis: cedis, day: day, today: today, run: run,
+    keep: async function (p) { if (!p.id) await save(p, { stage: 'enquiry' }); }, redraw: function () { render(); }, toast: function (t, un) { F.toast(t, un); },
+    current: function () { return cur; }
+  });
+
   window.Projects = {
     // o: {host, newBtn, measure: the link that starts a project by measuring, state(), reload(), openHref(row), date(v), ms(v), tools}
     init: function (o) {
@@ -531,7 +547,7 @@
         if (e.target.id !== 'pjQ') return; view.q = e.target.value; var at = e.target.selectionStart; render();
         var i = document.getElementById('pjQ'); i.focus(); try { i.setSelectionRange(at, at); } catch (x) {}
       });
-      host.addEventListener('change', function (e) { if (e.target.dataset.tick != null || e.target.dataset.pt != null) return bar(); var s = e.target.value, ps = e.target.dataset.ps != null ? [last.projects[+e.target.dataset.ps]] : e.target.dataset.bs != null ? chosen() : null; if (ps) return s ? run(function () { return setStage(ps, s); }) : null; if (e.target.id === 'pjBy') { view.by = s; try { localStorage.setItem('nwd-projects-by', s); } catch (x) {} render(); document.getElementById('pjBy').focus(); return; } if (e.target.id === 'pjStage') { view.stage = e.target.value; render(); document.getElementById('pjStage').focus(); } });
+      host.addEventListener('change', function (e) { if (e.target.dataset.ms) return Materials.choose(e.target, cur); if (e.target.dataset.tick != null || e.target.dataset.pt != null) return bar(); var s = e.target.value, ps = e.target.dataset.ps != null ? [last.projects[+e.target.dataset.ps]] : e.target.dataset.bs != null ? chosen() : null; if (ps) return s ? run(function () { return setStage(ps, s); }) : null; if (e.target.id === 'pjBy') { view.by = s; try { localStorage.setItem('nwd-projects-by', s); } catch (x) {} render(); document.getElementById('pjBy').focus(); return; } if (e.target.id === 'pjStage') { view.stage = e.target.value; render(); document.getElementById('pjStage').focus(); } });
       o.newBtn.addEventListener('click', function () { run(async function () { var p = await create(curClient); if (p) go('#project=' + p.id); }); });
     },
     render: render,

@@ -301,7 +301,7 @@ a, .ins-list li b { color: var(--gold-ink); }
       <div class="tools" style="margin-bottom:1rem">
         <div class="field" style="max-width:220px"><label>Filter status</label>
           <select id="statusFilter"><option value="">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="suspended">Suspended</option></select></div>
-        <div class="field" style="max-width:260px"><label>Search</label><input id="memSearch" type="search" placeholder="Name, business, phone…"></div>
+        <div class="field" style="max-width:260px"><label>Search</label><input id="memSearch" type="search" placeholder="Name, business, phone…" aria-label="Search members"></div>
         <button class="btn ghost" id="reloadBtn" type="button">Reload</button>
         <button class="btn ghost" id="purgePendingBtn" type="button" style="color:#a52a2a;border-color:rgba(165,42,42,.4)">Purge pending</button>
         <button class="btn ghost" id="backupBtn" type="button" title="Save a full snapshot of the database to R2">Back up now</button>
@@ -451,7 +451,7 @@ a, .ins-list li b { color: var(--gold-ink); }
   </div>
 </div>
 
-<script src="../js/concierge.js?v=20261113b"></script>
+<script src="../js/concierge.js?v=20270102"></script>
 <script>
 (function () {
   var C = window.Concierge;
@@ -760,19 +760,13 @@ a, .ins-list li b { color: var(--gold-ink); }
   });
 
   function renderMembers() {
-    var f = statusFilter.value, q = memSearch.value.trim().toLowerCase();
-    var list = members.filter(function (m) {
-      if (f && m.status !== f) return false;
-      if (q) {
-        var hay = (m.name + ' ' + (m.business_name || '') + ' ' + m.phone).toLowerCase();
-        if (hay.indexOf(q) < 0) return false;
-      }
-      return true;
-    });
+    var f = statusFilter.value, hit = C.find(members, memSearch.value, function (m) { return [m.name, m.business_name, m.phone, m.business_phone].filter(Boolean).join(' \n'); });
+    var list = hit.hits.filter(function (m) { return !f || m.status === f; }), other = hit.hits.length - list.length;
     memBody.innerHTML = '';
     list.forEach(function (m) { memBody.appendChild(memberRow(m)); });
-    memState.style.display = list.length ? 'none' : '';
-    if (!list.length) memState.textContent = 'No members match.';
+    memState.style.display = list.length && !hit.near ? 'none' : '';
+    memState.textContent = list.length ? 'Nobody is spelled exactly like that. These are the closest names.'
+      : 'No members match.' + (other ? ' ' + other + ' with another status ' + (other === 1 ? 'does' : 'do') + ': set Filter status to All.' : '');
     var pendingN = members.filter(function (m) { return m.status === 'pending'; }).length;
     var cutoff = Date.now() - 30 * 86400000;
     var activeN = members.filter(function (m) {

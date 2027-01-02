@@ -987,7 +987,7 @@ a.tool-card:hover .go{ color:var(--navy); }
   </div>
 </div>
 
-<script src="../js/concierge.js?v=20261113b"></script>
+<script src="../js/concierge.js?v=20270102"></script>
 <script>
 (function () {
   var C = window.Concierge;
@@ -1262,16 +1262,12 @@ a.tool-card:hover .go{ color:var(--navy); }
 
   function render() {
     var a = areaFilter.value, s = specFilter.value, l = lvlFilter.value, av = availFilter.value, tp = typeFilter.value, q = search.value.trim().toLowerCase();
-    var list = all.filter(function (m) {
+    var list = C.find(all, q, function (m) { return [m.name, m.business_name].filter(Boolean).join(' \n'); }).hits.filter(function (m) {
       if (a && m.area !== a) return false;
       if (s && (m.specialties || []).indexOf(s) < 0) return false;
       if (l && m.skill_level !== l) return false;
       if (av && m.availability !== av) return false;
       if (tp && (m.member_type || 'carpenter') !== tp) return false;
-      if (q) {
-        var hay = (m.name + ' ' + (m.business_name || '')).toLowerCase();
-        if (hay.indexOf(q) < 0) return false;
-      }
       return true;
     });
 
@@ -1334,11 +1330,10 @@ a.tool-card:hover .go{ color:var(--navy); }
   function renderSourcing() {
     var vendors = all.filter(function (m) { return m.member_type === 'vendor'; });
     var a = srcAreaFilter.value, cat = srcCatFilter.value, svc = srcSvcFilter.value, q = srcSearch.value.trim().toLowerCase();
-    var list = vendors.filter(function (m) {
+    var list = C.find(vendors, q, function (m) { return [C.companyName(m), m.name, m.stock, m.services_other].filter(Boolean).join(' \n'); }).hits.filter(function (m) {
       if (a && m.area !== a) return false;
       if (cat && (m.vendor_categories || []).indexOf(cat) < 0) return false;
       if (svc && (m.vendor_services || []).indexOf(svc) < 0) return false;
-      if (q) { var hay = (C.companyName(m) + ' ' + (m.name || '') + ' ' + (m.stock || '') + ' ' + (m.services_other || '')).toLowerCase(); if (hay.indexOf(q) < 0) return false; }
       return true;
     });
     srcGrid.innerHTML = '';
@@ -2085,7 +2080,7 @@ a.tool-card:hover .go{ color:var(--navy); }
       (m.side_hustles || []).forEach(function (slug) { (byService[slug] = byService[slug] || []).push(m); });
     });
     var offerers = {};
-    function nameHay(m) { return ((m.name || '') + ' ' + (m.business_name || '')).toLowerCase(); }
+    function nameHay(m) { return (m.name || '') + ' \n' + (m.business_name || ''); }
     function personHtml(m) {
       var idx = all.indexOf(m); offerers[idx] = 1;
       var ini = C.escapeHtml(initials(m.name));
@@ -2101,7 +2096,7 @@ a.tool-card:hover .go{ color:var(--navy); }
     var cards = [];
     Object.keys(byService).forEach(function (slug) {
       var label = serviceLabelFor(slug), svcMatch = !q || label.toLowerCase().indexOf(q) >= 0;
-      var ppl = (q && !svcMatch) ? byService[slug].filter(function (m) { return nameHay(m).indexOf(q) >= 0; }) : byService[slug];
+      var ppl = (q && !svcMatch) ? C.find(byService[slug], q, nameHay).hits : byService[slug];
       if (ppl.length) cards.push({ slug: slug, label: label, people: ppl, total: byService[slug].length });
     });
     if (!cards.length) {

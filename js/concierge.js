@@ -384,6 +384,41 @@
 
   function waLink(phone) { return 'https://wa.me/' + String(phone).replace(/[^\d]/g, ''); }
 
+  // ---------- one search for every list (2027-01-02, owner: "typing a client's name doesn't bring up anything associated with them", and
+  // members could only be found by number). Words in any order, each found anywhere; accents, dots, apostrophes and capitals do
+  // not matter (Zoë, M.K., Owusu-Ansah); a phone number works as 024..., +233 24... or the last digits. Only when nothing
+  // matches are close spellings offered (Ebeneezer for Ebenezer). find(list, text, hay) -> { hits, near }; hay(item) -> string.
+  function plain(s) {
+    return String(s == null ? '' : s).toLowerCase().replace(/ɛ/g, 'e').replace(/ɔ/g, 'o').replace(/ŋ/g, 'n').normalize('NFD').replace(/[\u0300-\u036f.'’‘`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function close(w, t) {   // is w within a slip or two of t, or of the start of t (still typing)?
+    var max = w.length > 6 ? 2 : 1, row = [], i, j; if (t.length < w.length - max) return false;
+    for (j = 0; j <= t.length; j++) row[j] = j;
+    for (i = 1; i <= w.length; i++) {
+      var prev = row[0]; row[0] = i;
+      for (j = 1; j <= t.length; j++) { var was = row[j]; row[j] = Math.min(was + 1, row[j - 1] + 1, prev + (w[i - 1] === t[j - 1] ? 0 : 1)); prev = was; }
+    }
+    return Math.min.apply(null, row) <= max;
+  }
+  function find(list, text, hay) {
+    var q = plain(text), words = q.split(' '), joined = words.join(''), raw = String(text || '').replace(/[\s()+-]/g, '');
+    var num = /^\d{4,}$/.test(raw) ? raw.replace(/^(00233|233|0)/, '') : ''; if (num.length < 3) num = '';
+    if (!q) return { hits: list.slice(), near: false };
+    var hays = list.map(function (x) { var h = String(hay(x) || ''); return { x: x, t: plain(h), n: num && h.replace(/(\d)[\s-]+(?=\d)/g, '$1') }; });
+    var pick = function (ok) { return hays.filter(ok).map(function (h) { return h.x; }); };
+    var hits = pick(function (h) { return words.every(function (w) { return h.t.indexOf(w) >= 0; }) || (num && h.n.indexOf(num) >= 0); });
+    if (!hits.length && joined.length > 3) hits = pick(function (h) { return h.t.replace(/ /g, '').indexOf(joined) >= 0; });   // woodcraft = Wood Craft
+    if (hits.length || !words.some(function (w) { return /^[a-z]{4,}$/.test(w); })) return { hits: hits, near: false };
+    hits = pick(function (h) { var ts = h.t.split(' '); return words.every(function (w) { return h.t.indexOf(w) >= 0 || (/^[a-z]{4,}$/.test(w) && ts.some(function (t) { return close(w, t); })); }); });
+    return { hits: hits, near: hits.length > 0 };
+  }
+
+  // several lists at once, [[list, hay], ...]: close spellings only when none of the lists has a real match
+  function findIn(sets, text) {
+    var r = sets.map(function (s) { return find(s[0], text, s[1]); }), real = r.some(function (x) { return x.hits.length && !x.near; });
+    return { lists: r.map(function (x) { return real && x.near ? [] : x.hits; }), near: !real && r.some(function (x) { return x.near; }) };
+  }
+
   // Display Ghana number as 0XX XXX XXXX from 233XXXXXXXXX
   function displayPhone(phone) {
     var d = String(phone).replace(/[^\d]/g, '');
@@ -572,7 +607,7 @@
     tokenAlive: tokenAlive, requireSession: requireSession,
     api: api, errorMessage: errorMessage, authImageURL: authImageURL,
     normalizePhone: normalizePhone, waLink: waLink, displayPhone: displayPhone,
-    escapeHtml: escapeHtml,
+    escapeHtml: escapeHtml, find: find, findIn: findIn,
     SPECIALTY_LABELS: SPECIALTY_LABELS, SPECIALTY_ORDER: SPECIALTY_ORDER,
     LEGACY_SPECIALTY_LABELS: LEGACY_SPECIALTY_LABELS,
     SPECIALTY_EXAMPLES: SPECIALTY_EXAMPLES,

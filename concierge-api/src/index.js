@@ -412,6 +412,14 @@ async function route(request, env, ctx) {
   if (mProject && method === 'PUT')    return withPaid(request, env, (m) => updateProject(request, env, m, Number(mProject[1])));
   if (mProject && method === 'DELETE') return withPaid(request, env, (m) => deleteProject(env, m, Number(mProject[1])));
 
+  // ---- member: materials bought for a project (2026-12-31) ----
+  if (path === '/api/materials' && method === 'GET')  return withAuth(request, env, (m) => listMaterials(env, m));
+  if (path === '/api/materials' && method === 'POST') return withPaid(request, env, (m) => createMaterial(request, env, m));
+  if (path === '/api/materials/move' && method === 'PUT') return withPaid(request, env, (m) => moveMaterials(request, env, m));
+  const mMaterial = path.match(/^\/api\/materials\/(\d+)$/);
+  if (mMaterial && method === 'PUT')    return withPaid(request, env, (m) => updateMaterial(request, env, m, Number(mMaterial[1])));
+  if (mMaterial && method === 'DELETE') return withPaid(request, env, (m) => deleteMaterial(env, m, Number(mMaterial[1])));
+
   // ---- member: saved cutlists (free to use, login to persist) ----
   if (path === '/api/cutlists' && method === 'GET')  return withAuth(request, env, (m) => listCutlists(env, m));
   if (path === '/api/cutlists' && method === 'POST') return withPaid(request, env, (m) => saveCutlist(request, env, m));
@@ -943,6 +951,7 @@ async function adminDeleteMember(request, env, admin, rawPhone) {
     env.DB.prepare('DELETE FROM member_files WHERE member_phone = ?').bind(phone),
     env.DB.prepare('DELETE FROM file_places WHERE member_phone = ?').bind(phone),
     env.DB.prepare('DELETE FROM projects WHERE member_phone = ?').bind(phone),
+    env.DB.prepare('DELETE FROM project_materials WHERE member_phone = ?').bind(phone),
     env.DB.prepare('DELETE FROM login_attempts WHERE phone = ?').bind(phone),
     env.DB.prepare('DELETE FROM jobs WHERE poster_phone = ?').bind(phone),
     env.DB.prepare('DELETE FROM buy_requests WHERE poster_phone = ?').bind(phone),
@@ -1010,6 +1019,7 @@ async function purgePending(env, onlyPhone) {
     q(`DELETE FROM member_files WHERE member_phone IN ${sub}`),
     q(`DELETE FROM file_places WHERE member_phone IN ${sub}`),
     q(`DELETE FROM projects WHERE member_phone IN ${sub}`),
+    q(`DELETE FROM project_materials WHERE member_phone IN ${sub}`),
     q(`DELETE FROM login_attempts WHERE phone IN ${sub}`),
     q(`DELETE FROM jobs WHERE poster_phone IN ${sub}`),
     q(`DELETE FROM buy_requests WHERE poster_phone IN ${sub}`),
@@ -2728,7 +2738,7 @@ async function updateProject(request, env, member, id) {
     if (same && same.id !== id) return json({ error: 'project_exists' }, 409);
     set.name = name; set.client_id = clientId;
     const w = await inClient(env, member, cur.client_id);
-    for (const t of ['member_files', 'file_places']) {
+    for (const t of ['member_files', 'file_places', 'project_materials']) {
       stmts.push(env.DB.prepare(`UPDATE ${t} SET client_id = ?, job = ? WHERE member_phone = ? AND ${w.sql} AND lower(job) = lower(?)`)
         .bind(clientId, name, member.phone, ...w.bind, cur.name));
     }
@@ -2748,11 +2758,110 @@ async function deleteProject(env, member, id) {
   if (!cur) return json({ error: 'not_found' }, 404);
   const w = await inClient(env, member, cur.client_id);
   await env.DB.batch([
-    ...['member_files', 'file_places'].map((t) =>
+    ...['member_files', 'file_places', 'project_materials'].map((t) =>
       env.DB.prepare(`UPDATE ${t} SET job = '' WHERE member_phone = ? AND ${w.sql} AND lower(job) = lower(?)`).bind(member.phone, ...w.bind, cur.name)),
     env.DB.prepare('DELETE FROM projects WHERE id = ? AND member_phone = ?').bind(id, member.phone),
   ]);
   return json({ deleted: true });
+}
+
+// ── materials on a project (migration 0040, 2026-12-31) ─────────────────
+// The needed quantities are counted on the page (js/materials.js); this only keeps purchases, typed items and which saves
+// count. A removed project's rows stay with an empty job, so Undo can move them back.
+const MATERIALS_MAX_PER_MEMBER = 5000;
+const MATERIAL_COLS = 'id, client_id, job, kind, name, qty, amount, supplier, bought_on, mode, created_at, updated_at';
+
+function materialFields(body) {   // the fields present in the body, cleaned; {error} when one is not valid
+  const out = {};
+  if (body.name !== undefined) {
+    out.name = String(body.name || '').trim().slice(0, 160);
+    if (!out.name) return { error: 'name_required' };
+  }
+  if (body.qty !== undefined) {
+    const n = Number(body.qty);
+    if (body.qty === null || body.qty === '' || !Number.isFinite(n) || n < 0 || n > 1e6) return { error: 'invalid_qty' };
+    out.qty = Math.round(n * 100) / 100;
+  }
+  if (body.amount !== undefined) {
+    const n = body.amount === null || body.amount === '' ? null : Number(body.amount);
+    if (n !== null && (!Number.isFinite(n) || n < 0 || n > 1e9)) return { error: 'invalid_amount' };
+    out.amount = n === null ? null : Math.round(n * 100) / 100;
+  }
+  if (body.supplier !== undefined) out.supplier = String(body.supplier || '').trim().slice(0, 120);
+  if (body.bought_on !== undefined) {
+    const v = String(body.bought_on || ''), d = new Date(v + 'T00:00:00Z');
+    if (v && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(d) || d.toISOString().slice(0, 10) !== v)) return { error: 'invalid_date' };
+    out.bought_on = v;
+  }
+  if (body.mode !== undefined) {
+    if (!['', 'all', 'hw', 'off'].includes(body.mode)) return { error: 'invalid_mode' };
+    out.mode = body.mode;
+  }
+  return { out };
+}
+function getMaterial(env, member, id) {
+  return env.DB.prepare(`SELECT ${MATERIAL_COLS} FROM project_materials WHERE id = ? AND member_phone = ?`).bind(id, member.phone).first();
+}
+
+async function listMaterials(env, member) {
+  const { results } = await env.DB.prepare(`SELECT ${MATERIAL_COLS} FROM project_materials WHERE member_phone = ? ORDER BY id`).bind(member.phone).all();
+  return json({ materials: results || [] });
+}
+
+async function createMaterial(request, env, member) {
+  const body = await readJson(request);
+  if (!['buy', 'item', 'src'].includes(body.kind)) return json({ error: 'invalid_kind' }, 400);
+  const job = String(body.job || '').trim().slice(0, FILE_JOB_MAX);
+  if (!job) return json({ error: 'project_required' }, 400);
+  const clientId = await ownClientId(env, member, body.client_id);
+  if (clientId === undefined) return json({ error: 'invalid_client' }, 400);
+  const f = materialFields({ ...body, name: body.name || '' });
+  if (f.error) return json(f, 400);
+  const o = f.out;
+  if (body.kind !== 'src' && !(o.qty > 0)) return json({ error: 'invalid_qty' }, 400);
+  const c = await env.DB.prepare('SELECT COUNT(*) AS c FROM project_materials WHERE member_phone = ?').bind(member.phone).first();
+  if (c && c.c >= MATERIALS_MAX_PER_MEMBER) return json({ error: 'too_many_materials', limit: MATERIALS_MAX_PER_MEMBER }, 400);
+  const r = await env.DB.prepare(
+    'INSERT INTO project_materials (member_phone, client_id, job, kind, name, qty, amount, supplier, bought_on, mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).bind(member.phone, clientId, job, body.kind, o.name, o.qty || 0, o.amount ?? null, o.supplier || '', o.bought_on || '', o.mode || '').run();
+  return json({ material: await getMaterial(env, member, r.meta.last_row_id) }, 201);
+}
+
+async function updateMaterial(request, env, member, id) {
+  const cur = await getMaterial(env, member, id);
+  if (!cur) return json({ error: 'not_found' }, 404);
+  const f = materialFields(await readJson(request));
+  if (f.error) return json(f, 400);
+  if (cur.kind !== 'src' && f.out.qty === 0) return json({ error: 'invalid_qty' }, 400);
+  const keys = Object.keys(f.out);
+  if (!keys.length) return json({ error: 'nothing_to_change' }, 400);
+  await env.DB.prepare(`UPDATE project_materials SET ${keys.map((k) => k + ' = ?').join(', ')}, updated_at = datetime('now') WHERE id = ? AND member_phone = ?`)
+    .bind(...keys.map((k) => f.out[k]), id, member.phone).run();
+  return json({ material: await getMaterial(env, member, id) });
+}
+
+async function deleteMaterial(env, member, id) {
+  const r = await env.DB.prepare('DELETE FROM project_materials WHERE id = ? AND member_phone = ?').bind(id, member.phone).run();
+  return r.meta.changes ? json({ deleted: true }) : json({ error: 'not_found' }, 404);
+}
+
+// Put rows in another project: joining two projects, and Undo. {ids, client_id, job}
+async function moveMaterials(request, env, member) {
+  const body = await readJson(request);
+  const ids = Array.isArray(body.ids) ? body.ids.map(Number) : [];
+  const job = String(body.job || '').trim().slice(0, FILE_JOB_MAX);
+  if (!ids.length || ids.length > MATERIALS_MAX_PER_MEMBER || ids.some((n) => !Number.isInteger(n) || n <= 0)) return json({ error: 'invalid_ids' }, 400);
+  if (!job) return json({ error: 'project_required' }, 400);
+  const clientId = await ownClientId(env, member, body.client_id);
+  if (clientId === undefined) return json({ error: 'invalid_client' }, 400);
+  const stmts = [];
+  for (let i = 0; i < ids.length; i += 50) {   // D1 takes at most 100 values in one statement
+    const part = ids.slice(i, i + 50);
+    stmts.push(env.DB.prepare(`UPDATE project_materials SET client_id = ?, job = ? WHERE member_phone = ? AND id IN (${part.map(() => '?').join(',')})`)
+      .bind(clientId, job, member.phone, ...part));
+  }
+  await env.DB.batch(stmts);
+  return json({ ok: true });
 }
 
 // ── saved cutlists ─────────────────────────────────────────────────────

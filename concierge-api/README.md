@@ -123,6 +123,8 @@ CORS already allows `localhost`/`127.0.0.1` on any port.
 | DELETE | `/api/files/:id` | member | delete own file |
 | GET | `/api/places` | member | My files folders for the older tools' saves (migration 0037; 2026-11-23) |
 | PUT | `/api/places` | paid member | `{tool: cutlist\|cutsheet\|quote\|invoice, ref, client_id?, job?, reset?}`: put a save in a folder (`reset` = back to the tool's own client); the tool's own data is never written |
+| GET/POST | `/api/materials` | member | Materials bought for a project, typed items, which saves count (migration 0040; 2026-12-31) |
+| PUT/DELETE | `/api/materials/<id>` | member | Change or remove one; `PUT /api/materials/move` puts rows in another project |
 | GET | `/api/projects` | member | Own projects: client, name, stage, address, dates, notes (migration 0039; 2026-12-24) |
 | POST | `/api/projects` | paid member | `{client_id?, name, stage?, address?, start_date?, due_date?, notes?}`; the same client and name returns the existing one (`existed: true`) |
 | PUT | `/api/projects/:id` | paid member | Any of those fields; a new name or client moves its My files saves along; `409 project_exists` |
